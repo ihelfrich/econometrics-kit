@@ -255,7 +255,7 @@ function showScriptStorage(saved) {
   const notice = $("console-save-state");
   notice.dataset.state = saved ? "saved" : "error";
   notice.textContent = saved
-    ? "Scripts saved in this browser; data in memory is temporary. Download a project ZIP to keep the scripts and added files."
+    ? "Scripts saved in this browser; data and entered commands in memory are temporary. Download a project ZIP to keep scripts, entered commands, and added files."
     : "Scripts are not being saved in this browser. Open More → Project → Download project before leaving.";
 }
 /**
@@ -2120,6 +2120,8 @@ async function restart(message, replay = false) {
 }
 async function newSession(message) {
   const result = await ask({ kind: "reset", dataset: "" });
+  ranTyped.length = 0;
+  openedHistory = "";
   known = null;
   showVariables(result.memory);
   status.textContent = message;
@@ -2459,12 +2461,12 @@ $("console-download").addEventListener("click", async () => {
       files,
       added,
       new Date(),
-      ranTyped.join("\n"),
+      [openedHistory, ...ranTyped].filter(Boolean).join("\n"),
       allResults(),
     );
     document.body.dataset.downloaded = String(bytes.length);
     hand(bytes, "analysis-project.zip", "application/zip");
-    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. Open the ZIP here to restore them; rerun the do-file to recreate results.`;
+    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"}, entered commands, and all ${added.length} added file${added.length === 1 ? "" : "s"}. Open the ZIP here to restore them; review the command history before rerunning it.`;
   } catch (error) {
     status.textContent = `Project ZIP was not downloaded: ${error.message} Your files are still listed in Data; download them individually there.`;
   }
@@ -2477,7 +2479,7 @@ $("console-project-file").addEventListener("change", async (event) => {
   event.target.value = "";
   if (!file) return;
   try {
-    const { scripts, files, engineVersion } = readProjectZip(
+    const { scripts, files, enteredCommands, engineVersion } = readProjectZip(
       new Uint8Array(await file.arrayBuffer()),
     );
     if (isRunning) await whenIdle();
@@ -2496,8 +2498,25 @@ $("console-project-file").addEventListener("change", async (event) => {
       await shelve(entry.name, blob, entry.made, entry.written);
     }
     showUploads();
-    const added = addDoFiles(scripts);
-    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. Run the do-file to recreate results. ${[...fileNotes, ...added.notes].join(" ")}`;
+    const historyScript =
+      enteredCommands.trim() && enteredCommands.length < 199_700
+        ? [
+            {
+              name: "entered_commands.do",
+              text:
+                "* Entered commands from this project. Review before running; failed commands may be included.\n* Editor runs may have occurred between these entries.\n\n" +
+                enteredCommands,
+            },
+          ]
+        : [];
+    openedHistory = historyScript.length ? "" : enteredCommands;
+    const added = addDoFiles([...scripts, ...historyScript]);
+    const historyNote = enteredCommands.trim()
+      ? historyScript.length
+        ? `Entered commands are in ${added.names.at(-1)}; review them before rerunning.`
+        : "Entered commands remain in the ZIP but exceed the editor limit."
+      : "";
+    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. Run the do-file to recreate results. ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
   } catch (error) {
     status.textContent = `Project was not opened: ${error.message}`;
   }
@@ -2813,6 +2832,7 @@ const history = [],
   // Every command run from the command line or a Load button, so that the
   // project zip carries the files they used.
   ranTyped = [];
+let openedHistory = "";
 let recalled = 0,
   // What was being typed when Up first recalled an earlier command.
   draft = "",

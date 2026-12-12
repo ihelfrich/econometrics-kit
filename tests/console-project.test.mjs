@@ -37,6 +37,7 @@ test("an exported project reopens with original commands and referenced data", (
   assert.deepEqual([...reopened.files[0].data], [...csv]);
   assert.equal(reopened.files[0].name, "panel.csv");
   assert.equal(reopened.engineVersion, "2.0.0");
+  assert.equal(reopened.enteredCommands, "");
   const broken = archive.slice();
   broken[80] ^= 1;
   assert.throws(() => readProjectZip(broken), /checksum|complete|directory/);
@@ -47,6 +48,28 @@ test("an exported project reopens with original commands and referenced data", (
         zip([{ name: "analysis-project/../unsafe.do", data: "x" }]),
       ),
     /unsafe or duplicate name/,
+  );
+});
+
+test("project ZIP keeps entered commands and their referenced dataset", () => {
+  const typed = "sysuse wages, clear\ndisplay 6 * 7\nsummarize absent";
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1" }],
+    [],
+    new Date(),
+    typed,
+  );
+  const entries = unzip(archive);
+  const portable = new TextDecoder().decode(
+    entries.get("analysis-project/session/entered-commands.do"),
+  );
+  assert.match(portable, /use "data\/wages\.dta", clear/);
+  assert.match(portable, /summarize absent/);
+  assert.ok(entries.has("analysis-project/data/wages.dta"));
+  assert.equal(readProjectZip(archive).enteredCommands, typed);
+  assert.match(
+    new TextDecoder().decode(entries.get("analysis-project/README.txt")),
+    /failed/,
   );
 });
 import { build, doName, files } from "../src/console-map-model.js";
