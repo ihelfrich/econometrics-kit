@@ -20,12 +20,13 @@ supports and verifies this path. The following gates have equal standing:
 | Teaching             | One existing lesson at each level is revised around this workflow, with prediction, diagnostics, sensitivity, worksheet, and separate key.                                                     | Its data, commands, graph, equations, answers, and PDFs agree at the pinned build. Review claims against the source and design limitations.                                                    |
 | Publication          | The package and site are built from pinned commits, and the public destination serves the tested artifact.                                                                                     | Package tests, site integration, deployment receipt, and a production browser run. A merged branch alone is not a live release.                                                                |
 
-The first implementation slice is a read-only Models drawer backed by stored
-fit-time observation identities. It reports which observations two models
-share and which only one used. It is a sample audit, not a general model
-comparison or an inference test. The next slice should preserve fit-time
-transformations and commands, then show coefficients, uncertainty, and
-assumptions together. A release-specific capability matrix will distinguish
+The Models drawer now keeps each fit's sample identities, coefficient
+intervals, and estimator command. It reports which observations two models
+share, which only one used, and whether their recorded weight expressions
+differ. Equal samples and commands do not establish equal data values. The
+next slice should preserve fit-time transformations and realized weights and
+connect them to the coefficients and uncertainty already shown. A
+release-specific capability matrix will distinguish
 implemented, partial, independently verified, and planned behavior by
 estimator and option. Existing numerical-contract evidence remains useful,
 but a successful command or build does not fill a matrix cell by itself.

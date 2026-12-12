@@ -32,6 +32,7 @@ estimates store late`);
       onlyB: 2,
       sameTerms: true,
       sameInference: true,
+      sameWeightExpression: true,
       sameOutcome: true,
     },
   ]);
@@ -79,6 +80,7 @@ estimates store adjusted`);
     onlyB: 0,
     sameTerms: false,
     sameInference: false,
+    sameWeightExpression: true,
     sameOutcome: true,
   });
   const adjusted = result.memory.modelAudit.models[1].coefficients;
@@ -90,6 +92,70 @@ estimates store adjusted`);
       (entry) => entry.term === "x" && entry.standardError !== null,
     ),
   );
+});
+
+test("model comparison names different weight expressions on the same observations", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 12
+generate x = _n
+generate y = 1 + x + mod(_n, 2)
+generate w1 = 1 + _n
+generate w2 = 2 + _n
+quietly regress y x [aw=w1]
+estimates store first
+quietly regress y x [aw=w2]
+estimates store second`);
+  assert.equal(result.rc, 0);
+  const [first, second] = result.memory.modelAudit.models;
+  assert.equal(first.specification, "regress y x [aw=w1]");
+  assert.equal(second.specification, "regress y x [aw=w2]");
+  assert.equal(first.weightExpression, "w1");
+  assert.equal(second.weightExpression, "w2");
+  assert.deepEqual(result.memory.modelAudit.comparisons[0], {
+    a: "first",
+    b: "second",
+    overlap: 12,
+    onlyA: 0,
+    onlyB: 0,
+    sameTerms: true,
+    sameInference: true,
+    sameWeightExpression: false,
+    sameOutcome: true,
+  });
+  const changed = session.run("replace w1 = 100");
+  assert.equal(changed.rc, 0);
+  assert.deepEqual(
+    changed.memory.modelAudit.models,
+    result.memory.modelAudit.models,
+  );
+});
+
+test("a collinear term becoming estimable is shown as a model change", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 12
+generate x = _n
+generate z = 2*x
+generate y = x + mod(_n, 2)
+quietly regress y x z
+estimates store collinear
+replace z = z + mod(_n, 3)
+quietly regress y x z
+estimates store identified`);
+  assert.equal(result.rc, 0);
+  const [before, after] = result.memory.modelAudit.models;
+  assert.equal(
+    before.coefficients.find((entry) => entry.status === "omitted").term,
+    "o.x",
+  );
+  assert.equal(
+    after.coefficients.find((entry) => entry.term === "x").status,
+    "estimated",
+  );
+  assert.equal(result.memory.modelAudit.comparisons[0].sameTerms, false);
+  assert.equal(result.memory.modelAudit.comparisons[0].onlyA, 0);
+  assert.equal(result.memory.modelAudit.comparisons[0].onlyB, 0);
 });
 
 test("the audit identifies the requested cluster variable", () => {
@@ -313,6 +379,7 @@ test("a long model history bounds the visible comparison without discarding stor
         depvar: "y",
         N: 2,
         vce: "ols",
+        ...(i === 0 ? { shownFit: { command: "regress" } } : {}),
         names: ["x"],
         b: [i],
         V: [[1]],
@@ -332,5 +399,6 @@ test("a long model history bounds the visible comparison without discarding stor
   });
   assert.equal(restored.olderModels, 1);
   assert.equal(restored.models.at(-1).name, "m0");
+  assert.equal(restored.models.at(-1).specification, null);
   assert.equal(restored.models.length, 21);
 });

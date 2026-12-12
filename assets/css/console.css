@@ -482,6 +482,19 @@
 .console-sample-route {
   margin: 4px 0 7px;
 }
+.console-model-command {
+  margin: 4px 0 7px;
+}
+.console-model-command summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.console-model-command code {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 .console-sample-route summary {
   cursor: pointer;
   font-weight: 600;

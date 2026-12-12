@@ -64,6 +64,46 @@ estimates store late`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer exposes fitted commands and distinguishes weight expressions", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate x = _n
+generate y = 1 + x + mod(_n, 2)
+generate w1 = 1 + _n
+generate w2 = 2 + _n
+quietly regress y x [aw=w1]
+estimates store first
+quietly regress y x [aw=w2]
+estimates store second`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 10 commands",
+  );
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText("aweight = w1");
+  await expect(audit).toContainText("aweight = w2");
+  await expect(audit).toContainText(
+    "12 shared observations; 0 only in first; 0 only in second",
+  );
+  await expect(audit).toContainText("Also changed: weight expression.");
+  const commands = audit.locator(".console-model-command");
+  await expect(commands).toHaveCount(2);
+  await commands.first().locator("summary").click();
+  await expect(commands.first().locator("code")).toHaveText(
+    "regress y x [aw=w1]",
+  );
+  await expect(commands.last().locator("code")).toHaveText(
+    "regress y x [aw=w2]",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("Models drawer compares fit-time 95% intervals on one coefficient", async ({
   page,
 }) => {
