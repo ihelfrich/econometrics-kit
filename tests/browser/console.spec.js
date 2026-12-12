@@ -50,6 +50,9 @@ estimates store late`);
   await expect(page.locator("#console-model-audit")).toContainText(
     "2 shared observations; 2 only in early; 2 only in late",
   );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "covariance choice, weight type, reference distribution, and input weights on shared observations match",
+  );
   await expect(page.locator("#console-coefficient-table")).toContainText("x");
   await expect(page.locator("#console-coefficient-table")).toContainText(
     "early",
@@ -175,6 +178,9 @@ quietly xtreg y x, re vce(cluster region)`);
   await expect(page.locator("#console-model-audit")).toContainText("normal");
   await expect(page.locator("#console-model-audit")).toContainText(
     "Only 3 independent clusters",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "Also changed: reference distribution or degrees of freedom.",
   );
   await expect(page.locator("#console-coefficient-table")).toContainText("x");
   const accessibility = await new AxeBuilder({ page }).analyze();

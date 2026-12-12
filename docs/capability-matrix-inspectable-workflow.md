@@ -15,6 +15,12 @@ This matrix describes the candidate Console workflow built from the December 202
 
 ## Weight comparison workload probe
 
+The pairwise comparison distinguishes covariance choice and weight type from
+the reference distribution and its degrees of freedom. It compares realized
+input weight values only on shared source observations; matching expressions
+alone do not establish matching weights. The summary does not claim that other
+model-variable values are identical.
+
 A local Node 24 probe on the current Mac used 160,000 observations, 20 stored
 weighted `regress` fits, and all 190 pairwise comparisons. Refreshing the model
 audit after `display 1` took 596 ms and reported 394.5 MB of process heap used.

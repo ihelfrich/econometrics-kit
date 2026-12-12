@@ -31,7 +31,8 @@ estimates store late`);
       onlyA: 2,
       onlyB: 2,
       sameTerms: true,
-      sameInference: true,
+      sameCovarianceAndWeightType: true,
+      sameReference: true,
       sameWeightExpression: true,
       sameInputWeights: true,
       inputWeightRowsCompared: 2,
@@ -82,7 +83,8 @@ estimates store adjusted`);
     onlyA: 0,
     onlyB: 0,
     sameTerms: false,
-    sameInference: false,
+    sameCovarianceAndWeightType: false,
+    sameReference: false,
     sameWeightExpression: true,
     sameInputWeights: true,
     inputWeightRowsCompared: 12,
@@ -125,7 +127,8 @@ estimates store second`);
     onlyA: 0,
     onlyB: 0,
     sameTerms: true,
-    sameInference: true,
+    sameCovarianceAndWeightType: true,
+    sameReference: true,
     sameWeightExpression: false,
     sameInputWeights: false,
     inputWeightRowsCompared: 12,
@@ -161,7 +164,7 @@ estimates store second`);
       { distinctRows: 8, minimum: 3, maximum: 9 },
     ],
   );
-  assert.equal("inputWeightValues" in audit.models[0], false);
+  assert.equal("inputWeightSource" in audit.models[0], false);
   assert.equal(audit.comparisons[0].sameWeightExpression, true);
   assert.equal(audit.comparisons[0].sameInputWeights, false);
   assert.equal(audit.comparisons[0].inputWeightRowsCompared, 8);
@@ -256,6 +259,11 @@ quietly xtreg y x, re vce(cluster region)`);
   assert.equal(random.clusters, 3);
   assert.equal(within.reference, "t(2)");
   assert.equal(random.reference, "normal");
+  assert.equal(
+    result.memory.modelAudit.comparisons[0].sameCovarianceAndWeightType,
+    true,
+  );
+  assert.equal(result.memory.modelAudit.comparisons[0].sameReference, false);
   assert.match(within.warnings[0], /Only 3 independent clusters/);
   assert.match(random.warnings[0], /Only 3 independent clusters/);
   assert.ok(within.coefficients.find((entry) => entry.term === "x").interval);

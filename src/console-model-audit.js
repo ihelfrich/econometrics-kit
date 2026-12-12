@@ -336,10 +336,14 @@ export function modelAudit(session) {
                   .sort()
                   .join("\0")
               : null,
-          sameInference:
+          sameCovarianceAndWeightType:
             a.covariance === "not recorded" || b.covariance === "not recorded"
               ? null
               : a.covariance === b.covariance && a.weight === b.weight,
+          sameReference:
+            a.reference === null || b.reference === null
+              ? null
+              : a.reference === b.reference,
           sameWeightExpression:
             a.weight !== b.weight
               ? null
