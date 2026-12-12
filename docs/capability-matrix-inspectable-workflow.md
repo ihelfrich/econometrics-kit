@@ -190,3 +190,30 @@ establish behavior for a large fixed-effects design matrix.
 A Console project ZIP can include `session/replay.json` and the bytes of earlier file versions in `session/replay-data.bin`. The manifest records file changes and runs in order, with input and output SHA-256 fingerprints, return codes, result counts, and the final model audit. It also hashes a deterministic DTA export and session summary. Opening a ZIP with a replay adds its files and scripts without loading a dataset into memory. **Verify clean rerun** executes the recorded steps in a separate worker. It checks every file fingerprint before execution, then compares the recorded outcomes and final data. A mismatch or cancellation leaves the user's current session in place. Once verification passes, **Use verified session** makes the recreated data and models available in the Console. The browser's file shelf changes with the adopted session in one transaction; if that write fails, adoption stops before replacing the current session. **Return to previous session** restores the earlier in-memory state and file shelf within that browser tab. The ZIP keeps its analysis trail even when a stopped run, incomplete outcome, or size limit prevents a clean replay from being included.
 
 The replay feature remains in a draft branch while its state and browser behavior are verified. Verification leaves the active workspace alone until the user chooses the recreated session. It compares displayed result records, the model audit, the final dataset, and the visible session summary. It does not compare every intermediate dataset, macro, internal setting, or generated graph byte. The earlier session's in-memory undo lasts only while that browser tab remains open. If files change after adoption, Return asks before replacing them and directs the user to download a copy first. Exporting a project again captures the current Console session, so keep the original ZIP for its earlier replay. Engine versions, random draws, browser behavior, and source data can still affect reruns across releases.
+
+## Nonlinear model inspection (draft candidate)
+
+The Models drawer now reads stored `logit`, `probit`, and `poisson` fits on
+their native coefficient scales: log odds, probit index, and log mean. It shows
+the fit-time convergence status, iteration count, log likelihood, pseudo R²,
+and number of complete-case rows removed by perfect prediction. A converged
+fit receives a 95% interval computed from its stored covariance matrix and
+the standard-normal reference. An intentionally stopped, unconverged fit
+retains its provisional coefficients and standard errors, but the drawer
+suppresses intervals and gives an explicit warning. The interval plot appears
+only when the plotted fits share an outcome and coefficient scale; the
+pairwise comparison names estimator and scale changes even when the term
+names and sample overlap match. A `logistic` result is inspected on the
+underlying log-odds coefficient scale, regardless of its exponentiated
+printed table.
+
+The focused fixture checks a one-row perfect-prediction exclusion, an
+`iterate(1)` fit, normal-reference interval arithmetic to 1e-12, and
+preservation after a later data edit. Desktop and mobile browser tests check
+the visible warning, scale boundary, and accessibility. Existing runtime
+fixtures compare supported estimator output with recorded reference results;
+this audit fixture verifies presentation of those stored results, not every
+nonlinear estimator, option, boundary case, or numerical path. These three
+estimators still lack the detailed sample-exclusion route available for
+linear and panel fits. A converged optimizer also does not prove the model
+or covariance assumptions are appropriate.

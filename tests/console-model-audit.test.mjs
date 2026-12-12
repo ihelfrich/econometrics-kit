@@ -3,6 +3,82 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("nonlinear fits retain convergence, separation, and coefficient scale", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 100
+generate x = (_n-50)/10
+generate y = mod(_n,3) == 0 | (x > 0 & mod(_n,5) == 0)
+generate z = _n == 1
+replace y = 1 in 1
+quietly logit y x z
+estimates store separated
+quietly logit y x, iterate(1)
+estimates store stopped
+quietly poisson y x
+estimates store count
+quietly logistic y x
+estimates store odds`);
+  assert.equal(result.rc, 0);
+  const [separated, stopped, count, odds] = result.memory.modelAudit.models;
+  assert.deepEqual(
+    [
+      separated.coefficientScale,
+      stopped.coefficientScale,
+      count.coefficientScale,
+    ],
+    ["log odds", "log odds", "log mean"],
+  );
+  assert.deepEqual(
+    [
+      separated.convergence.converged,
+      separated.convergence.perfectExcluded,
+      separated.observations,
+    ],
+    [true, 1, 99],
+  );
+  assert.equal(stopped.convergence.converged, false);
+  assert.equal(stopped.convergence.iterations, 1);
+  assert.equal(
+    stopped.coefficients.find((entry) => entry.term === "y:x").interval,
+    null,
+  );
+  const slope = separated.coefficients.find((entry) => entry.term === "y:x");
+  assert.ok(
+    Math.abs(
+      slope.interval.lower -
+        (slope.estimate - 1.959963984540054 * slope.standardError),
+    ) < 1e-12,
+  );
+  assert.ok(
+    Math.abs(
+      slope.interval.upper -
+        (slope.estimate + 1.959963984540054 * slope.standardError),
+    ) < 1e-12,
+  );
+  assert.equal(separated.reference, "normal");
+  assert.equal(count.reference, "normal");
+  assert.equal(odds.command, "logistic");
+  assert.equal(odds.estimator, "logit");
+  assert.equal(odds.coefficientScale, "log odds");
+  const mixed = result.memory.modelAudit.comparisons.find(
+    (pair) => pair.a === "separated" && pair.b === "count",
+  );
+  assert.equal(mixed.sameEstimator, false);
+  assert.equal(mixed.sameCoefficientScale, false);
+  const alias = result.memory.modelAudit.comparisons.find(
+    (pair) => pair.a === "stopped" && pair.b === "odds",
+  );
+  assert.equal(alias.sameEstimator, true);
+  assert.equal(alias.sameCoefficientScale, true);
+  const after = session.run("replace y = 0 in 1");
+  assert.equal(after.rc, 0);
+  assert.deepEqual(
+    after.memory.modelAudit.models,
+    result.memory.modelAudit.models,
+  );
+});
+
 test("stored model comparison uses fit-time observation identities after sorting", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear
@@ -30,6 +106,8 @@ estimates store late`);
       overlap: 2,
       onlyA: 2,
       onlyB: 2,
+      sameEstimator: true,
+      sameCoefficientScale: true,
       sameTerms: true,
       sameCovarianceAndWeightType: true,
       sameReference: true,
@@ -234,6 +312,8 @@ estimates store adjusted`);
     overlap: 12,
     onlyA: 0,
     onlyB: 0,
+    sameEstimator: true,
+    sameCoefficientScale: true,
     sameTerms: false,
     sameCovarianceAndWeightType: false,
     sameReference: false,
@@ -284,6 +364,8 @@ estimates store second`);
     overlap: 12,
     onlyA: 0,
     onlyB: 0,
+    sameEstimator: true,
+    sameCoefficientScale: true,
     sameTerms: true,
     sameCovarianceAndWeightType: true,
     sameReference: true,
@@ -827,7 +909,7 @@ estimates store clustered`);
   assert.deepEqual(changed.memory.modelAudit.models, models);
 });
 
-test("omitted terms and unsupported reference distributions have no interval", () => {
+test("omitted terms have no interval while converged logit uses normal reference", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear
 set obs 8
@@ -844,9 +926,10 @@ quietly regress y x z`);
     "generate t = mod(_n, 2)\nquietly logit t x",
   );
   assert.equal(nonLinear.rc, 0);
+  assert.equal(nonLinear.memory.modelAudit.models[0].reference, "normal");
   assert.ok(
-    nonLinear.memory.modelAudit.models[0].coefficients.every(
-      (entry) => entry.interval === null,
+    nonLinear.memory.modelAudit.models[0].coefficients.some(
+      (entry) => entry.status === "estimated" && entry.interval !== null,
     ),
   );
 });

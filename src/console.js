@@ -698,8 +698,16 @@ function showCoefficientIntervals(models, matching) {
       );
       return coefficient?.interval ? [{ ...model, ...coefficient }] : [];
     });
-  if (rows.length < 2 || new Set(rows.map((row) => row.outcome)).size !== 1)
+  if (rows.length < 2) return;
+  if (
+    new Set(rows.map((row) => row.outcome)).size !== 1 ||
+    new Set(rows.map((row) => row.coefficientScale)).size !== 1
+  ) {
+    root.textContent =
+      "A shared interval plot needs the same outcome and coefficient scale. Compare the fit-time intervals in the table below.";
+    root.hidden = false;
     return;
+  }
   const low = Math.min(...rows.map((row) => row.interval.lower)),
     high = Math.max(...rows.map((row) => row.interval.upper)),
     spread = high - low || Math.max(1, Math.abs(high)) * 0.1,
@@ -717,8 +725,7 @@ function showCoefficientIntervals(models, matching) {
     note = document.createElement("p"),
     context = document.createElement("ul");
   heading.textContent = `95% intervals for ${term}`;
-  note.textContent =
-    "Each interval uses its fit's covariance and reference distribution. These individual intervals do not give a confidence interval for the difference between estimates.";
+  note.textContent = `Coefficient scale: ${rows[0].coefficientScale}. Each interval uses its fit's covariance and reference distribution. These individual intervals do not give a confidence interval for the difference between estimates.`;
   const plotted = new Set(rows.map((row) => row.name)),
     pairs = (modelAuditNow.comparisons ?? []).filter(
       (pair) => plotted.has(pair.a) && plotted.has(pair.b),
@@ -784,7 +791,7 @@ function showCoefficientIntervals(models, matching) {
         viewBox: `0 0 ${width} ${bottom}`,
         role: "img",
         class: narrow ? "console-interval-narrow" : "console-interval-wide",
-        "aria-label": `95% confidence intervals for ${term}, outcome ${rows[0].outcome}. ${rows.map((row) => `${row.name}: ${format(row.estimate)}, from ${format(row.interval.lower)} to ${format(row.interval.upper)}; ${row.shortContext}; ${row.covariance}; ${row.reference}`).join("; ")}.`,
+        "aria-label": `95% confidence intervals for ${term}, outcome ${rows[0].outcome}, scale ${rows[0].coefficientScale}. ${rows.map((row) => `${row.name}: ${format(row.estimate)}, from ${format(row.interval.lower)} to ${format(row.interval.upper)}; ${row.shortContext}; ${row.covariance}; ${row.reference}`).join("; ")}.`,
       });
     svg.append(
       svgElement("line", {
@@ -951,7 +958,7 @@ function showCoefficients() {
     head = document.createElement("thead"),
     heading = document.createElement("tr"),
     body = document.createElement("tbody");
-  caption.textContent = `Fit-time coefficients (standard errors) and 95% t intervals where supported. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}`;
+  caption.textContent = `Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Check each model's coefficient scale and convergence above. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}`;
   table.append(caption);
   for (const label of ["Term", ...models.map((model) => model.name)]) {
     const cell = document.createElement("th");
@@ -1078,7 +1085,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       detail = document.createElement("span");
     title.textContent = model.name;
     const fit = model.fit;
-    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
+    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.coefficientScale ? ` · ${model.coefficientScale} coefficients` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
     item.append(title, detail);
     if (model.command === "xtreg" && fit) {
       const summary = document.createElement("p"),
@@ -1089,6 +1096,15 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         shown = (value) => (value === null ? "unavailable" : value.toFixed(3));
       summary.className = "console-model-panel-fit";
       summary.textContent = `Panel fit (${estimator}): ${fit.panels === null ? "panel count unavailable" : `${fit.panels.toLocaleString("en-US")} panels`}; within R² ${shown(fit.withinRSquared)}, between R² ${shown(fit.betweenRSquared)}, overall R² ${shown(fit.overallRSquared)}.`;
+      item.append(summary);
+    }
+    if (model.convergence) {
+      const convergence = model.convergence,
+        summary = document.createElement("p");
+      summary.className = convergence.converged
+        ? "console-model-convergence"
+        : "console-model-sample-warning";
+      summary.textContent = `${convergence.converged ? "Converged" : "Convergence not achieved"}${convergence.iterations === null ? "" : ` after ${convergence.iterations} ${convergence.iterations === 1 ? "iteration" : "iterations"}`}. Log likelihood ${convergence.logLikelihood === null ? "unavailable" : convergence.logLikelihood.toPrecision(6)}; pseudo R² ${convergence.pseudoRSquared === null ? "unavailable" : convergence.pseudoRSquared.toPrecision(4)}.${convergence.perfectExcluded ? ` ${convergence.perfectExcluded} complete-case ${convergence.perfectExcluded === 1 ? "row was" : "rows were"} excluded by perfect prediction.` : ""}${convergence.converged ? "" : " Coefficients and standard errors are provisional; 95% intervals are suppressed."}`;
       item.append(summary);
     }
     if (model.withinVariation?.length) {
@@ -1368,6 +1384,8 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
           ? `${pair.a} and ${pair.b}: sample identity unavailable.`
           : `${pair.a} and ${pair.b}: ${pair.overlap} shared observations; ${pair.onlyA} only in ${pair.a}; ${pair.onlyB} only in ${pair.b}.`;
       const changed = [
+        pair.sameEstimator === false ? "estimator" : null,
+        pair.sameCoefficientScale === false ? "coefficient scale" : null,
         pair.sameOutcome === false ? "outcome variable" : null,
         pair.differentOutcomeRows
           ? `outcome values on ${pair.differentOutcomeRows} of ${pair.outcomeRowsCompared} shared observations`
@@ -1388,6 +1406,8 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
           : null,
       ].filter(Boolean);
       const unknown = [
+        pair.sameEstimator,
+        pair.sameCoefficientScale,
         pair.sameOutcome,
         pair.sameOutcomeValues,
         pair.sameDesignFingerprint,
@@ -1397,7 +1417,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         pair.sameWeightExpression,
         pair.sameInputWeights,
       ].some((value) => value === null);
-      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
+      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
       pairs.append(item);
     }
     root.append(pairs);
