@@ -94,8 +94,6 @@
 }
 .console-results {
   grid-row: span 2;
-  position: sticky;
-  top: 12px;
 }
 .console-bar {
   display: flex;
@@ -2363,14 +2361,14 @@ body.is-dropping::after {
 /* ----- pass 7: keeping results, hints, help, browsing, progress ----- */
 .console-keep {
   display: flex;
-  gap: 6px;
+  gap: 12px;
   flex: none;
   margin-bottom: 9px;
 }
 .console-results .console-bar .console-keep .quiet-button {
   font-size: 13px;
-  padding: 4px 11px;
-  min-height: 30px;
+  padding: 7px 11px;
+  min-height: 40px;
 }
 .console-progress {
   display: flex;
@@ -2763,11 +2761,7 @@ th[aria-sort="descending"] .browse-sort::after {
   cursor: pointer;
   text-decoration: underline dotted;
 }
-/* The Results window stays in view as the page scrolls; the drawers under
-   it come over it, so that a table in a drawer is never hidden behind it.
-   Nothing reaches above the drawers: a cover there cut off the bottom of
-   the window, its border and rounded corners, whenever the window ended
-   less than the cover's height above them. */
+/* Keep drawer content above adjacent panels when a long data table opens. */
 .console-drawers {
   position: relative;
   z-index: 2;

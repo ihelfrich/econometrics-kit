@@ -63,14 +63,14 @@ test("a file added during a run waits for it, and the run's results arrive", asy
   await page.locator("#console-run").click();
   await expect(status).toHaveAttribute("data-state", "running");
   await expect(
-    page.getByRole("button", { name: "Load labels.csv" }),
+    page.getByRole("button", { name: "Load labels.csv", exact: true }),
   ).toBeDisabled();
   await expect(
     page.getByRole("button", { name: "Remove labels.csv" }),
   ).toBeDisabled();
   await expect(status).toHaveText(/Ran \d+ commands?/, { timeout: 60000 });
   await expect(
-    page.getByRole("button", { name: "Load labels.csv" }),
+    page.getByRole("button", { name: "Load labels.csv", exact: true }),
   ).toBeEnabled();
 });
 
