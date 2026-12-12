@@ -6,6 +6,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { Session } from "../src/runtime/session.js";
 import { Dataset } from "../src/runtime/store.js";
+import { isMissing } from "../src/runtime/values.js";
 import { clusterData } from "../tools/check-cluster-native.mjs";
 
 const { cases } = JSON.parse(
@@ -23,7 +24,7 @@ function session() {
 }
 
 test("clustered and robust standard errors match Stata", () => {
-  assert.ok(cases.length >= 17);
+  assert.ok(cases.length >= 24);
   for (const recorded of cases) {
     const s = session(),
       run = s.run(recorded.command),
@@ -97,13 +98,55 @@ test("a variance the runtime does not compute is refused", () => {
     "ivregress 2sls y x2 (x1 = z), vce(hac nwest)",
     "ivregress gmm y x2 (x1 = z), vce(cluster cl)",
     "ivregress liml y x2 (x1 = z), vce(cluster cl)",
-    "xtreg y x1 x2, fe vce(cluster reg)",
-    "xtreg y x1 x2, re vce(cluster cl)",
   ]) {
     const run = session().run(command);
     assert.equal(run.rc, 198, command);
     assert.match(run.output[0].lines.join("\n"), /not available yet/, command);
   }
+});
+
+test("xtreg marks out missing higher-level clusters and requires panel nesting", () => {
+  const s = session();
+  s.run("replace reg = . if firm == 1");
+  assert.equal(s.run("xtreg y x1 x2, fe vce(cluster reg)").rc, 0);
+  assert.equal(s.results.e.N, 44);
+  assert.equal(s.results.e.N_g, 11);
+  assert.equal(s.results.e.N_clust, 4);
+  assert.ok(Math.abs(s.estimates.V[0][0] - 0.01855522491132075) < 1e-10);
+  const preceding = s.estimates;
+  const crossed = s.run("xtreg y x1 x2, fe vce(cluster year)");
+  assert.equal(crossed.rc, 498);
+  assert.match(crossed.output[0].lines.join("\n"), /panels are not nested/);
+  assert.equal(s.estimates, preceding);
+});
+
+test("one cluster is refused rather than reported with unusable uncertainty", () => {
+  const s = session();
+  assert.equal(s.run("xtreg y x1 x2, fe vce(cluster reg)").rc, 0);
+  const preceding = s.estimates;
+  s.run("generate byte one = 1");
+  const result = s.run("xtreg y x1 x2, fe vce(cluster one)");
+  assert.equal(result.rc, 2001);
+  assert.match(
+    result.output[0].lines.join("\n"),
+    /at least two independent clusters/,
+  );
+  assert.equal(s.estimates, preceding);
+});
+
+test("two clusters keep coefficient uncertainty but not an unidentified joint test", () => {
+  const s = session();
+  const within = s.run("xtreg y x1 x2, fe vce(cluster c2)");
+  assert.equal(within.rc, 0);
+  assert.match(within.output[0].lines.join("\n"), /F\(1, 1\).*=/);
+  assert.equal(s.results.e.df_m, 0);
+  assert.ok(isMissing(s.results.e.F));
+  assert.match(s.estimates.warnings[0], /Only 2 independent clusters/);
+  const random = s.run("xtreg y x1 x2, re vce(cluster c2)");
+  assert.equal(random.rc, 0);
+  assert.match(random.output[0].lines.join("\n"), /Wald chi2\(1\).*=/);
+  assert.equal(s.results.e.df_m, 1);
+  assert.ok(isMissing(s.results.e.chi2));
 });
 
 test("the conventional variance can still be named", () => {

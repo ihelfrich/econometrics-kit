@@ -2,6 +2,7 @@
 // not to the dataset currently in memory, which may have changed since.
 import { coefficientSpace, stripeName } from "./runtime/estimation.js";
 import { invttail } from "./runtime/distributions.js";
+import { invnormal } from "./runtime/functions.js";
 import { isMissing } from "./runtime/values.js";
 const MAX_MODELS = 20;
 const recorded = (value) =>
@@ -38,12 +39,16 @@ function coefficients(model) {
   try {
     const space = coefficientSpace(model);
     const df = recorded(model.df_r);
-    // A regression interval uses the fit's own covariance matrix and the
-    // reference degrees of freedom used by its coefficient table.
+    // An interval uses the fit's own covariance matrix and the reference
+    // distribution used by its coefficient table.
     const critical =
-      model.command === "regress" && df > 0
+      (model.command === "regress" ||
+        (model.command === "xtreg" && model.dist === "t")) &&
+      df > 0
         ? recorded(invttail(df, 0.025))
-        : null;
+        : model.command === "xtreg" && model.dist === "z"
+          ? recorded(invnormal(0.975))
+          : null;
     return space.entries.map((entry, index) => {
       const estimate = space.b[index],
         variance = space.V[index]?.[index],
@@ -121,10 +126,15 @@ export function modelAudit(session) {
         ? model.wexp.replace(/^=\s*/, "").trim()
         : null,
     clusters: Number.isInteger(model.clusters) ? model.clusters : null,
+    warnings: Array.isArray(model.warnings) ? model.warnings : [],
     reference:
-      model.command === "regress" && recorded(model.df_r) !== null
+      (model.command === "regress" ||
+        (model.command === "xtreg" && model.dist === "t")) &&
+      recorded(model.df_r) !== null
         ? `t(${model.df_r})`
-        : null,
+        : model.command === "xtreg" && model.dist === "z"
+          ? "normal"
+          : null,
     fit:
       model.command === "regress"
         ? {

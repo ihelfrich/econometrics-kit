@@ -105,6 +105,43 @@ estimates store second`);
   expect(results.violations).toEqual([]);
 });
 
+test("panel models show higher-level clustering and interval references", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate region = ceil(firm / 2)
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3) + firm / 5
+xtset firm year
+quietly xtreg y x, fe vce(cluster region)
+estimates store within
+quietly xtreg y x, re vce(cluster region)`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 11 commands",
+  );
+  await drawer(page, "models");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "clustered by region",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "3 clusters",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText("t(2)");
+  await expect(page.locator("#console-model-audit")).toContainText("normal");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "Only 3 independent clusters",
+  );
+  await expect(page.locator("#console-coefficient-table")).toContainText("x");
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
 test("Models drawer compares fit-time 95% intervals on one coefficient", async ({
   page,
 }) => {

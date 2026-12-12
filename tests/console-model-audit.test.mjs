@@ -173,6 +173,33 @@ quietly regress y x, vce(cluster group)`);
   );
 });
 
+test("panel model audit retains higher-level clusters and fit-time intervals", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 24
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate region = ceil(firm / 2)
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3) + firm / 5
+xtset firm year
+quietly xtreg y x, fe vce(cluster region)
+estimates store within
+quietly xtreg y x, re vce(cluster region)`);
+  assert.equal(result.rc, 0);
+  const [within, random] = result.memory.modelAudit.models;
+  assert.equal(within.covariance, "clustered by region");
+  assert.equal(random.covariance, "clustered by region");
+  assert.equal(within.clusters, 3);
+  assert.equal(random.clusters, 3);
+  assert.equal(within.reference, "t(2)");
+  assert.equal(random.reference, "normal");
+  assert.match(within.warnings[0], /Only 3 independent clusters/);
+  assert.match(random.warnings[0], /Only 3 independent clusters/);
+  assert.ok(within.coefficients.find((entry) => entry.term === "x").interval);
+  assert.ok(random.coefficients.find((entry) => entry.term === "x").interval);
+});
+
 test("fit-time intervals use each regression's covariance and t reference", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear

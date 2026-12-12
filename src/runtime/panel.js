@@ -20,7 +20,7 @@ import {
 } from "./estimation.js";
 import { count, perGroup, percentile } from "./reports.js";
 import { MISSING, isMissing, isStringType } from "./values.js";
-import { readVce } from "./vce.js";
+import { noCluster, readVce } from "./vce.js";
 import { evaluateAll } from "./expression.js";
 import { assumedWeights, genericWeight } from "./syntax.js";
 
@@ -981,7 +981,12 @@ function xtreg(session, text, ctx) {
       options.fe && !options.be && panel.time
         ? data.get(panel.time).data
         : null,
-    wtype = parsed.weight?.type ?? null;
+    wtype = parsed.weight?.type ?? null,
+    asked = readVce(session, options, /^conventional$/),
+    // Sampling weights and vce(robust) cluster on the panel unless the
+    // command names a larger cluster that contains each panel.
+    clustered = asked.robust || wtype === "pweight",
+    clusterVariable = clustered ? (asked.cluster ?? data.get(panel.id)) : null;
   // xtreg takes analytic, frequency and sampling weights with fe only.
   if (wtype && (options.be || !options.fe))
     throw new StataError("weights not allowed", 101);
@@ -1009,6 +1014,7 @@ function xtreg(session, text, ctx) {
           (i) =>
             !isMissing(id[i]) &&
             (!feTime || !isMissing(feTime[i])) &&
+            (!clusterVariable || !noCluster(clusterVariable, i)) &&
             (!weightOf || (!isMissing(weightOf[i]) && weightOf[i] !== 0)),
         ),
       true,
@@ -1021,7 +1027,11 @@ function xtreg(session, text, ctx) {
     groupOf = rows.map((i) => id[i]),
     groups = [...new Set(groupOf)],
     G = groups.length,
-    members = new Map(groups.map((key) => [key, []]));
+    members = new Map(groups.map((key) => [key, []])),
+    clusterOf = clusterVariable ? rows.map((i) => clusterVariable.data[i]) : [],
+    clusterGroups = [...new Set(clusterOf)],
+    C = clusterGroups.length,
+    clusterMembers = new Map(clusterGroups.map((key) => [key, []]));
   // The within estimator needs two observations, and says so even with
   // none; the others need some observations and two panels.
   if (options.fe ? N < 2 : !N)
@@ -1032,6 +1042,17 @@ function xtreg(session, text, ctx) {
   if (!options.fe && G < 2)
     throw new StataError("insufficient observations", 2001);
   groupOf.forEach((key, i) => members.get(key).push(i));
+  clusterOf.forEach((key, i) => clusterMembers.get(key).push(i));
+  if (clustered && !options.be) {
+    if (C < 2)
+      throw new StataError(
+        `clustered inference needs at least two independent clusters; found ${C}`,
+        2001,
+      );
+    for (const indices of members.values())
+      if (indices.some((i) => clusterOf[i] !== clusterOf[indices[0]]))
+        throw new StataError("panels are not nested within clusters", 498);
+  }
   // Each observation's weight, in the order of rows: analytic weights
   // scaled to sum to the number of observations. A frequency weight counts
   // its observation that many times in the number of observations.
@@ -1126,15 +1147,7 @@ function xtreg(session, text, ctx) {
         : mean(values),
     // Not estimable with no residual degrees of freedom.
     sigmaE2 = dfFe > 0 ? within.rss / dfFe : NaN,
-    asked = readVce(session, options, /^conventional$/),
-    // Sampling weights imply standard errors clustered on the panel.
-    clustered = asked.robust || wtype === "pweight",
     level = options.level;
-  if (asked.cluster && asked.cluster.name !== panel.id)
-    throw new StataError(
-      `vce(cluster ${asked.cluster.name}) is not available yet; xtreg clusters on the panel variable here: vce(cluster ${panel.id})`,
-      198,
-    );
   // R-squared within, between and overall are the squared correlations of
   // the fitted and actual values in each form.
   const rsq = (b) => {
@@ -1286,9 +1299,9 @@ function xtreg(session, text, ctx) {
     if (clustered) {
       const size = K,
         meat = Array.from({ length: size }, () => new Array(size).fill(0));
-      for (const key of groups) {
+      for (const key of clusterGroups) {
         const score = new Array(size).fill(0);
-        for (const i of members.get(key))
+        for (const i of clusterMembers.get(key))
           for (let a = 0; a < size; a++)
             score[a] +=
               (wt ? wt[i] : 1) * (x[a][i] - xBar[a][i]) * within.residuals[i];
@@ -1298,14 +1311,14 @@ function xtreg(session, text, ctx) {
       const bm = within.inverse.map((row) =>
           meat[0].map((_, c) => row.reduce((t, v, k) => t + v * meat[k][c], 0)),
         ),
-        scale = (G / (G - 1)) * ((nObs - 1) / (nObs - K - 1));
+        scale = (C / (C - 1)) * ((nObs - 1) / (nObs - K - 1));
       slopeV = bm.map((row) =>
         within.inverse[0].map(
           (_, c) =>
             scale * row.reduce((t, v, k) => t + v * within.inverse[k][c], 0),
         ),
       );
-      df = G - 1;
+      df = C - 1;
     }
     const xMeans = x.map(wmean),
       vx = slopeV.map((row) => row.reduce((t, v, j) => t + v * xMeans[j], 0)),
@@ -1330,8 +1343,14 @@ function xtreg(session, text, ctx) {
       uByObs = groupOf.map((key) => uOf.get(key)),
       inverse = invertSymmetric(slopeV);
     // With every regressor omitted the test has nothing to test.
-    statistic = K ? (inverse ? quadratic(b, inverse) / K : MISSING) : 0;
-    statLabel = `F(${K}, ${df})`;
+    statistic = K
+      ? clustered && C - 1 < K
+        ? MISSING
+        : inverse
+          ? quadratic(b, inverse) / K
+          : MISSING
+      : 0;
+    statLabel = `F(${clustered ? Math.min(K, C - 1) : K}, ${df})`;
     p = K ? Ftail(K, df, statistic) : MISSING;
     dist = "t";
     header = "Fixed-effects (within) regression";
@@ -1355,9 +1374,9 @@ function xtreg(session, text, ctx) {
         ),
         size = K + 1,
         meat = Array.from({ length: size }, () => new Array(size).fill(0));
-      for (const key of groups) {
+      for (const key of clusterGroups) {
         const score = new Array(size).fill(0);
-        for (const i of members.get(key))
+        for (const i of clusterMembers.get(key))
           for (let a = 0; a < size; a++)
             score[a] += (wt ? wt[i] : 1) * design[a][i] * full.residuals[i];
         for (let a = 0; a < size; a++)
@@ -1366,7 +1385,7 @@ function xtreg(session, text, ctx) {
       const bm = full.inverse.map((row) =>
           meat[0].map((_, c) => row.reduce((t, v, k) => t + v * meat[k][c], 0)),
         ),
-        scale = (G / (G - 1)) * ((nObs - 1) / (nObs - K - 1));
+        scale = (C / (C - 1)) * ((nObs - 1) / (nObs - K - 1));
       V = bm.map((row) =>
         full.inverse[0].map(
           (_, c) =>
@@ -1480,9 +1499,9 @@ function xtreg(session, text, ctx) {
       // The sandwich on the transformed regression, clustered on the panel.
       const size = K + 1,
         meat = Array.from({ length: size }, () => new Array(size).fill(0));
-      for (const key of groups) {
+      for (const key of clusterGroups) {
         const score = new Array(size).fill(0);
-        for (const i of members.get(key))
+        for (const i of clusterMembers.get(key))
           for (let a = 0; a < size; a++)
             score[a] += design[a][i] * gls.residuals[i];
         for (let a = 0; a < size; a++)
@@ -1494,7 +1513,7 @@ function xtreg(session, text, ctx) {
       V = bm.map((row) =>
         gls.inverse[0].map(
           (_, c) =>
-            (G / (G - 1)) *
+            (C / (C - 1)) *
             ((N - 1) / (N - K - 1)) *
             row.reduce((t, v, k) => t + v * gls.inverse[k][c], 0),
         ),
@@ -1504,8 +1523,11 @@ function xtreg(session, text, ctx) {
       V.slice(0, K).map((row) => row.slice(0, K)),
     );
     // With no regressors there is nothing to test: Wald chi2(0) is missing.
-    statistic = K && inverse ? quadratic(b, inverse) : MISSING;
-    statLabel = `Wald chi2(${K})`;
+    statistic =
+      K && inverse && (!clustered || C - 1 >= K)
+        ? quadratic(b, inverse)
+        : MISSING;
+    statLabel = `Wald chi2(${clustered ? Math.min(K, C - 1) : K})`;
     p = chi2tail(K, statistic);
     dist = "z";
     header = "Random-effects GLS regression";
@@ -1552,6 +1574,7 @@ function xtreg(session, text, ctx) {
     tail = (t) =>
       dist === "t" ? 2 * ttail(df, Math.abs(t)) : 2 * normal(-Math.abs(t));
   const fullNames = [...columns.map((c) => c.name), "_cons"],
+    modelDf = clustered && C - 1 < K ? (useFe ? 0 : C - 1) : K,
     // Where each coefficient of e(b) sits among those estimated, by column
     // and not by name: a variable named twice has two columns of one name,
     // the second omitted. -1 marks a base level or an omitted column.
@@ -1571,7 +1594,7 @@ function xtreg(session, text, ctx) {
     constant: true,
     estimable: position.map((at) => at >= 0),
     N: nObs,
-    df_m: K,
+    df_m: modelDf,
     df_r: df,
     rank: K + 1,
     kind: "xtreg",
@@ -1581,6 +1604,19 @@ function xtreg(session, text, ctx) {
     sigma_e: finite(Math.sqrt(sigmaE2)),
     sample: rows,
     vce: clustered ? "cluster" : "conventional",
+    ...(clustered
+      ? {
+          clustvar: clusterVariable.name,
+          clusterName: clusterVariable.name,
+          clusters: C,
+          warnings:
+            C < 10
+              ? [
+                  `Only ${C} independent clusters: conventional cluster-robust uncertainty and tests can be unreliable with few clusters. Check sensitivity with an inference method suited to the design.`,
+                ]
+              : [],
+        }
+      : {}),
     wtype,
     wexp: wtype ? `= ${parsed.weight.exp}` : undefined,
     weights: wt,
@@ -1626,7 +1662,7 @@ function xtreg(session, text, ctx) {
   session.results.e = {
     N: nObs,
     N_g: G,
-    df_m: K,
+    df_m: modelDf,
     ...(dist === "t" ? { df_r: df, F: statistic } : { chi2: statistic }),
     p,
     r2_w: r2.within,
@@ -1646,7 +1682,13 @@ function xtreg(session, text, ctx) {
     model: useBe ? "be" : useFe ? "fe" : "re",
     vce: clustered ? "cluster" : "conventional",
     ...(wtype ? { wtype, wexp: `= ${parsed.weight.exp}` } : {}),
-    ...(clustered ? { vcetype: "Robust", N_clust: G, clustvar: panel.id } : {}),
+    ...(clustered
+      ? {
+          vcetype: "Robust",
+          N_clust: C,
+          clustvar: clusterVariable.name,
+        }
+      : {}),
   };
   // What each estimator's regression adds to e(): the between regression
   // its R-squared and log likelihood, and no variance components; the
@@ -1767,7 +1809,7 @@ function xtreg(session, text, ctx) {
       );
     else if (clustered)
       ctx.out(
-        `(Std. err. adjusted for ${count(G)} clusters in ${panel.id})`.padStart(
+        `(Std. err. adjusted for ${count(C)} clusters in ${clusterVariable.name})`.padStart(
           66 + w,
         ),
       );
