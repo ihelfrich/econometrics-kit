@@ -16,7 +16,7 @@ DiD estimates with clustered SEs.
 - Check parallel trends with pre-period tests.
 
 ## Script
-```stata
+```do
 * Difference-in-differences template
 
 * Variables: treated (0/1), post (0/1), outcome

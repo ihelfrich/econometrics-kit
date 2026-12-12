@@ -57,7 +57,7 @@ function render({ updateURL = true } = {}) {
   $("#method-cards").innerHTML = comparison.methods
     .map(
       (m, i) =>
-        `<article class="method-specification" id="method-card-${m.id}" aria-labelledby="method-title-${m.id}"><div class="method-specification-heading"><span class="method-number" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><div><p class="eyebrow">${h(m.category)}</p><h3 id="method-title-${m.id}">${h(m.title)}</h3></div></div><p>${h(m.why)}</p><p class="method-scope">${h(m.scope)}</p><h4>Conditions to examine</h4><ul>${m.assumptions.map((a) => `<li>${h(a)}</li>`).join("")}</ul><details class="method-code"><summary>Stata syntax and checks${m.blocked ? " · inference unresolved" : ""}</summary><p>Replace the variable names with your own. These templates require full Stata; they do not run in the browser practice interpreter.</p><pre tabindex="0" role="region" aria-label="${h(m.title)} Stata template"><code>${h(m.code)}</code></pre><p><strong>Checks.</strong> ${h(m.diagnostic)}</p><p><strong>Limit.</strong> ${h(m.pitfall)}</p></details><div class="method-related">${(m.links || []).map((l) => `<a href="${h(l.href)}">${h(l.label)} →</a>`).join("")}</div></article>`,
+        `<article class="method-specification" id="method-card-${m.id}" aria-labelledby="method-title-${m.id}"><div class="method-specification-heading"><span class="method-number" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span><div><p class="eyebrow">${h(m.category)}</p><h3 id="method-title-${m.id}">${h(m.title)}</h3></div></div><p>${h(m.why)}</p><p class="method-scope">${h(m.scope)}</p><h4>Conditions to examine</h4><ul>${m.assumptions.map((a) => `<li>${h(a)}</li>`).join("")}</ul><details class="method-code"><summary>Command syntax and checks${m.blocked ? " · inference unresolved" : ""}</summary><p>Replace the variable names with your own. These templates require a full desktop installation; they do not run in this practice workspace.</p><pre tabindex="0" role="region" aria-label="${h(m.title)} analysis template"><code>${h(m.code)}</code></pre><p><strong>Checks.</strong> ${h(m.diagnostic)}</p><p><strong>Limit.</strong> ${h(m.pitfall)}</p></details><div class="method-related">${(m.links || []).map((l) => `<a href="${h(l.href)}">${h(l.label)} →</a>`).join("")}</div></article>`,
     )
     .join("");
 }
@@ -106,7 +106,7 @@ $("#method-download").addEventListener("click", () => {
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = "stataverse-method-comparison.txt";
+  link.download = "econometrics-kit-method-comparison.txt";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   $("#method-action-status").textContent =

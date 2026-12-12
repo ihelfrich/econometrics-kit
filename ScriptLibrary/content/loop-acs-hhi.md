@@ -16,7 +16,7 @@ Stacked .dta file with a year column.
 - Add GEOID extraction for merges.
 
 ## Script
-```stata
+```do
 * Loop import ACS median HHI files
 
 local data_dir "/path/to/Median HHI"

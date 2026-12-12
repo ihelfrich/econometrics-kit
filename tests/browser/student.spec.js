@@ -64,9 +64,7 @@ test("homepage preview shows verified examples and leads to the workspace", asyn
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
   expect(audit.violations.map((v) => v.id)).toEqual([]);
-  await page
-    .getByRole("link", { name: "Start with your first command" })
-    .click();
+  await page.getByRole("link", { name: "Open workspace" }).click();
   await expect(page.locator("#command-editor")).toBeVisible();
 });
 test("previously loaded practice remains usable offline", async ({
@@ -208,7 +206,7 @@ test("regression, line controls and exported project contain actual work", async
   await page.locator("#export-open").click();
   const waiting = page.waitForEvent("download");
   await page
-    .getByRole("button", { name: "Download complete Stata project (.zip)" })
+    .getByRole("button", { name: "Download complete analysis project (.zip)" })
     .click();
   const download = await waiting;
   const bytes = await fs.readFile(await download.path());

@@ -75,7 +75,7 @@ const PEOPLE = [
   "label values female fem",
 ].join("\n");
 
-const REFUSED = /Stata runs this/;
+const REFUSED = /^This command is not supported in this workspace yet\./;
 
 test("a typo of Stata's own subcommand or kernel is a typo, not a refusal", () => {
   // The runtime's words for them, and Stata's.

@@ -217,7 +217,7 @@ const copy = (value) =>
 function notDataset(name, stored) {
   if (stored.bytes instanceof Uint8Array || !Array.isArray(stored.variables))
     return new StataError(
-      `file ${name} not Stata format`,
+      `file ${name} is not a supported dataset format`,
       610,
       typeof stored.text === "string"
         ? `${name} is a text file. Read it with import delimited using ${name}, clear`
@@ -2931,9 +2931,9 @@ function recode(session, text, ctx) {
 
 const quiet = () => {};
 
-const ROOT = "/stataverse";
+const ROOT = "/econometrics-kit";
 
-/** The working directory: /stataverse, or a folder mkdir made in it. */
+/** The working directory: /econometrics-kit, or a folder mkdir made in it. */
 export const workingFolder = (session) =>
   session.cwd ? `${ROOT}/${session.cwd}` : ROOT;
 
@@ -2944,7 +2944,7 @@ const elsewhere = (typed) =>
   /^([/\\~]|[A-Za-z]:)/.test(typed);
 
 /**
- * The folder a path names, relative to /stataverse ("" for /stataverse
+ * The folder a path names, relative to /econometrics-kit ("" for /econometrics-kit
  * itself), each folder on the way being one mkdir made (all but the last
  * when last is false); null for any other, such as a folder on the
  * student's computer or one above /stataverse.
@@ -2979,7 +2979,7 @@ function pathWord(text) {
 }
 
 /**
- * cd: the session's folder is /stataverse, and cd changes to it, to a
+ * cd: the session's folder is /econometrics-kit, and cd changes to it, to a
  * folder mkdir made in it and back with .., showing the folder as Stata
  * shows the one it changes to. Its files stay in the one folder whichever
  * folder cd names. A folder on the student's computer is not there, and
@@ -2987,7 +2987,7 @@ function pathWord(text) {
  */
 function cd(session, text, ctx) {
   const folder = pathWord(text),
-    // cd alone changes to the home folder, which is /stataverse here.
+    // cd alone changes to the home folder, which is /econometrics-kit here.
     target = folder ? madeFolder(session, folder) : "";
   if (target !== null) {
     session.cwd = target;
@@ -2997,7 +2997,7 @@ function cd(session, text, ctx) {
   throw new StataError(
     `unable to change to ${folder}`,
     170,
-    "In the browser every file is in one folder, /stataverse: the files added in Data. Leave the cd line out, and name files without a folder.",
+    "Files added in Data stay in the /econometrics-kit working folder. Leave the cd line out, and name files without a folder.",
   );
 }
 
@@ -3070,7 +3070,7 @@ function cmdlog(session, text, ctx) {
   if (open) throw new StataError("log file already open", 604);
   const typed = words[1].replace(/^"|"$/g, ""),
     name = /\.\w+$/.test(typed) ? typed : `${typed}.txt`,
-    path = `/stataverse/${name}`,
+    path = `${ROOT}/${name}`,
     files = (session.files ??= new Map()),
     exists = files.has(name);
   if (exists && !append && !replace)

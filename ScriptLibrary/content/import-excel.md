@@ -16,7 +16,7 @@ A .dta file saved to data/.
 - Use allstring to prevent automatic numeric conversion.
 
 ## Script
-```stata
+```do
 * Import Excel
 
 import excel "data/workbook.xlsx", sheet("Sheet1") firstrow clear

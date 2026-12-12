@@ -6,7 +6,7 @@ import { enrichFoundations } from "./lesson-support.js";
 const FOUNDATIONS = [
   {
     id: "first-commands",
-    title: "Your first Stata commands",
+    title: "Your first analysis commands",
     level: "Start here",
     minutes: 12,
     dataset: "study",
@@ -14,7 +14,7 @@ const FOUNDATIONS = [
     steps: [
       step(
         "What is in memory?",
-        "Stata works on the dataset currently in memory. Each row is an observation; each column is a variable. Here, a row represents one fictional student.",
+        "The workspace operates on the dataset currently in memory. Each row is an observation, and each column is a variable. Here, a row represents one fictional student.",
         "Inspect the variable names and the number of observations.",
         "describe",
         "What does one observation represent?",
@@ -44,7 +44,7 @@ const FOUNDATIONS = [
         "Why does the table report 23 observations for each variable?",
         [
           "There are only 23 rows in memory",
-          "Stata removed the same student from every calculation",
+          "The workspace excluded the same student from every calculation",
           "Each variable has one missing value; the missing rows can differ",
         ],
         2,
@@ -72,8 +72,7 @@ const FOUNDATIONS = [
     level: "Foundations",
     minutes: 15,
     dataset: "study",
-    summary:
-      "Understand if, observation counts and Stata’s numeric missing values.",
+    summary: "Understand if, observation counts, and numeric missing values.",
     steps: [
       step(
         "Select observations with if",
@@ -91,7 +90,7 @@ const FOUNDATIONS = [
       ),
       step(
         "A missing-value trap",
-        "Stata orders numeric missing (.) above every finite number. Consequently, hours > 5 includes the row with missing hours. This is a common source of incorrect filters.",
+        "Numeric missing (.) sorts above every finite number. Consequently, hours > 5 includes the row with missing hours. Check this before trusting a filter; the result can surprise you.",
         "Count rows satisfying hours > 5, and inspect the highlighted rows.",
         "count if hours > 5",
         "Does this condition include the row whose hours are missing?",
@@ -136,7 +135,7 @@ const FOUNDATIONS = [
     steps: [
       step(
         "Create a new column",
-        "generate creates a variable. double explicitly requests double precision in Stata. The original variable remains available.",
+        "generate creates a variable, and double explicitly requests double precision. The original variable remains available.",
         "Convert study hours to minutes. Watch the new column appear.",
         "generate double minutes = hours * 60",
         "What happens to the row with missing hours?",
@@ -216,7 +215,7 @@ const FOUNDATIONS = [
       ),
       step(
         "A scatterplot of two variables",
-        "Stata puts the first variable on the vertical axis and the second on the horizontal axis: scatter y x. Every point links values from the same observation.",
+        "The first variable goes on the vertical axis, and the second goes on the horizontal axis: scatter y x. Every point links values from the same observation.",
         "Plot score against hours. Select a point to inspect its coordinates.",
         "scatter score hours",
         "Which axis shows study hours?",
@@ -434,7 +433,7 @@ const FOUNDATIONS = [
     minutes: 25,
     dataset: "wages",
     summary:
-      "Explore a second dataset and prepare a reproducible Stata handoff.",
+      "Explore a second dataset and prepare a reproducible analysis handoff.",
     steps: [
       step(
         "Inspect a new dataset",
@@ -480,17 +479,17 @@ const FOUNDATIONS = [
       ),
       step(
         "Prepare work that can be rerun",
-        "A reproducible handoff needs the input data and the commands that produced the analysis. Use Export work to download the original CSV and the do-file, then run the do-file from their folder in Stata.",
+        "A reproducible handoff needs the input data and the commands that produced the analysis. Use Export work to download the original CSV and analysis script, then run the script from their folder in a full desktop setup.",
         "Check that the worker ID is unique before exporting your work.",
         "isid id",
-        "What should you keep together for a Stata rerun?",
+        "What should you keep together to reproduce this analysis?",
         [
           "The original CSV and the do-file with the executed commands",
           "Only a screenshot of the coefficient table",
           "Only the final transformed dataset, without the commands",
         ],
         0,
-        "The export provides the original input data and executed history in order, including captured errors. Results and notes are separate downloads. Stata must be installed to execute the full do-file there.",
+        "The export provides the original input data and executed history in order, including captured errors. Results and notes are separate downloads. A full desktop installation is needed to run every command in the exported script.",
       ),
     ],
   },

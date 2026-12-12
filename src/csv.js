@@ -281,7 +281,7 @@ export function previewCSV(source, options = {}) {
     const name = choice.name ?? names[i];
     if (!validVariableName(name))
       throw new CSVError(
-        `Column ${i + 1} needs a valid Stata name (letters, digits and underscores; at most 32 characters).`,
+        `Column ${i + 1} needs a valid variable name (letters, digits, and underscores; at most 32 characters).`,
       );
     if (!["numeric", "string"].includes(type))
       throw new CSVError(`Column ${i + 1} has an invalid type.`);

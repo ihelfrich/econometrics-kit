@@ -8,7 +8,7 @@ Purpose
 Entry: 2026-11-04
 Author: Codex
 Scope: Mixed-level student practice overhaul and adversarial review.
-- Added eight guided lessons, 30 command/interpretation checks, three synthetic datasets, a bounded Stata-syntax engine, linked data/results/graphs, undo and Stata project export.
+- Added eight guided lessons, 30 command/interpretation checks, three synthetic datasets, a bounded statistical software-syntax engine, linked data/results/graphs, undo and statistical software project export.
 - Rebuilt the homepage and navigation; combined practice/reading backups with validated imports, rollback and cross-tab protection.
 - Rewrote the ten concepts, corrected native simulations/templates and removed unsupported inference claims.
 - Bundled rendering assets locally, repaired scoped offline caching and added engine, browser, deployment and native-reference checks.
@@ -21,8 +21,8 @@ Summary
 - Added a new Zero-to-Hero section with landing, modules, datasets, and projects.
 - Implemented interactive behaviors: markdown rendering, callouts, math toggles (KaTeX),
   glossary popovers, CSV previews, and Chart.js scatterplots.
-- Created two sample datasets and a starter project with a Stata do-file.
-- Wired Zero-to-Hero navigation into STATAverse and added GitHub Pages support.
+- Created two sample datasets and a starter project with a analysis script.
+- Wired Zero-to-Hero navigation into Econometrics Kit and added GitHub Pages support.
 
 Files created
 - `ZeroToHero/index.html`
@@ -103,10 +103,10 @@ Other AI contributions
 
 Entry: 2025-01-15 (cont)
 Author: Codex (GPT-5)
-Scope: Added ScriptLibrary section with reusable Stata scripts.
+Scope: Added ScriptLibrary section with reusable statistical software scripts.
 Summary
 - Added a ScriptLibrary section with index and per-script pages.
-- Created a starter set of 15 single-task Stata scripts with matching documentation.
+- Created a starter set of 15 single-task statistical software scripts with matching documentation.
 - Added script search, filter, and metadata loading in the site JS.
 - Added styling for script cards, tags, and filters.
 - Wired Scripts navigation across site pages and added a root card.
@@ -300,7 +300,7 @@ Entry: 2026-01-15
 Author: Codex (GPT-5)
 Scope: Add Method Lab interactive decision engine and site wiring.
 Summary
-- Added Method Lab wizard that recommends methods, Stata snippets, and diagnostics.
+- Added Method Lab wizard that recommends methods, statistical software snippets, and diagnostics.
 - Wired Method Lab into global navigation, homepage paths, and site search index.
 - Added Method Lab data catalog and styling support.
 

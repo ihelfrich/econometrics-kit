@@ -1,6 +1,6 @@
 ## Welcome to the Reading Library
 
-This collection is the working reference library for applied econometrics and Stata. If you are new to quantitative methods, start with the intuition-first chapters. If you are writing for publication, use the diagnostics and design sections to sharpen your methods.
+This collection is the working reference library for applied econometrics and statistical software. If you are new to quantitative methods, start with the intuition-first chapters. If you are writing for publication, use the diagnostics and design sections to sharpen your methods.
 
 Each recommendation has been selected for clarity, practical relevance, and alignment with modern research standards. The library is organized by topic, with clear guidance on how texts complement one another and when to use each resource.
 
@@ -32,22 +32,22 @@ The encyclopedic reference for graduate econometrics. Comprehensive coverage fro
 
 The definitive graduate-level treatment of microeconometric methods. Rigorous yet accessible coverage of linear models, endogeneity, panel data, binary choice, censored data, and count models. The go-to reference for applied microeconomists.
 
-### Stata Implementation
+### statistical software Implementation
 
-**Microeconometrics Using Stata** (2nd ed., Vols. I & II, 2022)
+**Microeconometrics Using statistical software** (2nd ed., Vols. I & II, 2022)
 *A. Colin Cameron and Pravin K. Trivedi*
 
-The most comprehensive guide to implementing modern microeconometric methods in Stata. Volume I covers foundations, linear models, simulation, and basic nonlinear models. Volume II addresses endogeneity, treatment effects, count data, and more advanced topics. Indispensable for translating theory into practice.
+The most comprehensive guide to implementing modern microeconometric methods in statistical software. Volume I covers foundations, linear models, simulation, and basic nonlinear models. Volume II addresses endogeneity, treatment effects, count data, and more advanced topics. Indispensable for translating theory into practice.
 
-**An Introduction to Stata for Health Researchers** (5th ed., 2020)
+**An Introduction to statistical software for Health Researchers** (5th ed., 2020)
 *Svend Juul and Morten Frydenberg*
 
-Clear, example-driven introduction to Stata's workflow and syntax. Excellent for absolute beginners, with careful attention to data management, graphics, and reproducible research practices.
+Clear, example-driven introduction to statistical software's workflow and syntax. Excellent for absolute beginners, with careful attention to data management, graphics, and reproducible research practices.
 
-**Maximum Likelihood Estimation with Stata** (5th ed., 2018)
+**Maximum Likelihood Estimation with statistical software** (5th ed., 2018)
 *William Gould, Jeffrey Pitblado, and Brian Poi*
 
-Essential for researchers who need to write custom estimators. Comprehensive coverage of Stata's `ml` command, the `mlexp` interface, and Mata implementation. Includes worked examples for logit, probit, survival models, and complex likelihood functions.
+Essential for researchers who need to write custom estimators. Comprehensive coverage of statistical software's `ml` command, the `mlexp` interface, and Mata implementation. Includes worked examples for logit, probit, survival models, and complex likelihood functions.
 
 ---
 
@@ -89,10 +89,10 @@ Rigorous treatment of panel data methods with strong emphasis on economic theory
 
 ### Survival Analysis and Event History
 
-**An Introduction to Survival Analysis Using Stata** (3rd ed., 2016)
+**An Introduction to Survival Analysis Using statistical software** (3rd ed., 2016)
 *Mario Cleves, William Gould, and Yulia Marchenko*
 
-The essential Stata guide for time-to-event analysis. Covers the Kaplan-Meier estimator, Cox proportional hazards, parametric models, competing risks, and frailty models. Clear examples with detailed Stata code.
+The essential statistical software guide for time-to-event analysis. Covers the Kaplan-Meier estimator, Cox proportional hazards, parametric models, competing risks, and frailty models. Clear examples with detailed statistical software code.
 
 **Event History Modeling: A Guide for Social Scientists** (2004)
 *Janet M. Box-Steffensmeier and Bradford S. Jones*
@@ -114,7 +114,7 @@ The classic graduate-level reference for time series econometrics. Comprehensive
 **Applied Econometric Time Series** (4th ed., 2015)
 *Walter Enders*
 
-Practical, accessible treatment of modern time series methods. Excellent for understanding unit roots, cointegration, VAR models, and ARCH/GARCH volatility models. Strong emphasis on applied examples and Stata/R implementation.
+Practical, accessible treatment of modern time series methods. Excellent for understanding unit roots, cointegration, VAR models, and ARCH/GARCH volatility models. Strong emphasis on applied examples and statistical software/R implementation.
 
 ### Spatial Econometrics
 
@@ -233,7 +233,7 @@ Gotz, M., Carnes, C. M., Hill, A. D., & O'Boyle, E. H. (2025). "Multiverse analy
 ## How to Use This Library
 
 ### For Beginners
-Start with Wooldridge's *Introductory Econometrics* for foundations, complemented by Kennedy's *Guide to Econometrics* for intuition. Use Cameron and Trivedi Volume I for Stata implementation.
+Start with Wooldridge's *Introductory Econometrics* for foundations, complemented by Kennedy's *Guide to Econometrics* for intuition. Use Cameron and Trivedi Volume I for statistical software implementation.
 
 ### For Graduate Students
 Combine Wooldridge's *Cross Section and Panel Data* or Greene's *Econometric Analysis* with Cameron and Trivedi's two-volume set. Add specialized texts (causal inference, panel data, time series) based on your research needs.
@@ -248,6 +248,6 @@ The textbooks are organized by pedagogical level (introductory -> advanced) and 
 
 ## Accessing Resources
 
-Most textbooks are available through university libraries, major academic booksellers, or directly from publishers (Stata Press, Cambridge University Press, Princeton University Press, Springer). Journal articles can be accessed via institutional subscriptions, Google Scholar, SSRN, or by contacting authors directly for working paper versions.
+Most textbooks are available through university libraries, major academic booksellers, or directly from publishers (statistical software Press, Cambridge University Press, Princeton University Press, Springer). Journal articles can be accessed via institutional subscriptions, Google Scholar, SSRN, or by contacting authors directly for working paper versions.
 
 For additional guidance on navigating this library, see the Topics Map for method-specific reading recommendations and the Code Library for implementation examples aligned with these references.

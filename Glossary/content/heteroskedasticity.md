@@ -8,16 +8,16 @@ The restriction concerns errors around the specified conditional relationship. C
 
 Heteroskedasticity alone does not make OLS coefficients biased when the relevant exogeneity and other estimation conditions hold. It affects the usual homoskedastic covariance formula and the efficiency comparison with alternative estimators. Robust covariance estimation addresses a particular inference problem; it does not change the fitted OLS coefficients on the same sample.
 
-In installed Stata:
+In installed reference runtime:
 
-```stata
+```do
 regress outcome x1 x2
 rvfplot, yline(0)
 estat hettest
 regress outcome x1 x2, vce(robust)
 ```
 
-This is a template using your own justified variables. Run diagnostics only after an estimator and covariance specification for which Stata supports them. The conventional `estat hettest` workflow above follows ordinary `regress`; do not mechanically run it after `vce(robust)` and assume the same test remains appropriate.
+This is a template using your own justified variables. Run diagnostics only after an estimator and covariance specification for which statistical software supports them. The conventional `estat hettest` workflow above follows ordinary `regress`; do not mechanically run it after `vce(robust)` and assume the same test remains appropriate.
 
 ## Reading residual patterns
 
@@ -31,4 +31,4 @@ Ordinary heteroskedasticity-robust standard errors do not accommodate arbitrary 
 
 A transformation or alternative mean model should be motivated by the outcome scale and substantive relationship, not merely by the goal of making a diagnostic p-value exceed 0.05. Robust standard errors can be larger or smaller than conventional ones.
 
-Compare the two calculations in [the inference lesson](../Learn/#inference). See [standard errors](concept.html?id=standard-errors) and the [Stata regress manual](https://www.stata.com/manuals/rregress.pdf).
+Compare the two calculations in [the inference lesson](../Learn/#inference). See [standard errors](concept.html?id=standard-errors) and the [regression script example](../ScriptLibrary/script.html?id=ols-robust-diagnostics).

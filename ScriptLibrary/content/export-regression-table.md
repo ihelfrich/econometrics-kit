@@ -16,7 +16,7 @@ An RTF or CSV table in output/.
 - Export to CSV for custom formatting.
 
 ## Script
-```stata
+```do
 * Export regression table
 
 capture which esttab

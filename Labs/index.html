@@ -4,10 +4,10 @@
     <script src="../assets/js/legacy-location.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Analysis labs · STATAverse</title>
+    <title>Analysis labs · Econometrics Kit</title>
     <meta
       name="description"
-      content="Five browser labs for empirical work in Stata: regression and adjustment, uncertainty, merge and reshape, instrumental variables, and a complete firm-year panel project."
+      content="Five hands-on labs for regression, uncertainty, data preparation, instrumental variables, and a complete firm-year panel project."
     />
     <link rel="stylesheet" href="../assets/css/labs.css" />
   </head>
@@ -15,9 +15,11 @@
     <a class="skip-link" href="#labs-main">Skip to the list of labs</a>
     <header class="app-header">
       <a href="../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="../Learn/">Practice</a
@@ -33,10 +35,9 @@
         <p>
           Each lab takes one part of empirical work and lets you change the data
           underneath it. Four are experiments on small simulated datasets. The
-          fifth is a whole project, carried out in a Stata session that runs in
-          this page. Every lab runs in your browser, uploads nothing, and
-          exports the data and the Stata commands it used, so the work can be
-          repeated in Stata.
+          fifth is a whole project, carried out in the Econometrics Kit command
+          workspace. The labs keep their data on your device and export the data
+          and analysis scripts, so you can continue the work elsewhere.
         </p>
       </header>
 
@@ -75,7 +76,7 @@
               </dd>
             </div>
             <div>
-              <dt>In Stata</dt>
+              <dt>In your analysis script</dt>
               <dd>
                 <code>regress</code>, <code>avplot</code>,
                 <code>predict</code> for leverage and Cook's distance.
@@ -117,7 +118,7 @@
               </dd>
             </div>
             <div>
-              <dt>In Stata</dt>
+              <dt>In your analysis script</dt>
               <dd>
                 <code>regress</code> with <code>vce(robust)</code> and
                 <code>vce(cluster)</code>, <code>simulate</code>.
@@ -136,7 +137,7 @@
             <p>
               Follow single records from their source tables to the result.
               Change the keys, the relationship you declare or the layout, and
-              see which rows and cells Stata would keep, which keys are
+              see which rows and cells the merge keeps, which keys are
               duplicated or unmatched, and where two sources disagree about the
               same value.
             </p>
@@ -165,7 +166,7 @@
               </dd>
             </div>
             <div>
-              <dt>In Stata</dt>
+              <dt>In your analysis script</dt>
               <dd>
                 <code>merge 1:1</code>, <code>m:1</code> and <code>1:m</code>,
                 <code>reshape long</code> and <code>wide</code>,
@@ -212,7 +213,7 @@
               </dd>
             </div>
             <div>
-              <dt>In Stata</dt>
+              <dt>In your analysis script</dt>
               <dd>
                 <code>ivregress 2sls</code>, with the first stage and reduced
                 form as <code>regress</code>.
@@ -234,9 +235,9 @@
               Take a merged firm-year file to a table of five models: lags under
               <code>xtset</code>, a sample defined once, winsorizing by hand, a
               clustered regression, firm fixed effects and a Poisson model that
-              keeps the zeros. Each step gives you Stata lines to complete, runs
-              them in a session that carries over from step to step, and checks
-              the result in the data.
+              keeps the zeros. Each step gives you analysis lines to complete,
+              runs them in a session that carries over from step to step, and
+              checks the result in the data.
             </p>
           </div>
           <dl class="lab-card-facts">
@@ -264,7 +265,7 @@
               </dd>
             </div>
             <div>
-              <dt>In Stata</dt>
+              <dt>In your analysis script</dt>
               <dd>
                 <code>xtset</code>, <code>egen</code>, <code>_pctile</code>,
                 <code>regress</code> with <code>vce(cluster)</code>,
@@ -285,7 +286,7 @@
           second about how far to trust it. Lab 03 is about preparing data and
           can be done at any point. Lab 04 assumes the omitted-variable argument
           of lab 01. Lab 05 draws on all of them and is the only lab in which
-          you write the Stata yourself.
+          you write the analysis script yourself.
         </p>
         <p>
           Checked tasks in labs 03 and 04 are stored in this browser, and

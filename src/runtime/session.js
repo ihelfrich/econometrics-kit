@@ -875,8 +875,8 @@ export class Session {
           stata_version: 19,
           version: this.state.version ?? 17,
           os: "Browser",
-          machine_type: "STATAverse",
-          pwd: this.cwd ? `/stataverse/${this.cwd}` : "/stataverse",
+          machine_type: "Econometrics Kit",
+          pwd: this.cwd ? `/econometrics-kit/${this.cwd}` : "/econometrics-kit",
           dirsep: "/",
           rng: "default",
           rng_current: "mt64",
@@ -1865,7 +1865,7 @@ export class Session {
         if (!(release >= 1)) throw new StataError("invalid syntax", 198);
         if (release > 19)
           throw new StataError(
-            `this is version 19 of Stata; it cannot run version ${release} programs`,
+            `this workspace implements version 19 syntax and cannot run version ${release} programs`,
             9,
           );
         flags.versionPrefix = true;
@@ -2265,7 +2265,7 @@ export class Session {
           : new StataError("{ required", 100);
     if (STATA_COMMANDS.has(word))
       throw new StataError(
-        `${word} is a Stata command that the browser does not run yet`,
+        `${word} is not supported by the command workspace yet`,
         199,
       );
     throw new StataError(`command ${word} is unrecognized`, 199);

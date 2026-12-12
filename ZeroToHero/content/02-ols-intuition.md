@@ -1,13 +1,13 @@
 ## Overview
-<div class="practice-entry"><a href="../../Learn/#regression">Work through a regression in the browser</a><p>Move the fitted line, inspect residuals and read each coefficient before continuing with this installed-Stata example.</p></div>
+<div class="practice-entry"><a href="../../Learn/#regression">Work through a regression in the interactive lab</a><p>Move the fitted line, inspect residuals, and read each coefficient before taking the same reasoning to a full desktop setup.</p></div>
 
 OLS is the workhorse of applied econometrics. In this module you will see OLS visually, connect
-it to the loss function, and implement it in Stata using the Coffee Chain Weekly data.
+it to the loss function, and estimate the model with the Coffee Chain Weekly data.
 
 ## Learning goals
 - Interpret a slope from a scatterplot.
 - Understand OLS as minimizing squared errors.
-- Connect algebra and matrix forms to Stata output.
+- Connect algebra and matrix forms to model output.
 - Diagnose model fit and residual patterns.
 
 ## Step 1: Visual intuition
@@ -67,10 +67,10 @@ OLS chooses coefficients that minimize the sum of squared residuals.
   </div>
 </details>
 
-## Step 3: Estimate in Stata
+## Step 3: Estimate the model
 [TRY]
 - [ ] Run:
-```stata
+```do
 import delimited using "data/coffee_chain_weekly.csv", clear
 regress sales price
 ```
@@ -89,7 +89,7 @@ Now include foot traffic and staffing hours. Note how the price estimate changes
 
 [TRY]
 - [ ] Run:
-```stata
+```do
 regress sales price foot_traffic labor_hours
 ```
 
@@ -105,7 +105,7 @@ regress sales price foot_traffic labor_hours
 ## Step 5: Diagnostics and robustness
 [TRY]
 - [ ] Run:
-```stata
+```do
 predict resid, residuals
 rvfplot
 estat hettest

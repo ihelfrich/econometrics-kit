@@ -35,14 +35,14 @@ function readme(files, used, added) {
     ? "main.do"
     : files[0].name;
   return [
-    "A Stata project from the STATAverse Console",
+    "An Econometrics Kit analysis project",
     "===========================================",
     "",
-    "To run it in Stata on your own computer:",
+    "To run it in a full desktop installation:",
     "",
     "  1. Unzip this folder.",
-    "  2. In Stata, change to the folder. For example:",
-    '       cd "C:/Users/you/Downloads/stata-project"',
+    "  2. Change to the folder. For example:",
+    '       cd "C:/Users/you/Downloads/analysis-project"',
     `  3. Type:  do ${main}`,
     "",
     "What is here",
@@ -58,12 +58,12 @@ function readme(files, used, added) {
     ),
     "",
     used.size
-      ? 'In the Console these datasets are loaded with sysuse. Stata on your\ncomputer does not have them, so each sysuse line was rewritten as\nuse "data/name.dta" and the datasets are in the data folder.'
+      ? 'In the Console these datasets are loaded with sysuse. They are included in\nthe data folder, so each sysuse line was rewritten as\nuse "data/name.dta".'
       : "",
     "",
-    "The Console reproduces Stata's results command by command, but it is not",
-    "Stata. If a number here differs from what you saw in the browser, Stata is",
-    "the authority. Commands that draw random numbers give different draws.",
+    "The Console implements a documented subset of commands. It is designed",
+    "for practice and does not replace a full installation. Numerical results",
+    "may differ, and random-number commands can draw different samples.",
     "",
   ]
     .filter((line, k, all) => line !== "" || all[k - 1] !== "")
@@ -139,7 +139,10 @@ export function projectZip(files, added = [], now = new Date(), typed = "") {
     entries.push({ name: file.name, data: file.data });
   entries.push({ name: "README.txt", data: readme(files, used, mentioned) });
   return zip(
-    entries.map((entry) => ({ ...entry, name: `stata-project/${entry.name}` })),
+    entries.map((entry) => ({
+      ...entry,
+      name: `analysis-project/${entry.name}`,
+    })),
     now,
   );
 }

@@ -4,7 +4,7 @@ A p-value is the probability, under the null hypothesis and the test's other ass
 
 For a two-sided t test of a zero regression coefficient, the observed statistic is the coefficient divided by its standard error. The p-value combines the two tails beyond its absolute value using the reference distribution appropriate to the model and covariance specification.
 
-## What Stata's column means
+## What statistical software's column means
 
 The `P>|t|` column in ordinary `regress` output reports a two-sided p-value for the null that the corresponding coefficient is zero. It is conditional on the model, covariance and sampling assumptions used for that output. Changing the standard-error specification can change the p-value while leaving the coefficient unchanged.
 
@@ -28,4 +28,4 @@ Prespecification, a transparent account of analyses and an adjustment appropriat
 
 State the coefficient and units, its standard error or interval, the sample and covariance specification, and the design assumptions that justify the substantive claim. For example: “In this sample, the fitted score difference associated with one additional study hour is about 5.28 points.” The confidence interval and exact model then establish the precision and conditions of that descriptive estimate. Whether the difference represents an intervention effect is a separate identification question.
 
-See [coefficients](concept.html?id=coefficient), [standard errors](concept.html?id=standard-errors) and [endogeneity](concept.html?id=endogeneity). The [official regress manual](https://www.stata.com/manuals/rregress.pdf) documents the estimator and inference reported by Stata.
+See [coefficients](concept.html?id=coefficient), [standard errors](concept.html?id=standard-errors), and [endogeneity](concept.html?id=endogeneity). The [regression script example](../ScriptLibrary/script.html?id=ols-robust-diagnostics) shows how the estimate and its uncertainty appear together.

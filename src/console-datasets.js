@@ -374,9 +374,9 @@ function macro() {
     title: "Thirty years of quarterly figures for an invented economy",
     unit: "One quarter, 1995 to 2024",
     description:
-      "A simulated time series. Each series depends on its own last value, growth falls when the interest rate is high, and the rate follows inflation. The variable date counts quarters as Stata does, so format date %tq followed by tsset date declares the data.",
+      "A simulated time series. Each series depends on its own last value, growth falls when the interest rate is high, and the rate follows inflation. The date variable counts quarters from a fixed origin; format it with %tq, then declare the panel with tsset date.",
     columns: [
-      ["date", "Quarter (Stata quarterly date)"],
+      ["date", "Quarterly date value"],
       ["year", "Year"],
       ["quarter", "Quarter of the year"],
       ["growth", "GDP growth (% a year)"],

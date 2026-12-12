@@ -8,12 +8,12 @@
 
 `tools/build-method-guides.mjs` generates the two legacy-named method-reference do-files during `npm run build`. These files print guidance and command templates. They do not clear data or run placeholder models. An optional topic argument selects one section, for example:
 
-```stata
+```do
 do "02_method_decision_tree_v2.do" lpm
 do "02_method_decision_tree_v2.do" panel
 ```
 
-Omitting the argument prints all sections. Unknown topics return Stata error 198. The compact reference omits command templates and extended checks. Do not edit generated guides directly.
+Omitting the argument prints all sections. Unknown topics return statistical software error 198. The compact reference omits command templates and extended checks. Do not edit generated guides directly.
 
 ## Statistical boundaries
 
@@ -25,7 +25,7 @@ An IV or DID template appears only when the student explicitly selects that prop
 
 Unknown dependence and complex-survey choices leave every model command commented out. Independent-observation covariance is not automatically supplied for pooled repeated-record specifications. For linear FE and conditional FE Poisson, the panel-level behavior of `vce(robust)` is stated. An explicitly selected higher-level cluster uses a Poisson fit with unit indicators because `xtpoisson, fe` does not support arbitrary `vce(cluster ...)` syntax.
 
-The relevant official references inspected during this revision were the [xtreg manual](https://www.stata.com/manuals/xtxtreg.pdf), [xtpoisson manual](https://www.stata.com/manuals/xtxtpoisson.pdf) and [logit manual](https://www.stata.com/manuals/rlogit.pdf). Native execution independently checked the generated syntax on the installed Stata version. Those sources and checks do not certify a user's empirical design.
+The relevant official references inspected during this revision were the [xtreg manual](https://www.stata.com/manuals/xtxtreg.pdf), [xtpoisson manual](https://www.stata.com/manuals/xtxtpoisson.pdf) and [logit manual](https://www.stata.com/manuals/rlogit.pdf). Native execution independently checked the generated syntax on the installed reference runtime version. Those sources and checks do not certify a user's empirical design.
 
 ## Verification
 
@@ -35,4 +35,4 @@ The native runner deduplicates outcome/structure/code combinations. It executes 
 
 Browser cases cover exports, denied and delayed clipboard operations, invalid query values, reset, navigation history, expanded syntax, keyboard access, desktop/mobile accessibility and offline reopening of a new query address. The service worker reuses only the MethodLab static shell for its client-side query choices; no global query-ignoring rule was added. No-JavaScript users retain the reference download and reading links.
 
-The bounded Scholon lookup for advanced teaching/navigation reuse timed out during this increment. Its coverage is unknown. This work extends the existing STATAverse source and reference files; no replacement project or independent teaching-content store was created.
+The bounded Scholon lookup for advanced teaching/navigation reuse timed out during this increment. Its coverage is unknown. This work extends the existing Econometrics Kit source and reference files; no replacement project or independent teaching-content store was created.

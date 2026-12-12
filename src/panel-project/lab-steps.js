@@ -137,7 +137,7 @@ const CONTENT = {
       "<code>match_exec</code> and <code>match_audit</code> are the <code>_merge</code> results kept from those two merges. A 3 means the firm-year was found in the other file; a 1 means only the accounting file had it, so the columns that came from the other file are missing in that row.",
     ],
     decision:
-      "Declare the panel before anything else. <code>xtset</code> tells Stata which variable names the firm and which the year, and the lag in the next step depends on it.",
+      "Declare the panel before anything else. <code>xtset</code> records which variable identifies the firm and which records the year; the lag in the next step depends on that declaration.",
     scaffold: `use "panel.dta", clear
 describe
 
@@ -155,7 +155,7 @@ tab match_exec ${BLANK}`,
   },
   lag: {
     idea: [
-      "Asset turnover is sales over average assets, and the average needs last year's assets. <code>L.at</code> is the value of <code>at</code> one year earlier for the same firm. Stata finds it through the <code>xtset</code> declaration, so a year missing from a firm's record gives a missing lag instead of the wrong year's value.",
+      "Asset turnover is sales over average assets, and the average needs last year's assets. <code>L.at</code> is the value of <code>at</code> one year earlier for the same firm. The panel declaration finds that value within each firm, so a missing year gives a missing lag instead of the wrong year's value.",
     ],
     decision:
       "Take the lag now, while every year is still in memory. The study starts in 2005; if 2004 were dropped first, every firm's 2005 row would have no lag and would fall out of the sample.",
@@ -163,7 +163,7 @@ tab match_exec ${BLANK}`,
 * taken now, while the year before the window is still in memory
 gen lag_at = ${BLANK}.at`,
     hints: [
-      "Stata has operators that reach across time once the data are <code>xtset</code>. One of them means the previous period.",
+      "Once the data are <code>xtset</code>, time-series operators can reach across periods. One of them means the previous period.",
       "Time-series operators go in front of the variable name with a period: <code>L.</code> for a lag, <code>F.</code> for a lead, <code>D.</code> for a difference.",
       "<code>gen lag_at = L.at</code>",
     ],
@@ -185,7 +185,7 @@ count`,
   outcome: {
     idea: [
       "The dependent variable is the log of non-audit fees. Three kinds of fee need different treatment. A negative fee is an error in the source and is set aside. A zero is a real answer (the firm bought no non-audit services that year) but has no logarithm. A positive fee is what the log model uses.",
-      "Stata treats a missing number as larger than every other number. A condition such as <code>x >= 0</code> is therefore true when <code>x</code> is missing, which is why the lines below also ask for <code>x &lt; .</code>.",
+      "Numeric missing sorts above every observed number in this command language. A condition such as <code>x >= 0</code> is therefore true when <code>x</code> is missing, which is why the lines below also ask for <code>x &lt; .</code>.",
     ],
     decision:
       "Keep the cleaned fee in a new variable, <code>nas</code>, and leave the source column as it came. Then take the log only where the fee is positive, so zeros stay in the data for the count model later.",
@@ -222,14 +222,14 @@ replace dual_proxy = ${BLANK} if regexm(title, "vice[ -]*chair")
 tab dual_proxy, missing`,
     hints: [
       "Which function turns text into lower case? And which word, searched for in lower case, finds chairman, chairwoman and chair alike?",
-      '<code>lower()</code> returns its argument in lower case. <code>strpos(s, "chair")</code> is the position of chair in <code>s</code>, or 0 when it is not there. Stata\'s numeric missing value is written as a period.',
+      '<code>lower()</code> returns its argument in lower case. <code>strpos(s, "chair")</code> is the position of chair in <code>s</code>, or 0 when it is not there. Numeric missing is written as a period.',
       '<code>gen title = lower(strtrim(titleann))</code>, <code>gen dual_proxy = strpos(title, "chair") > 0 if title != ""</code>, <code>replace dual_proxy = . if regexm(title, "vice[ -]*chair")</code>',
     ],
   },
   ratios: {
     idea: [
       "Asset turnover is sales divided by the average of this year's and last year's assets. It is defined only where both asset figures are positive and present.",
-      "The cash-flow indicator is 1 when operating cash flow is positive. A comparison in Stata returns 1 or 0 and never missing, and a missing value counts as larger than any number, so <code>oancf > 0</code> on its own gives 1 to every row with no cash-flow figure.",
+      "The cash-flow indicator is 1 when operating cash flow is positive. Comparisons return 1 or 0, never missing, and a missing value counts as larger than any number, so <code>oancf > 0</code> on its own gives 1 to every row with no cash-flow figure.",
     ],
     decision:
       "Complete the turnover line, then repair the indicator so that it is missing where <code>oancf</code> is missing. Look at the detailed summary of turnover: the largest values are far from the rest, which matters in a later step.",
@@ -305,7 +305,7 @@ tab fyear if baseline_sample`,
   winsorize: {
     idea: [
       "Ratios with assets in the denominator have long tails: a firm with almost no assets can show a turnover of 60. A few such rows can move a regression coefficient more than the other five thousand together. Winsorizing caps each ratio at chosen percentiles; values beyond the cap are pulled in to it, and no row is dropped.",
-      "Stata has no built-in command for this, and the community command <code>winsor2</code> is not part of Stata itself. The loop below does the same thing in the open: <code>_pctile</code> leaves the percentiles in <code>r(r1)</code> and <code>r(r2)</code>, and two <code>replace</code> lines apply them.",
+      "This workspace has no built-in <code>winsor2</code> command. The loop below makes the calculation explicit: <code>_pctile</code> leaves the percentiles in <code>r(r1)</code> and <code>r(r2)</code>, and two <code>replace</code> lines apply them.",
     ],
     decision:
       "Cap turnover, leverage and return on assets at the 1st and 99th percentiles of the baseline sample, and keep the untouched values in <code>_raw</code> copies so that the choice can be tested later.",
@@ -342,7 +342,7 @@ corr lnnas dual_proxy turnover positive_cfo size lev roa loss big4 if baseline_s
   },
   baseline: {
     idea: [
-      "The baseline model regresses log non-audit fees on the chair proxy, asset turnover, the cash-flow indicator and the controls, with a dummy for each industry and each year. <code>i.</code> in front of a variable asks Stata to make those dummies.",
+      "The baseline model regresses log non-audit fees on the chair proxy, asset turnover, the cash-flow indicator, and the controls, with a dummy for each industry and each year. Put <code>i.</code> in front of a categorical variable to create those indicator terms.",
       "A firm appears in many years, and its errors are correlated across them. <code>vce(cluster firmid)</code> allows for that; without it the standard errors are too small. With a log outcome, a coefficient <code>b</code> on a 0/1 variable is a difference of <code>100*(exp(b)-1)</code> percent, which for small <code>b</code> is close to <code>100*b</code>.",
     ],
     decision:

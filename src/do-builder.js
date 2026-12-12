@@ -291,7 +291,7 @@ $("#download-do").addEventListener("click", () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   $("#builder-action").textContent =
-    "Do-file downloaded. Open it in Stata’s Do-file Editor.";
+    "Analysis script downloaded. Open it in your command workspace.";
 });
 window.addEventListener("storage", (event) => {
   if (event.key === BUILDER_KEY || event.key === null) {

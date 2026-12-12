@@ -19,7 +19,7 @@ export const SITE_ROOTS = [
   "MethodLab",
   "Readings",
   "RealData",
-  "STATAForBusiness",
+  "Business",
   "ScriptLibrary",
   "Search",
   "Topics",

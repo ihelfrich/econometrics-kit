@@ -16,9 +16,9 @@ then for an untransformed continuous predictor entering additively,
 
 The same coefficient can therefore imply different probability changes at different covariate values. The coefficient itself is on the log-odds scale.
 
-The following installed-Stata template distinguishes a continuous predictor from a binary treatment:
+The following installed-statistical software template distinguishes a continuous predictor from a binary treatment:
 
-```stata
+```do
 logit outcome c.age i.treatment c.baseline
 margins, dydx(age treatment)
 margins treatment
@@ -42,4 +42,4 @@ In a model containing `c.x##c.z`, the slope with respect to x depends on z. In n
 
 Marginal effects inherit the fitted model's assumptions. They can describe adjusted associations without identifying causal effects. Their standard errors also depend on the estimator and covariance specification; calculating a derivative does not repair endogeneity or model misspecification.
 
-Read [coefficients](concept.html?id=coefficient) and [standard errors](concept.html?id=standard-errors). The official [margins documentation](https://www.stata.com/manuals/rmargins.pdf) describes predictive margins, derivatives and discrete comparisons in detail. These commands require installed Stata; they are outside the browser practice subset.
+Read [coefficients](concept.html?id=coefficient) and [standard errors](concept.html?id=standard-errors). The worked [logit and marginal effects example](../ScriptLibrary/script.html?id=logit-margins) compares predicted probabilities and discrete changes, and explains which commands need a full desktop installation.

@@ -242,7 +242,7 @@ test("graph export writes .svg, .png and .pdf with Stata 19's messages", () => {
   ]);
   assert.deepEqual(printed["quietly graph export fig9.svg, height(400)"], []);
   assert.deepEqual(printed["capture noisily use fig1.png, clear"], [
-    "file fig1.png not Stata format",
+    "file fig1.png is not a supported dataset format",
   ]);
   // A format Stata writes and the Console does not is refused, not ignored.
   assert.match(
@@ -423,11 +423,17 @@ test("each kind of file is loaded by the command Stata uses for it", () => {
   );
   // Files nothing here or in Stata reads are refused with what to do.
   assert.match(refusal("model.rds", 10), /haven::write_dta/);
-  assert.match(refusal("data.parquet", 10), /to_stata/);
+  assert.equal(
+    refusal("data.parquet", 10),
+    "data.parquet is not supported here. Export it as CSV or .dta, then add the converted file. In Python, use pandas' to_csv.",
+  );
   assert.match(refusal("bundle.zip", 10), /Unpack it/);
   assert.equal(refusal("course.xlsx", 10), "");
   assert.equal(refusal("big.csv", 300_000_000), "");
-  assert.match(refusal("huge.csv", 600_000_000), /more than a browser tab/);
+  assert.match(
+    refusal("huge.csv", 600_000_000),
+    /more than this workspace can hold/,
+  );
 });
 
 test("a workbook, SPSS or SAS file is given to the session as its bytes", async () => {
@@ -509,8 +515,8 @@ test("the project zip carries data named without its extension", () => {
     ),
     text = Buffer.from(bytes).toString("latin1");
   for (const name of ["left.dta", "right.dta", "typed.csv", "fig1.png"])
-    assert.ok(text.includes(`stata-project/${name}`), name);
-  assert.ok(!text.includes("stata-project/unused.csv"));
+    assert.ok(text.includes(`analysis-project/${name}`), name);
+  assert.ok(!text.includes("analysis-project/unused.csv"));
   assert.ok(text.includes("fig1.png    a graph the do-file exported"));
 });
 
@@ -869,14 +875,14 @@ test("the project zip carries data a loop names through a macro", () => {
     "forvalues y = 2018/2019 {\n    import delimited using sales`y'.csv, clear\n    save s`y', replace\n}\n",
     ["sales2018.csv", "sales2019.csv", "other.csv"],
   );
-  assert.ok(text.includes("stata-project/sales2018.csv"));
-  assert.ok(text.includes("stata-project/sales2019.csv"));
-  assert.ok(!text.includes("stata-project/other.csv"));
+  assert.ok(text.includes("analysis-project/sales2018.csv"));
+  assert.ok(text.includes("analysis-project/sales2019.csv"));
+  assert.ok(!text.includes("analysis-project/other.csv"));
   text = zipped(
     "use wave1, clear\nforvalues w = 2/2 {\n    append using wave`w'\n}",
     ["wave1.dta", "wave2.dta"],
   );
-  assert.ok(text.includes("stata-project/wave2.dta"));
+  assert.ok(text.includes("analysis-project/wave2.dta"));
 });
 
 test("files are found whatever the case of their names, as Stata 19 finds them on macOS", () => {
@@ -1089,5 +1095,7 @@ test("import delimited reads a file kept as bytes as text, as Stata 19 does", ()
     "       your data carefully.",
     "(2 vars, 2 obs)",
   ]);
-  assert.deepEqual(lines[5], ["file z1.xlsx not Stata format"]);
+  assert.deepEqual(lines[5], [
+    "file z1.xlsx is not a supported dataset format",
+  ]);
 });

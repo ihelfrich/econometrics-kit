@@ -516,7 +516,7 @@ $("#export-inference").addEventListener("click", () => {
       ),
     ),
     "README.txt": strToU8(
-      "STATAverse inference experiment\n\nAll observations are synthetic. Extract this folder and change Stata's working directory to it. analysis.do fits the exact displayed sample with conventional, HC1 and one-way clustered covariance. simulation.do independently generates repeated native draws from the same population design and writes native-repetitions.dta and native-repetitions.csv (replaced on rerun). The browser and Stata random-number streams differ; equal seeds do not give equal samples.\n\nIf repetitions.csv is present, it contains every completed browser repetition's estimate, intervals and standard errors. experiment.json records parameters and the browser numerical summary. Canceled or incomplete runs are excluded. The generator, formulas and limits are described in the lab. Java-dependent native CSV import may depend on the local Stata installation; simulation.do generates its own data without CSV import.\n",
+      "Econometrics Kit inference experiment\n\nAll observations are synthetic. Open the analysis script in a full desktop setup and run it from this folder. It fits the exact displayed sample with conventional, HC1, and one-way clustered covariance. The simulation script independently generates repeated draws from the same population design and writes native-repetitions.dta and native-repetitions.csv, replacing them on rerun. The random-number generators differ, so equal seeds do not give equal samples.\n\nIf repetitions.csv is present, it contains every completed interactive repetition's estimate, intervals, and standard errors. experiment.json records parameters and the numerical summary. Canceled or incomplete runs are excluded. The generator, formulas, and limits are described in the lab. The simulation creates its own data, so it does not depend on CSV import.\n",
     ),
   };
   if (simulation) {
@@ -549,7 +549,7 @@ $("#export-inference").addEventListener("click", () => {
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download = "stataverse-inference-experiment.zip";
+  a.download = "econometrics-kit-inference-experiment.zip";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   announce(

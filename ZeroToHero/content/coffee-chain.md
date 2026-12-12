@@ -28,8 +28,8 @@ impact, staffing decisions, and basic panel-style reasoning.
 | satisfaction | numeric | Customer satisfaction (1-5) |
 | sales | numeric | Weekly units sold |
 
-## Stata starter code
-```stata
+## statistical software starter code
+```do
 import delimited using "data/coffee_chain_weekly.csv", clear
 summarize sales price foot_traffic labor_hours
 regress sales price promo foot_traffic labor_hours

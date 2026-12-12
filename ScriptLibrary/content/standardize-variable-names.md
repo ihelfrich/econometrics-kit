@@ -16,7 +16,7 @@ Renamed variables in memory.
 - Check for duplicate names after cleaning.
 
 ## Script
-```stata
+```do
 * Standardize variable names
 
 rename *, lower

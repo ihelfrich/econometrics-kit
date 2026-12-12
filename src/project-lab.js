@@ -353,7 +353,7 @@ async function runStep() {
     stopped
       ? "Stopped."
       : result?.stopped
-        ? `Stata stopped with an error: ${result.stopped.message}`
+        ? `The command stopped with an error: ${result.stopped.message}`
         : result?.passed
           ? `Step ${step.number} is complete.`
           : "The step ran. Some checks are not met yet.",
@@ -440,7 +440,7 @@ async function openFile(file) {
     refused =
       refusal(file.name, file.size) ||
       (kind !== "dta" && !isCsv
-        ? `${file.name} is not a .dta or .csv file. In Stata, save the data with save or export delimited and open that file here.`
+        ? `${file.name} is not a .dta or .csv file. Save the data as .dta or .csv, then open that file here.`
         : /["`$]/.test(file.name)
           ? "Rename the file without quotation marks or dollar signs, and open it again."
           : "");
@@ -611,9 +611,9 @@ const throughStep = (n) => (n === 1 ? "step 1" : `steps 1 to ${n}`);
 
 const ERROR_HELP = {
   110: "The variable already exists. Give the new one another name, or drop the old one first.",
-  111: "Stata found no variable (or stored result) with that name. Check the spelling against the Variables tab; names are case-sensitive.",
-  198: "Stata could not use the line as written. Read the message above it: it names what was wrong. When it is a syntax error, look for a missing comma before the options, an unclosed bracket or quotation mark, or one = where == was meant.",
-  199: "That is not a command Stata knows, or not one this page runs.",
+  111: "No variable or stored result has that name. Check the spelling against the Variables tab; names are case-sensitive.",
+  198: "That line did not run. Read the message above it: it names what was wrong. For a syntax error, look for a missing comma before the options, an unclosed bracket or quotation mark, or one = where == was meant.",
+  199: "That command is not supported in this workspace.",
   109: "A text variable was used where a number is needed, or the reverse.",
   2000: "No rows were left for the command: every row has a missing value somewhere, or the if condition is true of none.",
   451: "The panel variable and the time variable do not pick out one row each: some unit has two rows for the same year. For a firm-year panel, the unit is the firm.",
@@ -706,7 +706,7 @@ function announce(text) {
 function renderExpected() {
   $("project-expected").tBodies[0].innerHTML = EXPECTED_COLUMNS.map(
     (column) =>
-      `<tr><th scope="row"><code>${column.name}</code></th><td>${escapeHTML(column.what)}${column.optional ? " <em>(optional)</em>" : ""}</td><td>${{ numeric: "number", string: "text", date: "Stata date", any: "number or text" }[column.kind]}</td></tr>`,
+      `<tr><th scope="row"><code>${column.name}</code></th><td>${escapeHTML(column.what)}${column.optional ? " <em>(optional)</em>" : ""}</td><td>${{ numeric: "number", string: "text", date: "daily date", any: "number or text" }[column.kind]}</td></tr>`,
   ).join("");
 }
 
@@ -749,7 +749,7 @@ function renderSource() {
       const kind = {
           numeric: "a number",
           string: "text",
-          date: "a Stata date",
+          date: "a daily date",
           any: "",
         }[row.kind],
         status =
@@ -770,7 +770,7 @@ function renderSource() {
   $("project-preflight-prep").innerHTML = failed
     ? `<p>The lab tried these lines to bring the columns to the expected names and types, and one of them stopped with an error, so the file is in memory as it came:</p><pre tabindex="0">${escapeHTML(failed.join("\n"))}</pre>`
     : prepared.length
-      ? `<p>The lab ran these lines after loading the file, to bring its columns to the names and types the steps read. They are part of step 1 and of the do-file you download, because Stata needs them too:</p><pre tabindex="0">${escapeHTML(prepared.join("\n"))}</pre>`
+      ? `<p>The lab ran these lines after loading the file, to bring its columns to the names and types the steps read. They are part of step 1 and of the analysis script you download, so the steps can be reproduced:</p><pre tabindex="0">${escapeHTML(prepared.join("\n"))}</pre>`
       : "<p>The file needed no changes to its column names or types.</p>";
 }
 const isText = (type) => /^str/.test(type ?? "");
@@ -905,7 +905,7 @@ function renderFeedback() {
   }
   if (result.stopped) {
     verdict.className = "is-error";
-    verdict.textContent = `Stata stopped${result.stopped.line ? ` at line ${result.stopped.line}` : ""}: ${result.stopped.message} (r(${result.stopped.rc})). Nothing after that line ran. Correct it and run again; the step starts afresh each time.`;
+    verdict.textContent = `The command stopped${result.stopped.line ? ` at line ${result.stopped.line}` : ""}: ${result.stopped.message} (r(${result.stopped.rc})). Nothing after that line ran. Correct it and run again; the step starts afresh each time.`;
     return;
   }
   const open = result.checks.filter((check) => !check.ok && !check.advisory);
@@ -1229,8 +1229,8 @@ async function boot() {
   render();
   setBusy(
     state.timeline.length
-      ? "Starting Stata and bringing your session back"
-      : "Starting Stata and building the simulated panel",
+      ? "Restoring your analysis session"
+      : "Building the simulated panel",
   );
   try {
     await startWorker();

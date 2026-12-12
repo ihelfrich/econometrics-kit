@@ -168,7 +168,7 @@ export function createCommandEditor(
       highlightSelectionMatches(),
       EditorView.contentAttributes.of({
         id: "command-editor",
-        "aria-label": "Stata commands",
+        "aria-label": "Analysis commands",
         "aria-describedby": "editor-description",
         spellcheck: "false",
         autocapitalize: "off",

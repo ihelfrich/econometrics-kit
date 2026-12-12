@@ -45,10 +45,10 @@ export function doFileOf({ timeline, load = "", fileName = "", date = "" }) {
     parts = [
       [
         "* Firm-year panel: from the merged file to a results table",
-        `* Written from the STATAverse project lab${date ? ` on ${date}` : ""}.`,
+        `* Written from the Econometrics Kit project lab${date ? ` on ${date}` : ""}.`,
         "* It holds the commands that ran without error there, in order.",
         own
-          ? `* It was run on ${fileName}. Put that file in Stata's working directory,\n* or give its full path in the line that loads it.`
+          ? `* It was run on ${fileName}. Put that file in your full desktop setup's working folder,\n* or give its full path in the line that loads it.`
           : `* It was run on the lab's simulated panel. To use your own merged file,\n* put its name in place of ${PLACEHOLDER} in the use line below.`,
       ].join("\n"),
       SESSION_HEADER,

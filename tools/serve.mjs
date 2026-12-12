@@ -46,6 +46,6 @@ http
   })
   .listen(Number(process.env.PORT || 4173), "127.0.0.1", () =>
     console.log(
-      "STATAverse: http://127.0.0.1:" + (process.env.PORT || 4173) + base,
+      "Econometrics Kit: http://127.0.0.1:" + (process.env.PORT || 4173) + base,
     ),
   );

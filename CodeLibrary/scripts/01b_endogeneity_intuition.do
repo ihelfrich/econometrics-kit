@@ -1,7 +1,7 @@
 *******************************************************************************
 * Understanding Endogeneity: An Intuition-First Guide
 * Purpose: Build deep understanding BEFORE introducing technical terms
-* Author: STATAverse
+* Author: Econometrics Kit
 * Last updated: 2026-01-15
 *
 * Philosophy: If you can't explain it simply, you don't understand it well enough.
@@ -413,4 +413,4 @@ display "{txt}  3. Be transparent about what you can't"
 display "{txt}═════════════════════════════════════════════════════════════════"
 
 display _n "{txt}Next step: See module 01_endogeneity_simulator.do for"
-display "{txt}technical implementation with real Stata code."
+display "{txt}technical implementation with working analysis commands."

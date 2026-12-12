@@ -30,7 +30,7 @@ for (const file of await walk(root)) {
     ["Search/", "Search"],
     ["index.html#reference-title", "All resources"],
   ];
-  const nav = `<nav class="nav" aria-label="Main navigation"><a class="brand" href="${base}/index.html">STATAverse</a><div class="nav-links">${links.map(([href, title]) => `<a href="${base}/${href}">${title}</a>`).join("")}</div></nav>`;
+  const nav = `<nav class="nav" aria-label="Main navigation"><a class="brand" href="${base}/index.html">Econometrics Kit</a><div class="nav-links">${links.map(([href, title]) => `<a href="${base}/${href}">${title}</a>`).join("")}</div></nav>`;
   html = html.replace(/<nav class="nav"[^>]*>[\s\S]*?<\/nav>/, nav);
   if (!html.includes('class="skip-link"'))
     html = html

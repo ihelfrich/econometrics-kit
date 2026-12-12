@@ -1,14 +1,14 @@
-# STATAverse Innovation Summary
+# Econometrics Kit Innovation Summary
 
 **Status**: Phase 1 Complete Yes
 **Date**: 2026-01-15
-**Testing**: All modules tested with Stata 18 MP
+**Testing**: All modules tested with statistical software 18 MP
 
 ---
 
 ##  What We Built
 
-We've created a **practical applied econometrics learning platform** that goes far beyond traditional textbooks and tutorials. Every module includes production-ready, tested Stata code that teaches through simulation, visualization, and real examples.
+We've created a **practical applied econometrics learning platform** that goes far beyond traditional textbooks and tutorials. Every module includes production-ready, tested statistical software code that teaches through simulation, visualization, and real examples.
 
 ---
 
@@ -39,7 +39,7 @@ We've created a **practical applied econometrics learning platform** that goes f
 **What makes it innovative:**
 - Asks researchers about their data structure and research question
 - Recommends appropriate method with full justification
-- Provides ready-to-use Stata code for each scenario
+- Provides ready-to-use statistical software code for each scenario
 - Lists key diagnostics to report
 - Cites relevant methodological papers
 
@@ -164,7 +164,7 @@ We've taken your TRY -> PREDICT -> CHECK -> REFLECT approach and added:
 ##  Technical Achievements
 
 ### Testing Infrastructure
-- Every script tested with Stata 18 MP
+- Every script tested with statistical software 18 MP
 - Automated test runner: [`_testing/test_runner.do`](_testing/test_runner.do)
 - All code produces expected outputs
 - Graphs export correctly
@@ -206,7 +206,7 @@ This code library directly supports the syllabus:
 - Yes **Practical**: Production-ready, not toy examples
 - Yes **Modern**: Incorporates latest methodological advances (Busenbark 2022, Certo 2020, etc.)
 
-### vs. Stata Manuals
+### vs. statistical software Manuals
 - Yes **Conceptual**: Why, not just how
 - Yes **Integrated**: Complete workflows, not isolated commands
 - Yes **Decision support**: "What method?" not just "How to run X?"
@@ -315,20 +315,20 @@ Yes **Decision support tools** for method selection
 Yes **Publication-ready code** researchers can use immediately
 Yes **Complete diagnostic workflows** with reporting guidance
 Yes **Aligned with PhD coursework** (graduate econometrics curriculum)
-Yes **Tested and working** (Stata 18 MP)
+Yes **Tested and working** (statistical software 18 MP)
 
 This is more than a tutorial collection--it's a **research methodology platform** that supports the entire lifecycle from learning to publication.
 
 ---
 
-**Next conversation**: Let's discuss which Phase 2 modules to prioritize and how to integrate with the STATAverse website!
+**Next conversation**: Let's discuss which Phase 2 modules to prioritize and how to integrate with the Econometrics Kit website!
 
 ---
 
 ##  Files Created
 
 ```
-/Users/ian/gemini_playground/tutoring/STATA/
+/Users/ian/gemini_playground/tutoring/econometrics/
 +-- _testing/
 |   `-- test_runner.do                    # Automated testing framework
 +-- code_library/
@@ -350,4 +350,4 @@ This is more than a tutorial collection--it's a **research methodology platform*
 
 ---
 
-**STATAverse**: Where econometric methods meet research reality.
+**Econometrics Kit**: Where econometric methods meet research reality.

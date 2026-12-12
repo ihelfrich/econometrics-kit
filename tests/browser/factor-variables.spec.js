@@ -52,7 +52,9 @@ for (const fallback of [false, true])
     await page.locator("#export-open").click();
     const waiting = page.waitForEvent("download");
     await page
-      .getByRole("button", { name: "Download complete Stata project (.zip)" })
+      .getByRole("button", {
+        name: "Download complete analysis project (.zip)",
+      })
       .click();
     const download = await waiting;
     const archive = unzipSync(await fs.readFile(await download.path()));

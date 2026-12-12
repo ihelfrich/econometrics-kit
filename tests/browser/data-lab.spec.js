@@ -139,16 +139,16 @@ test("overlap rules expose conflicting and filled values and export the current 
   expect(Object.keys(files).sort()).toEqual([
     "README.txt",
     "analysis.do",
-    "browser-result.csv",
     "master.csv",
     "settings.json",
     "using.csv",
+    "workspace-result.csv",
   ]);
   expect(strFromU8(files["analysis.do"])).toContain(
     "update replace keep(3 4 5)",
   );
   expect(
-    strFromU8(files["browser-result.csv"]).trim().split("\n"),
+    strFromU8(files["workspace-result.csv"]).trim().split("\n"),
   ).toHaveLength(5);
   expect(JSON.parse(strFromU8(files["settings.json"])).options).toEqual({
     type: "1:1",

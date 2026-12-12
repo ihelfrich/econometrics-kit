@@ -2,7 +2,7 @@
 
 ## Problem Identified
 
-KaTeX math notation was not rendering on the STATAverse website. Mathematical equations and formulas were showing as raw LaTeX code instead of rendered symbols.
+KaTeX math notation was not rendering on the Econometrics Kit website. Mathematical equations and formulas were showing as raw LaTeX code instead of rendered symbols.
 
 ## Root Cause
 
@@ -72,7 +72,7 @@ This is why we need variation in \(x\): if \(x\) does not vary, the denominator 
 
 ### How to Test
 
-1. Navigate to any module page: https://ihelfrich.github.io/STATAverse/ZeroToHero/modules/02-ols-intuition.html
+1. Navigate to any module page: https://ihelfrich.github.io/Econometrics Kit/ZeroToHero/modules/02-ols-intuition.html
 2. Check that formulas render as proper mathematical notation
 3. Verify both display equations (centered) and inline math render correctly
 
@@ -91,14 +91,14 @@ Added `throwOnError: false` option to prevent rendering failures from breaking t
 ## Git Commands
 
 ```bash
-cd /Users/ian/gemini_playground/STATAverse
+cd /Users/ian/gemini_playground/Econometrics Kit
 git add assets/js/site.js
 git commit -m "Fix KaTeX math rendering - correct delimiter configuration"
 git push origin main
 ```
 
 Wait ~2-3 minutes for GitHub Pages to rebuild, then verify at:
-https://ihelfrich.github.io/STATAverse/ZeroToHero/modules/02-ols-intuition.html
+https://ihelfrich.github.io/Econometrics Kit/ZeroToHero/modules/02-ols-intuition.html
 
 ---
 
@@ -115,7 +115,7 @@ The `renderMathInElement()` function is called after markdown content is loaded 
 
 ### Why This Matters
 
-Proper math rendering is essential for STATAverse because:
+Proper math rendering is essential for Econometrics Kit because:
 1. **Pedagogical clarity**: Students need to see formulas properly formatted
 2. **Professional appearance**: Math rendering signals technical credibility
 3. **Content integrity**: Many modules rely on mathematical notation (OLS, IV, panel data)

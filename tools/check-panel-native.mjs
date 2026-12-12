@@ -146,7 +146,7 @@ if (returnCode !== "0") {
       {
         sourceSha256: report.sourceSha256,
         origin:
-          "Native Stata output for the bundled do-file and its fixed seeds",
+          "Desktop reference output for the bundled analysis script and its fixed seeds",
         staticSample: { firms: 200, periods: 10, observations: 2000 },
         dynamicSample: { firms: 250, retainedPeriods: 10 },
         rows,

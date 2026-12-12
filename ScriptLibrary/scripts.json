@@ -2,7 +2,7 @@
   {
     "id": "project-setup-log",
     "title": "Project setup and logging",
-    "summary": "Initialize a clean Stata session, create folders, and start a log.",
+    "summary": "Start a clean analysis session, create project folders, and begin a log.",
     "tags": [
       "workflow",
       "logging",
@@ -175,7 +175,7 @@
   {
     "id": "parse-dates",
     "title": "Parse dates from strings",
-    "summary": "Convert string date columns into Stata date formats.",
+    "summary": "Convert string date columns into calendar-date values.",
     "tags": [
       "cleaning",
       "transform"

@@ -97,7 +97,7 @@ test("all analysis views are accessible, bounded on mobile and usable offline", 
   await expect(page.locator("#scenario-description")).toContainText(
     "negative unadjusted slope",
   );
-  for (const name of ["overview", "partial", "influence", "stata"]) {
+  for (const name of ["overview", "partial", "influence", "commands"]) {
     await page.locator(`#lab-tab-${name}`).click();
     const audit = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])

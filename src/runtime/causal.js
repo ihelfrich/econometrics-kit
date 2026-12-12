@@ -2081,7 +2081,7 @@ function heckman(session, text, ctx) {
   );
   if (n1 === n || indicatorSum === rows.length)
     throw new StataError(
-      "Dependent variable never censored because of selection: \nmodel would simplify to OLS regression",
+      "Dependent variable never censored because of selection:\nmodel would simplify to OLS regression",
       498,
     );
   // The rows of each equation, in the order of the sample.

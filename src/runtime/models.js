@@ -443,8 +443,8 @@ function maximumLikelihood(kind) {
       if (refused)
         error.hint =
           kind === "poisson"
-            ? "poisson does not yet take exposure() or offset() here (xtpoisson does, for panel data). Fit this model in Stata, or leave the option out."
-            : `${kind} does not yet take offset() here. Fit this model in Stata, or leave the option out.`;
+            ? "poisson does not yet take exposure() or offset() here (xtpoisson does, for panel data). Continue in a full desktop setup, or leave the option out."
+            : `${kind} does not yet take offset() here. Continue in a full desktop setup, or leave the option out.`;
       throw error;
     }
     const options = parsed.options;

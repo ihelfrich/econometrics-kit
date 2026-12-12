@@ -68,7 +68,7 @@ export function resultHTML(result, index, { complete = false } = {}) {
             ),
             "Summary statistics by group",
           ) +
-          `<p class="result-annotation">One row per group and variable. Obs. counts nonmissing values. Stata prints a separate table for each group; the numbers are the same.</p>`;
+          `<p class="result-annotation">One row per group and variable. Obs. counts nonmissing values. The command prints a separate table for each group; the numbers are the same.</p>`;
   } else if (r.kind === "lincom")
     body =
       table(

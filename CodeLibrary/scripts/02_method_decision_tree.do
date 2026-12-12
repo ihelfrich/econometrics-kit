@@ -1,4 +1,4 @@
-* STATAverse: method reference
+* Econometrics Kit: method reference
 * Generated from assets/data/method-lab.json by tools/build-method-guides.mjs.
 * Revised 5 November 2026. The legacy filename remains for existing links.
 * This file prints guidance and template commands. It does not change your data.
@@ -8,11 +8,11 @@ version 16.0
 args topic
 if "`topic'" == "" local topic "all"
 local found = 0
-display as text "STATAverse: method reference"
+display as text "Econometrics Kit: method reference"
     display as text `"An outcome model, a research design and an inference method are distinct choices. These"'
     display as text `"templates do not select a validated estimator or establish a causal interpretation."'
     display as text `"For a comparison that records outcome, observation structure, design and dependence, use"'
-    display as text `"https://ihelfrich.github.io/learn/stata/MethodLab/."'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/MethodLab/."'
     display as text `"Replace placeholder variable names and justify the covariance before running any printed"'
     display as text `"command. The robust templates below require independent observations. For xtreg, fe and"'
     display as text `"xtpoisson, fe, vce(robust) instead allows dependence within each panel and requires"'

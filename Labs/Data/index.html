@@ -4,10 +4,10 @@
     <script src="../../assets/js/legacy-location.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Merge and reshape · STATAverse</title>
+    <title>Merge and reshape · Econometrics Kit</title>
     <meta
       name="description"
-      content="Trace records through a Stata merge or reshape. Inspect keys, unmatched rows, conflicting values and measurement columns, then export a reproducible Stata project."
+      content="Trace records through a statistical software merge or reshape. Inspect keys, unmatched rows, conflicting values and measurement columns, then export a reproducible statistical software project."
     />
     <link rel="stylesheet" href="../../assets/css/data-lab.css" />
   </head>
@@ -15,9 +15,11 @@
     <a class="skip-link" href="#data-main">Skip to data lab</a>
     <header class="app-header">
       <a href="../../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="../../Learn/">Practice</a
@@ -27,7 +29,7 @@
         ><a href="../../Workspace/">Saved work</a>
       </nav>
       <button type="button" id="export-data" class="quiet-button">
-        Export Stata project
+        Export statistical software project
       </button>
     </header>
     <main id="data-main" class="lab-layout data-layout" tabindex="-1">
@@ -44,7 +46,8 @@
           <h1>Merge and reshape</h1>
           <p>
             Follow each record from its source to the result. Change the keys,
-            sample or layout and see exactly what Stata would retain.
+            sample or layout and see exactly what statistical software would
+            retain.
           </p>
         </div>
         <a href="../../Learn/#data-quality" class="lab-prerequisite"
@@ -122,7 +125,9 @@
           <label for="merge-example">Starting example</label
           ><select id="merge-example"></select>
           <p id="merge-description" class="control-description"></p>
-          <label for="merge-type">Relationship declared to Stata</label>
+          <label for="merge-type"
+            >Relationship declared to statistical software</label
+          >
           <select id="merge-type">
             <option value="1:1">1:1 · unique key in both tables</option>
             <option value="m:1" selected>m:1 · unique key in using</option>
@@ -214,7 +219,8 @@
         </div>
         <p class="data-scope">
           A browser model of these operations on small, synthetic tables. Export
-          includes the source CSVs and a do-file for installed Stata.
+          includes the source CSVs and a do-file for installed reference
+          runtime.
         </p>
       </aside>
       <div class="data-workspace">
@@ -311,28 +317,27 @@
           <p id="investigation-finished" role="status" hidden></p>
         </section>
         <details class="data-method">
-          <summary>Stata commands, interpretation and scope</summary>
+          <summary>supported commands, interpretation and scope</summary>
           <div id="method-content"></div>
           <h3>Reproduce this result</h3>
           <p>
-            Export the project, open its folder as your Stata working directory,
-            and run <code>analysis.do</code>. The script imports explicitly
-            typed columns, performs the operation and writes
+            Export the project, open its folder as your statistical software
+            working directory, and run <code>analysis.do</code>. The script
+            imports explicitly typed columns, performs the operation and writes
             <code>native-result.csv</code>. Compare values and keys; display
             order can differ.
           </p>
           <pre
             id="data-script"
             tabindex="0"
-            aria-label="Complete Stata do-file"
+            aria-label="Complete analysis script"
           ></pre>
           <p>
             Supported here: <code>merge 1:1</code>, <code>m:1</code> and
             <code>1:m</code>, ordinary missing values, and
-            <code>reshape</code> with positive integer suffixes. The native
-            manuals cover additional syntax and storage types:
-            <a href="https://www.stata.com/manuals/dmerge.pdf">merge</a> and
-            <a href="https://www.stata.com/manuals/dreshape.pdf">reshape</a>.
+            <code>reshape</code> with positive integer suffixes. The
+            <a href="../../ScriptLibrary/">analysis script library</a> shows how
+            these commands fit into a complete, reproducible workflow.
           </p>
         </details>
       </div>

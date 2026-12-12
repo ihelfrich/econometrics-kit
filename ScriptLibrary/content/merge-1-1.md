@@ -16,7 +16,7 @@ Merged dataset with merge diagnostics.
 - Inspect _merge and document decisions.
 
 ## Script
-```stata
+```do
 * Merge 1:1 datasets
 
 use "data/master.dta", clear

@@ -46,7 +46,7 @@ test("loops expose substitutions, survive reload and export the original program
   const pending = page.waitForEvent("download");
   await page
     .getByRole("button", {
-      name: "Download complete Stata project (.zip)",
+      name: "Download complete analysis project (.zip)",
       exact: true,
     })
     .click();

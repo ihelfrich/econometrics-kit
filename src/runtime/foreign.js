@@ -61,7 +61,7 @@ export function binaryKind(name) {
 }
 
 const SAS_REFUSAL =
-  "In SAS, write the data as a transport (.xpt) or CSV file, or in Stata run import sas and save a .dta file; then add that file.";
+  "In SAS, write the data as a transport (.xpt) or CSV file. You can also use a full desktop setup to save it as a .dta file, then add that file here.";
 
 /**
  * Reads a file as it is added, so a damaged file is reported at once, and

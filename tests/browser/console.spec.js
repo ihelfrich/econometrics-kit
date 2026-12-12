@@ -131,7 +131,7 @@ test("a long do-file can be stopped, which keeps every command that finished, as
   await stop.click();
   await expect(page.locator("#console-output")).toContainText("--Break--");
   await expect(page.locator("#console-status")).toContainText(
-    "Stopped on line 4 (--Break--). The commands that had finished",
+    "Stopped on line 4 (--Break--). Commands that finished before you pressed Stop remain in effect.",
     { timeout: 30000 },
   );
   // clear, set obs, generate and the loop's finished generates took
@@ -561,14 +561,14 @@ test("a project has several do-files, a menu of patterns, and downloads as a fol
   const waiting = page.waitForEvent("download");
   await menu(page, "#console-download");
   const download = await waiting;
-  expect(download.suggestedFilename()).toBe("stata-project.zip");
+  expect(download.suggestedFilename()).toBe("analysis-project.zip");
   const bytes = await (await download.createReadStream()).toArray(),
     text = Buffer.concat(bytes).toString("latin1");
   for (const name of [
-    "stata-project/main.do",
-    "stata-project/clean_data.do",
-    "stata-project/data/labor.dta",
-    "stata-project/README.txt",
+    "analysis-project/main.do",
+    "analysis-project/clean_data.do",
+    "analysis-project/data/labor.dta",
+    "analysis-project/README.txt",
   ])
     expect(text).toContain(name);
   // On the student's computer sysuse becomes use of the copy in data/.
@@ -582,7 +582,7 @@ test("a project has several do-files, a menu of patterns, and downloads as a fol
   expect(results.violations).toEqual([]);
 });
 
-test("a Stata .dta file and a do-file can be added, and a map started from the data", async ({
+test("a DTA file and an analysis script can be added, and a map started from the data", async ({
   page,
 }) => {
   const fs = await import("node:fs");
@@ -591,7 +591,7 @@ test("a Stata .dta file and a do-file can be added, and a map started from the d
   await expect(status).toHaveText("Ready.");
   await page.locator("#console-file").setInputFiles([
     {
-      name: "fromstata.dta",
+      name: "survey.dta",
       mimeType: "application/octet-stream",
       buffer: fs.readFileSync("tests/fixtures/dta/fromstata118.dta"),
     },
@@ -601,12 +601,10 @@ test("a Stata .dta file and a do-file can be added, and a map started from the d
       buffer: Buffer.from("describe\n"),
     },
   ]);
-  await expect(status).toContainText(
-    "Added fromstata.dta: 3 rows, 7 variables.",
-  );
+  await expect(status).toContainText("Added survey.dta: 3 rows, 7 variables.");
   await expect(status).toContainText("Opened extra_steps.do");
   await expect(page.locator("#console-output")).toContainText(
-    '. use "fromstata.dta", clear',
+    '. use "survey.dta", clear',
   );
   await expect(page.locator("#console-output")).toContainText(
     "A double, with a long label",
@@ -631,16 +629,14 @@ test("a Stata .dta file and a do-file can be added, and a map started from the d
     mimeType: "application/octet-stream",
     buffer: Buffer.from("not a dataset at all"),
   });
-  await expect(status).toContainText("this is not a Stata .dta file");
+  await expect(status).toContainText("this is not a .dta file");
   await expect(page.locator("#console-own li")).toHaveCount(1);
 
   // A map can start from the file, and a download carries it.
   await drawer(page, "data");
   await page.getByRole("button", { name: "Start a map from it" }).click();
   await expect(page.locator(".map-step")).toHaveCount(1);
-  await expect(page.locator(".map-code")).toHaveText(
-    'use "fromstata.dta", clear',
-  );
+  await expect(page.locator(".map-code")).toHaveText('use "survey.dta", clear');
   await addAfter(page, "look");
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toHaveText(/Ran 2 commands/);
@@ -648,15 +644,13 @@ test("a Stata .dta file and a do-file can be added, and a map started from the d
   await menu(page, "#console-download");
   const bytes = await (await (await waiting).createReadStream()).toArray(),
     text = Buffer.concat(bytes).toString("latin1");
-  expect(text).toContain("stata-project/fromstata.dta");
-  expect(text).toContain('use "fromstata.dta", clear');
+  expect(text).toContain("analysis-project/survey.dta");
+  expect(text).toContain('use "survey.dta", clear');
 
   await page.locator("#console-mode-write").click();
-  await page.getByRole("button", { name: "Remove fromstata.dta" }).click();
+  await page.getByRole("button", { name: "Remove survey.dta" }).click();
   await expect(page.locator("#console-own li")).toHaveCount(0);
-  await expect(page.locator("#console-files")).not.toContainText(
-    "fromstata.dta",
-  );
+  await expect(page.locator("#console-files")).not.toContainText("survey.dta");
 });
 
 test("the first screen is the editor, Run and Results; the rest is one step away", async ({
@@ -884,7 +878,8 @@ test("the monospace is served by the site and keeps columns aligned", async ({
     return {
       loaded: [...document.fonts].some(
         (face) =>
-          face.family.includes("STATAverse Mono") && face.status === "loaded",
+          face.family.includes("Econometrics Kit Mono") &&
+          face.status === "loaded",
       ),
       widths: ["iiii", "MMMM", "----+----", ">= != -> <=", "0123"].map(per),
     };

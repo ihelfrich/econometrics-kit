@@ -65,7 +65,7 @@ test("modifying an observation preserves the original generator and recomputes t
   );
   assert.ok(
     regressionDoFile(changed).includes(
-      "Stata set seed does not reproduce these draws",
+      "this seed does not reproduce these draws in other tools",
     ),
   );
 });

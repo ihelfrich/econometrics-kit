@@ -16,7 +16,7 @@ Long data with a time variable.
 - Check uniqueness of i() and j() keys.
 
 ## Script
-```stata
+```do
 * Reshape wide to long
 
 use "data/sales_wide.dta", clear

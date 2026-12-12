@@ -287,12 +287,12 @@ function checkSize(n, types) {
   const count = (x) => x.toLocaleString("en-US");
   if (types.length > 120_000)
     throw new DtaError(
-      `this dataset has ${count(types.length)} variables; Stata itself allows at most 120,000`,
+      `this dataset has ${count(types.length)} variables; the DTA format supports at most 120,000`,
     );
   const cost = n * types.reduce((sum, type) => sum + cellCost(type), 0);
   if (cost > MEMORY_BUDGET)
     throw new DtaError(
-      `this dataset (${count(n)} observations of ${count(types.length)} variables) needs about ${count(Math.round(cost / 1e6))} MB, more memory than the browser gives this page. In Stata, keep the variables or observations you need, save, and add that file`,
+      `this dataset (${count(n)} observations of ${count(types.length)} variables) needs about ${count(Math.round(cost / 1e6))} MB, more memory than this workspace allows. Keep the variables or observations you need, save, and add that smaller file`,
     );
 }
 
@@ -747,7 +747,7 @@ export function readDta(bytes) {
   }
   throw new DtaError(
     bytes[0] >= 102 && bytes[0] <= 112 && order
-      ? `.dta format ${bytes[0]} (from Stata 4 or earlier, or a test release of Stata 8) is not read here. In Stata, open it and save it again, then add the new file`
-      : "this is not a Stata .dta file",
+      ? `.dta format ${bytes[0]} is not supported here. Open it in a full installation, save it in a newer .dta format, and add the new file`
+      : "this is not a .dta file",
   );
 }

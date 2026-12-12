@@ -16,7 +16,7 @@ A stacked dataset saved to data/.
 - Check variable types across files.
 
 ## Script
-```stata
+```do
 * Append files
 
 clear

@@ -6,46 +6,49 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Write and run Stata do-files in the browser. A preview of the new STATAverse runtime, checked command by command against installed Stata."
+      content="Write commands, run models, and follow each result in the Econometrics Kit. Work with teaching data or bring a DTA file."
     />
     <meta name="robots" content="noindex" />
-    <title>Console (preview) · STATAverse</title>
+    <title>Command workspace · Econometrics Kit</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f50cd'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='26' fill='%23fff'%3Es.%3C/text%3E%3C/svg%3E"
+      type="image/svg+xml"
+      href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=b711737319" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=ae17000bd9" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
     <header class="app-header">
       <a href="../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="../Learn/">Practice</a
-        ><a href="../ScriptLibrary/builder.html">Do-file builder</a
+        ><a href="../ScriptLibrary/builder.html">Analysis script builder</a
         ><a href="../Labs/">Analysis labs</a
         ><a href="../ScriptLibrary/">Reference</a
         ><a href="../Workspace/">Saved work</a>
       </nav>
-      <a href="../CodeLibrary/" class="quiet-button">Worked Stata examples →</a>
+      <a href="../CodeLibrary/" class="quiet-button">Worked examples →</a>
     </header>
     <main id="main" class="console-layout" tabindex="-1">
       <header class="console-heading">
         <h1>Console</h1>
-        <p>Write Stata and run it here. <span>Preview</span></p>
+        <p>Write commands, run them, and follow each result.</p>
       </header>
       <section class="console-editor" aria-labelledby="editor-title">
-        <h2 id="editor-title" class="sr-only">Do-file</h2>
+        <h2 id="editor-title" class="sr-only">Analysis script</h2>
         <div class="console-bar">
           <div
             class="console-modes"
             role="group"
-            aria-label="How to build the do-file"
+            aria-label="How to build an analysis script"
           >
             <button type="button" id="console-mode-write" aria-pressed="true">
               Write
@@ -58,7 +61,7 @@
             type="button"
             class="primary-button"
             id="console-run"
-            title="Ctrl or ⌘ + Enter"
+            title="Windows/Linux: Ctrl+Enter · macOS: ⌘+Enter"
             disabled
           >
             Run
@@ -67,7 +70,7 @@
             type="button"
             class="quiet-button"
             id="console-run-selection"
-            title="Ctrl or ⌘ + Shift + Enter"
+            title="Windows/Linux: Ctrl+Shift+Enter · macOS: ⌘+Shift+Enter"
             hidden
           >
             Run selection
@@ -125,7 +128,7 @@
                   Download project (.zip)
                 </button>
                 <button type="button" id="console-download-data">
-                  Download data in memory (.dta)
+                  Download data in memory as a DTA file (.dta)
                 </button>
                 <button type="button" id="console-reset" disabled>
                   Clear session
@@ -401,7 +404,7 @@
                 accept=".csv,.tsv,.txt,.dta,.do,.xlsx,.xlsm,.xls,.sav,.xpt,.sas7bdat,text/csv,text/plain"
               />
               <span
-                >CSV or other text, Stata .dta, Excel, SPSS .sav, SAS .xpt or
+                >CSV or other text, DTA files, Excel, SPSS .sav, SAS .xpt, or
                 .sas7bdat, or a .do file, up to 500 MB. It stays in this
                 browser.</span
               >
@@ -433,9 +436,9 @@
             <span id="console-found" role="status"></span>
           </p>
           <p class="console-help-note">
-            Select a command for what it does, how to write it and Stata's own
-            help. <code>help</code> and a command's name at the command line
-            does the same.
+            Select a command to see what it does, how to write it, and the help
+            available here. You can also type <code>help</code> followed by a
+            command name.
           </p>
           <ul id="console-commands"></ul>
         </details>
@@ -446,40 +449,41 @@
           </summary>
           <div class="console-about">
             <p>
-              Each command here is compared with installed Stata before it is
-              kept. It is still a preview: the Commands list shows what runs
-              here, including survey (<code>svy:</code>), survival
-              (<code>stset</code>, <code>stcox</code>, <code>streg</code>) and
-              Excel files (<code>import excel</code>,
-              <code>export excel</code>). Community packages from SSC are not
+              We check each supported command against an installed reference
+              runtime before including it. This workspace is still a preview:
+              the Commands list shows what runs here, including survey
+              (<code>svy:</code>), survival (<code>stset</code>,
+              <code>stcox</code>, <code>streg</code>) and Excel files (<code
+                >import excel</code
+              >, <code>export excel</code>). Community packages from SSC are not
               here. For guided lessons, use <a href="../Learn/">Practice</a>.
             </p>
             <p>
-              <code>sysuse</code> loads this site's teaching datasets. Stata's
-              own examples, such as <code>auto</code>, belong to StataCorp and
-              are not included.
+              <code>sysuse</code> loads this site's teaching datasets. Examples
+              owned by the original publisher, such as <code>auto</code>, are
+              not included.
             </p>
             <p>
-              Nothing you type or add leaves this browser. Your do-files, map
-              and added files are kept in this browser between visits, on this
-              device only; the data in memory is not. Remove takes an added file
-              out, and clearing this site's data in the browser removes them
-              all. Files that <code>save</code>, <code>export</code> and
-              <code>log using</code> write are listed in the Data drawer, where
-              each can be saved to your computer.
+              Nothing you type or add leaves this browser. Your analysis
+              scripts, map and added files are kept in this browser between
+              visits, on this device only; the data in memory is not. Remove
+              takes an added file out, and clearing this site's data in the
+              browser removes them all. Files that <code>save</code>,
+              <code>export</code> and <code>log using</code> write are listed in
+              the Data drawer, where each can be saved to your computer.
             </p>
             <p>
-              Ctrl or ⌘ + Enter runs the do-file. Add Shift to run only the
-              selected lines. Ctrl or ⌘ + . stops a run, as Break does in Stata:
-              what it printed stays, and the data are as they were before the
-              command that was stopped. Up and Down at the command line recall
-              earlier commands.
+              On Windows or Linux, press Ctrl+Enter to run the script; on macOS,
+              press ⌘+Enter. Add Shift to run only the selected lines. Ctrl+.
+              (Windows/Linux) or ⌘+. (macOS) stops a run. Output already printed
+              stays visible, and the data keep their state from before the
+              interrupted command. Up and Down recall earlier commands.
             </p>
           </div>
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=b711737319"></script>
+    <script type="module" src="../assets/js/console.js?v=ae17000bd9"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>

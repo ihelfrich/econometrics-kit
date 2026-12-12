@@ -470,7 +470,7 @@ function table(session, text, ctx) {
     else if (oldSyntax(name)) {
       const [full, , takes] = oldSyntax(name);
       throw new StataError(
-        `option ${full}${takes ? "()" : ""} not allowed since Stata 17; see help table for updated syntax`,
+        `option ${full}${takes ? "()" : ""} is not allowed with version 17 syntax; see help table for the current form`,
         198,
       );
     } else if (
@@ -495,7 +495,7 @@ function table(session, text, ctx) {
       throw new StataError(
         `table option ${name}${argument === undefined ? "" : "()"} is not available in the browser yet`,
         198,
-        "The table is shown in Stata's default style; collections, styles and command() results are not kept here.",
+        "The table uses the standard layout; collection styles and command() results are not supported here.",
       );
     else
       throw new StataError(

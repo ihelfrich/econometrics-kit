@@ -196,7 +196,7 @@ test("all inference views support keyboard tabs, accessible controls and narrow 
   await page.locator("#inference-tab-method").click();
   await page.locator("#inference-code-kind").selectOption("simulation");
   await expect(page.locator("#inference-code")).toContainText(
-    "program define stataverse_inference_draw",
+    "program define econometrics_kit_inference_draw",
   );
   await expect(page.locator("#inference-code")).toContainText("reps(50)");
 });

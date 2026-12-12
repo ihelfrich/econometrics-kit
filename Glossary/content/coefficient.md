@@ -29,7 +29,7 @@ The model's scale changes the interpretation:
 
 In a log-outcome model, a one-unit change corresponds to a factor of `exp(β)` in the fitted exponentiated log outcome. That does not automatically equal the ratio of conditional arithmetic means of y; retransformation and the error distribution matter.
 
-With an interaction, the slope generally depends on the interacting variable. For `c.x##c.z`, the slope with respect to x is \(\beta_x+\beta_{xz}z\). The x coefficient alone is the slope at z = 0. Use `margins` to examine substantively relevant comparisons in installed Stata.
+With an interaction, the slope generally depends on the interacting variable. For `c.x##c.z`, the slope with respect to x is \(\beta_x+\beta_{xz}z\). The x coefficient alone is the slope at z = 0. Use `margins` to examine substantively relevant comparisons in installed reference runtime.
 
 ## Uncertainty and interpretation
 

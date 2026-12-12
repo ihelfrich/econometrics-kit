@@ -16,7 +16,7 @@ Winsorized variables.
 - Document the percentile thresholds.
 
 ## Script
-```stata
+```do
 * Winsorize outliers
 
 * Investigate extreme values first. Clipping changes the outcome and estimand.

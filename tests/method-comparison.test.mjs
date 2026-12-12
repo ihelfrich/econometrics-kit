@@ -137,7 +137,7 @@ test("export preserves every notice, condition, limitation and code block with a
     const c = compareMethods(choice),
       text = methodPlanText(
         c,
-        "https://ihelfrich.github.io/learn/stata/MethodLab/?" +
+        "https://ihelfrich.github.io/learn/econometrics-kit/MethodLab/?" +
           comparisonQuery(choice),
       );
     assert.ok(text.split("\n").length > 20);

@@ -6,7 +6,7 @@ const limit = () => {
   throw new StataError(
     "This factor expansion exceeds the browser limit of 256 model columns.",
     901,
-    "If these are measurements rather than categories, use c. before each variable, for example c.attendance##c.score. Otherwise fit a smaller model or use installed Stata.",
+    "If these are measurements rather than categories, use c. before each variable, for example c.attendance##c.score. Otherwise fit a smaller model or continue in a full desktop installation.",
   );
 };
 const key = (term) =>
@@ -241,7 +241,7 @@ export function factorRegression(source, data, selected, robust, resolve) {
     throw new StataError(
       "This factor model exceeds the browser limit of 500,000 design cells.",
       901,
-      "Reduce the sample or the number of categories, or fit this model in installed Stata.",
+      "Reduce the sample or the number of categories, or fit this model in a full desktop installation.",
     );
   // Lower-order terms take precedence even when written after an interaction
   // (for example i.group#c.x x). Otherwise a group slope could absorb the

@@ -92,7 +92,7 @@ if "`dataset'" == "fred_macro" {
     * Load monthly macro data from FRED.
     import delimited using "`data'/fred_macro_monthly.csv", clear
 
-    * Time setup: convert date strings to Stata monthly dates and declare time series.
+    * Time setup: convert date strings to monthly dates and declare the time series.
     gen mdate = monthly(date, "YMD")
     format mdate %tm
     tsset mdate

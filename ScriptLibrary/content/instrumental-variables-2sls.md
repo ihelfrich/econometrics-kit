@@ -11,12 +11,12 @@ Outcome, endogenous variable, instrument, controls.
 2SLS estimates and diagnostic tests.
 
 ## Options
-- Use ivregress 2sls in Stata.
+- Use ivregress 2sls in statistical software.
 - Check first-stage F-stat for weak instruments.
 - Use overid tests when multiple instruments exist.
 
 ## Script
-```stata
+```do
 * Instrumental variables (2SLS)
 
 * y = outcome, x = endogenous, z = instrument

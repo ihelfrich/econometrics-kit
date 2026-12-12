@@ -110,7 +110,7 @@ test("Stop keeps the data in memory and what the run printed", async ({
   await page.waitForTimeout(1500);
   await page.keyboard.press("Control+.");
   await expect(page.locator("#console-status")).toContainText(
-    "as they do after Break in Stata",
+    "Commands that finished before you pressed Stop remain in effect.",
     { timeout: 30000 },
   );
   const results = page.locator("#console-output");
@@ -124,7 +124,7 @@ test("Stop keeps the data in memory and what the run printed", async ({
   );
   // The data, the variable made before the loop and the command line's
   // locals are all there, and so are the loop's finished iterations, as
-  // after Break in Stata.
+  // after stopping the run.
   await type(page, "summarize score k");
   await expect(lastRecord(page)).toContainText("5,000");
   await type(page, "display `kept'");
@@ -146,7 +146,7 @@ test("Stop pressed twice keeps the data in memory", async ({ page }) => {
   await page.waitForTimeout(250);
   await page.keyboard.press("Control+.");
   await expect(page.locator("#console-status")).toContainText(
-    "as they do after Break in Stata",
+    "Commands that finished before you pressed Stop remain in effect.",
     { timeout: 30000 },
   );
   await expect(page.locator("#console-memory")).toContainText(
@@ -187,7 +187,7 @@ test("Stop after a data file was removed keeps the data that came from it", asyn
   await page.waitForTimeout(600);
   await page.keyboard.press("Control+.");
   await expect(page.locator("#console-status")).toContainText(
-    "as they do after Break in Stata",
+    "Commands that finished before you pressed Stop remain in effect.",
     { timeout: 30000 },
   );
   await expect(page.locator("#console-status")).not.toContainText("differ");

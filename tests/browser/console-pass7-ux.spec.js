@@ -144,7 +144,7 @@ test("browse with a macro or with nolabel opens on the data", async ({
   );
 });
 
-test("help on a topic, or help alone, links to Stata's help", async ({
+test("help on a topic, or help alone, opens the local reference", async ({
   page,
 }) => {
   await ready(page);
@@ -152,19 +152,19 @@ test("help on a topic, or help alone, links to Stata's help", async ({
   const card = lastRecord(page).locator(".console-help-card");
   await expect(card.getByRole("link")).toHaveAttribute(
     "href",
-    "https://www.stata.com/help.cgi?datetime",
+    "../ScriptLibrary/",
   );
   await expect(card).toContainText("datetime is not a command that runs here");
   await expect(lastRecord(page).locator(".console-hint")).toHaveCount(0);
   await type(page, "help functions");
   await expect(
     lastRecord(page).locator(".console-help-card").getByRole("link"),
-  ).toHaveAttribute("href", "https://www.stata.com/help.cgi?functions");
+  ).toHaveAttribute("href", "../ScriptLibrary/");
   await type(page, "help");
   const contents = lastRecord(page).locator(".console-help-card");
   await expect(contents.getByRole("link")).toHaveAttribute(
     "href",
-    "https://www.stata.com/help.cgi?contents",
+    "../ScriptLibrary/",
   );
   await contents
     .getByRole("button", { name: "Open the Commands list" })

@@ -515,7 +515,7 @@ export function buildDoFile(input) {
     );
   if (p.format !== "dta")
     notes.push(
-      "After import, check describe: Stata may modify invalid column headings. Use the resulting variable names in the plan.",
+      "After import, check describe: invalid column headings may be modified. Use the resulting variable names in the plan.",
     );
   notes.push(
     p.replace
@@ -524,7 +524,7 @@ export function buildDoFile(input) {
   );
   const code =
     [
-      "* STATAverse do-file",
+      "* Econometrics Kit analysis script",
       "* Review the paths and variable names before running.",
       ...sections.flatMap((s) => ["", "* " + s.title, ...s.lines]),
     ].join("\n") + "\n";

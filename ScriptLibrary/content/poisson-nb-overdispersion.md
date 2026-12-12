@@ -16,7 +16,7 @@ Poisson and NB estimates with diagnostics.
 - Consider a separate zero process only when the data-generating mechanism supports it.
 
 ## Script
-```stata
+```do
 * Poisson vs negative binomial
 
 * The supplied supplier_tier variable is a string.

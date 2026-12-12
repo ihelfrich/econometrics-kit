@@ -1234,7 +1234,7 @@ function svy(session, text, ctx) {
         `svy: ${word} is not available here; svy runs mean, proportion, ratio, total, regress, logit, logistic, probit, poisson, ologit and tabulate`,
       );
     throw new StataError(
-      `${word} is not supported by svy with vce(linearized); see help svy estimation for a list of Stata estimation commands that are supported by svy`,
+      `${word} is not supported by svy with vce(linearized); consult the survey-estimation guide for supported commands`,
       322,
     );
   }

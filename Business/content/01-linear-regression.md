@@ -1,7 +1,7 @@
 ## Overview
-<div class="practice-entry"><a href="../../Learn/#regression">Open the guided regression workspace</a><p>Use the browser to connect coefficients, fitted values and residuals. This lesson then uses Stata's automobile example.</p></div>
+<div class="practice-entry"><a href="../../Learn/#regression">Open the guided regression workspace</a><p>Connect coefficients, fitted values, and residuals in the interactive lab, then carry the same questions into a familiar automobile dataset.</p></div>
 
-Estimate and interpret OLS models in Stata, then layer in controls and robustness checks.
+Estimate and interpret OLS models, then add controls and robustness checks one decision at a time.
 
 ## Learning goals
 - Run a basic regression and interpret coefficients.
@@ -13,16 +13,16 @@ Estimate and interpret OLS models in Stata, then layer in controls and robustnes
 - Module 00 foundations
 
 ## Data
-- Source: Stata built-in sample data
+- Source: bundled automobile teaching data
 - Load:
-```stata
+```do
 sysuse auto, clear
 ```
 
 ## Step 1: Simple regression
 [TRY]
 - [ ] Run:
-```stata
+```do
 regress price mpg
 ```
 
@@ -38,7 +38,7 @@ regress price mpg
 ## Step 2: Add a control variable
 [TRY]
 - [ ] Run:
-```stata
+```do
 regress price mpg weight
 ```
 
@@ -54,7 +54,7 @@ regress price mpg weight
 ## Step 3: Robust standard errors
 [TRY]
 - [ ] Run:
-```stata
+```do
 regress price mpg weight, vce(robust)
 ```
 
@@ -70,7 +70,7 @@ regress price mpg weight, vce(robust)
 ## Step 4: Predictions and residuals
 [TRY]
 - [ ] Run:
-```stata
+```do
 predict price_hat
 predict resid, residuals
 summarize price_hat resid
@@ -88,7 +88,7 @@ summarize price_hat resid
 ## Step 5: Quick diagnostics
 [TRY]
 - [ ] Run:
-```stata
+```do
 rvfplot
 * The conventional heteroskedasticity test follows a conventional OLS fit.
 regress price mpg weight

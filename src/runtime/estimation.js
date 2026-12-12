@@ -916,7 +916,7 @@ export function weightsNotYet(parsed, command) {
     throw new StataError(
       `${parsed.weight.type}s are not available with ${command} in the browser yet`,
       198,
-      "Fit the model without the weight here, or fit it in Stata.",
+      "Fit the model without the weight here, or continue in a full desktop setup.",
     );
 }
 

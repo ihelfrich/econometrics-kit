@@ -1,7 +1,7 @@
 *******************************************************************************
 * Endogeneity Simulator & Visual Diagnostics
 * Purpose: Build intuition for endogeneity through simulation
-* Author: STATAverse
+* Author: Econometrics Kit
 * Last updated: 2026-01-15
 *
 * What this does:
@@ -139,7 +139,7 @@ twoway (scatter y x, msize(tiny) mcolor(gs12)) ///
        note("Note: Unobserved confounder creates upward bias in naive OLS")
 
 capture noisily graph export "endogeneity_bias.png", replace width(1200)
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 * Show relationship between Z and X (first stage)
 twoway (scatter x z, msize(small) mcolor(navy%50)) ///
@@ -150,7 +150,7 @@ twoway (scatter x z, msize(small) mcolor(navy%50)) ///
        ytitle("Endogenous X") xtitle("Instrument Z")
 
 capture noisily graph export "first_stage.png", replace width(1200)
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 display _n "{txt}✓ Graphs saved: endogeneity_bias.png, first_stage.png"
 
@@ -211,7 +211,7 @@ twoway (line beta_ols rho_xu, lcolor(red) lwidth(thick)) ///
        note("Each point is one simulation draw, not a Monte Carlo bias estimate")
 
 capture noisily graph export "sensitivity_analysis.png", replace width(1200)
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 display _n "{txt}✓ Sensitivity analysis complete"
 display "{txt}  Graph saved: sensitivity_analysis.png"

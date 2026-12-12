@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Read complete Stata examples by section, find commands in their source, inspect a verified panel comparison and connect the code to browser exercises."
+      content="Read complete analysis examples by section, inspect a verified panel comparison, and connect each command to guided exercises."
     />
-    <title>Worked Stata examples · STATAverse</title>
+    <title>Worked analysis examples · Econometrics Kit</title>
     <link rel="stylesheet" href="../assets/css/learn.css" />
     <link rel="stylesheet" href="../assets/css/worked-reader.css" />
   </head>
@@ -16,9 +16,11 @@
     <a class="skip-link" href="#main">Skip to worked examples</a>
     <header class="app-header">
       <a href="../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="../Learn/">Practice</a
@@ -33,19 +35,21 @@
       <section id="example-library" aria-labelledby="library-title">
         <header class="worked-heading">
           <p class="eyebrow">Code, interpretation and assumptions</p>
-          <h1 id="library-title" tabindex="-1">Worked Stata examples</h1>
+          <h1 id="library-title" tabindex="-1">Worked analysis examples</h1>
           <p>
-            Read the do-file alongside its explanation, then connect the
-            commands to the browser labs. Each example keeps its complete
+            Read the analysis script alongside its explanation, then connect the
+            commands to the interactive labs. Each example keeps its complete
             downloadable source.
           </p>
         </header>
         <div class="worked-introduction">
           <p>
             Reading here does not run the script.
-            <strong>Full Stata is required to execute these files.</strong> They
-            clear the active dataset, so save existing work before running one.
-            Use a separate folder for any exported figures.
+            <strong
+              >A full desktop setup is required to run these files.</strong
+            >
+            They clear the active dataset, so save existing work before running
+            one. Use a separate folder for any exported figures.
           </p>
           <a href="../Learn/">Begin with guided browser practice →</a>
         </div>
@@ -191,7 +195,7 @@
               >Compare outcome models, proposed designs and inference
               assumptions</a
             >. The printable references describe their conditions without
-            changing Stata data.
+            changing the active dataset.
           </p>
           <a href="scripts/02_method_decision_tree_v2.do" download
             >Full method reference (.do)</a
@@ -233,8 +237,9 @@
           ><a id="example-prerequisite"></a><a id="example-companion"></a>
         </div>
         <p class="example-run-note">
-          Full Stata is required to run this file. It clears the active dataset.
-          Run the complete file first; sections share data and local macros.
+          A full desktop setup is required to run this file. It clears the
+          active dataset. Run the complete file first; sections share data and
+          local macros.
         </p>
         <p id="example-action-status" role="status"></p>
         <div id="example-copy-fallback" hidden>
@@ -278,7 +283,7 @@
                 aria-label="Parts of this section"
               >
                 <a href="#outline-title">Contents</a>
-                <a href="#example-source">Stata source</a
+                <a href="#example-source">analysis source</a
                 ><a id="example-output-jump" href="#native-output-title" hidden
                   >Reference estimates</a
                 ><a id="example-question-jump" href="#example-question" hidden
@@ -308,9 +313,9 @@
                 Reference estimates for this file
               </h3>
               <p>
-                Computed in native Stata from the bundled file and its fixed
-                seeds. These are reference results, not a model running in this
-                page.
+                Computed in installed reference runtime from the bundled file
+                and its fixed seeds. These are reference results, not a model
+                running in this page.
               </p>
               <div
                 id="example-native-table"

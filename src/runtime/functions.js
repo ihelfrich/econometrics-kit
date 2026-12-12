@@ -197,7 +197,7 @@ function modernProgram(state, pattern, name) {
   const found = modernPattern(pattern);
   if (found.unsupported)
     throw new StataError(
-      `${name}(): the pattern "${pattern}" uses ${found.unsupported}, which the browser cannot read as Stata does`,
+      `${name}(): the pattern "${pattern}" uses ${found.unsupported}, which this workspace does not support`,
       198,
     );
   if (found.invalid) {

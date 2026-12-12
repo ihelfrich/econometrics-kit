@@ -6,22 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Learn Stata through guided commands, visible data changes, interactive graphs and checked exercises. Export your work to Stata."
+      content="Practice applied econometrics through guided lessons, visible data changes, interactive graphs, and checked exercises. Bring a DTA file to work with your own data."
     />
-    <title>Stata practice workspace · STATAverse</title>
+    <title>Practice workspace · Econometrics Kit</title>
     <link rel="stylesheet" href="../assets/css/learn.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to workspace</a>
     <header class="app-header">
       <a href="../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="./" aria-current="page">Practice</a
-        ><a href="../ScriptLibrary/builder.html">Do-file builder</a
+        ><a href="../ScriptLibrary/builder.html">Analysis script builder</a
         ><a href="../Labs/">Analysis labs</a
         ><a href="../ScriptLibrary/">Reference</a
         ><a href="../Workspace/">Saved work</a>
@@ -33,10 +35,10 @@
     <div class="workspace-heading">
       <div>
         <p class="eyebrow">The practice workspace</p>
-        <h1>Stata practice</h1>
+        <h1>Practice applied econometrics</h1>
       </div>
       <p class="scope-note">
-        Runs in your browser. A guided Stata subset.<br /><button
+        Your work stays on this device. Start with a focused set of commands.<br /><button
           type="button"
           id="limits-open"
           class="text-button"
@@ -81,11 +83,13 @@
         <section class="editor-section" aria-labelledby="editor-heading">
           <div class="pane-heading">
             <h2 id="editor-heading">Command editor</h2>
-            <span class="shortcut">⌘ / Ctrl + Enter: run current</span>
+            <span class="shortcut"
+              >Windows/Linux: Ctrl+Enter · macOS: ⌘+Enter</span
+            >
           </div>
           <div id="code-editor" class="editor-wrap"></div>
           <div class="editor-status">
-            <span>Stata do-file</span
+            <span>Command script</span
             ><span id="editor-position">Line 1 · column 1</span>
           </div>
           <div class="editor-actions">
@@ -112,47 +116,54 @@
           <p id="run-status" class="helper" role="status" hidden></p>
           <p id="editor-description" class="helper">
             Run the command at your cursor, select several lines, or run the
-            full editor. An uncaptured error stops execution. ⌘ / Ctrl + /
-            comments or uncomments the current line or selected lines.
+            full editor. An uncaptured error stops execution. On Windows or
+            Linux, press Ctrl+/ to comment lines; on macOS, press ⌘+/.
           </p>
           <details class="editor-shortcuts">
             <summary>Keyboard shortcuts</summary>
             <p class="helper">
-              These apply while the editor has focus. Use ⌘ on Mac and Ctrl on
-              Windows or Linux.
+              Use Ctrl on Windows and Linux, or Command (⌘) on macOS. Shortcuts
+              apply while the editor has focus.
             </p>
             <dl>
               <div>
                 <dt>Comment / uncomment lines</dt>
-                <dd>⌘ / Ctrl + /</dd>
+                <dd>Windows/Linux: Ctrl+/ · macOS: ⌘+/</dd>
               </div>
               <div>
                 <dt>Run current command or selection</dt>
-                <dd>⌘ / Ctrl + Enter</dd>
+                <dd>Windows/Linux: Ctrl+Enter · macOS: ⌘+Enter</dd>
               </div>
               <div>
                 <dt>Run all</dt>
-                <dd>⌘ / Ctrl + Shift + Enter</dd>
+                <dd>Windows/Linux: Ctrl+Shift+Enter · macOS: ⌘+Shift+Enter</dd>
               </div>
               <div>
                 <dt>Find and replace</dt>
-                <dd>⌘ / Ctrl + F</dd>
+                <dd>Windows/Linux: Ctrl+F · macOS: ⌘+F</dd>
               </div>
               <div>
                 <dt>Undo / redo text edits</dt>
-                <dd>⌘ / Ctrl + Z / Shift + Z</dd>
+                <dd>
+                  Windows/Linux: Ctrl+Z / Ctrl+Shift+Z · macOS: ⌘+Z / ⌘+Shift+Z
+                </dd>
               </div>
               <div>
                 <dt>Indent / unindent lines</dt>
-                <dd>⌘ / Ctrl + ] / [</dd>
+                <dd>Windows/Linux: Ctrl+] / Ctrl+[ · macOS: ⌘+] / ⌘+[</dd>
               </div>
               <div>
                 <dt>Move selected lines</dt>
-                <dd>Option / Alt + ↑ / ↓</dd>
+                <dd>
+                  Windows/Linux: Alt+↑ / Alt+↓ · macOS: Option+↑ / Option+↓
+                </dd>
               </div>
               <div>
                 <dt>Duplicate selected lines</dt>
-                <dd>Option / Alt + Shift + ↑ / ↓</dd>
+                <dd>
+                  Windows/Linux: Alt+Shift+↑ / Alt+Shift+↓ · macOS:
+                  Option+Shift+↑ / Option+Shift+↓
+                </dd>
               </div>
               <div>
                 <dt>Show suggestions</dt>
@@ -319,8 +330,8 @@
       </section>
     </main>
     <footer class="app-footer">
-      <span>STATAverse · A learning project by Dr. Ian Helfrich</span
-      ><a href="../ScriptLibrary/">Continue with the Stata reference →</a>
+      <span>Econometrics Kit · A learning project by Dr. Ian Helfrich</span
+      ><a href="../ScriptLibrary/">Explore the command reference →</a>
     </footer>
     <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
     <dialog id="help-dialog" aria-labelledby="help-title">
@@ -329,14 +340,13 @@
         <button class="quiet-button" type="button" data-close>Close ×</button>
       </div>
       <p>
-        This workspace implements a small teaching subset of Stata. Calculations
-        use the data in memory. It does not run Stata itself.
+        Start with the command, then inspect the data and result it produces.
+        The workspace supports a focused teaching set, and keeps calculations
+        with the data in memory.
       </p>
       <div id="command-reference"></div>
       <p>
-        <a href="https://www.stata.com/manuals/"
-          >Open the official Stata manuals ↗</a
-        >
+        <a href="../ScriptLibrary/">Open the command reference ↗</a>
       </p>
     </dialog>
     <nav class="mobile-workflow" aria-label="Workspace shortcuts">
@@ -349,7 +359,7 @@
     </nav>
     <dialog id="limits-dialog" aria-labelledby="limits-title">
       <div class="dialog-header">
-        <h2 id="limits-title">Browser practice and Stata</h2>
+        <h2 id="limits-title">What the Econometrics Kit supports</h2>
         <button type="button" class="quiet-button" data-close>Close ×</button>
       </div>
       <p>
@@ -363,26 +373,27 @@
         names and types.
       </p>
       <p>
-        The full Stata language requires Stata. This workspace does not
-        implement arbitrary disk paths, Excel or Stata binary files, global
-        macros, user-defined programs, time-series operators, weighted
-        estimation, clustered inference, panel estimators, merges, reshape or
-        user-written commands. Unsupported syntax produces an error.
+        The command language is broader than the workspace. The Kit focuses on
+        guided analysis and does not support arbitrary disk paths, Excel or DTA
+        files, global macros, user-defined programs, time-series operators,
+        weighted estimation, clustered inference, panel estimators, merges,
+        reshape, or user-written commands. Unsupported syntax produces an error
+        that points you toward the next step.
       </p>
       <p>
         Graph commands currently cover scatterplots and frequency histograms;
         the Graph tab also shows fitted regression lines. General twoway
-        combinations, graph export commands and Stata graph files are not
-        implemented. The separate analysis labs have additional interactive
+        combinations, graph export commands, and other graph file formats are
+        not implemented. The separate analysis labs have additional interactive
         plots. Machine-learning commands such as lasso are not implemented in
         Practice.
       </p>
       <p>
-        Export work downloads your current data as CSV, your do-file and a
-        complete project ZIP. Saved work can also export a browser backup. These
-        downloads do not implement Stata's save/use commands for .dta files or
-        estimates store/restore for multiple fitted models. Only the current
-        fitted model is available to predict.
+        Export work downloads your current data as CSV, your analysis script,
+        and a complete project ZIP. Saved work can also export a backup. These
+        downloads do not implement save/use commands for DTA files or estimates
+        store/restore for multiple fitted models. Only the current fitted model
+        is available to predict.
       </p>
       <p>
         Local macros, foreach lists, integer forvalues loops and nested if/else
@@ -400,16 +411,16 @@
       <p>
         Browser numeric variables use double precision. Data-changing commands
         clear the fitted model here; rerun the regression before predicting.
-        Histogram bins and output formatting can differ from Stata. Plain
-        regression variable lists reject collinear models; factor specifications
-        identify reference, empty and redundant terms separately.
+        Histogram bins and output formatting can differ from other software.
+        Plain regression variable lists reject collinear models; factor
+        specifications identify reference, empty and redundant terms separately.
       </p>
       <p>
         preserve keeps one temporary data copy across Run actions. Use restore
-        explicitly when you need it back. Native Stata also restores preserved
-        data when the enclosing do-file or program ends; this workspace does not
-        execute nested do-files or program scopes. A preserved copy is not a
-        permanent file backup.
+        explicitly when you need it back. A full installed command environment
+        can also restore preserved data when an enclosing script or program
+        ends; this workspace does not execute nested scripts or program scopes.
+        A preserved copy is not a permanent file backup.
       </p>
       <p>
         A session retains up to 500 saved actions and up to 50 undo states and
@@ -509,13 +520,13 @@
     </dialog>
     <dialog id="export-dialog" aria-labelledby="export-title">
       <div class="dialog-header">
-        <h2 id="export-title">Continue your work in Stata</h2>
+        <h2 id="export-title">Take your analysis with you</h2>
         <button type="button" class="quiet-button" data-close>Close ×</button>
       </div>
       <p>
-        Download the original data and your do-file into the same folder. In
-        Stata, change the working directory to that folder, then run the
-        do-file. It imports the original CSV and repeats your successful
+        Download the original data and your analysis script into the same
+        folder. Open that folder in a compatible local statistical package, then
+        run the script to import the starting CSV and repeat your successful
         commands.
       </p>
       <div class="export-grid">
@@ -534,17 +545,17 @@
       </div>
       <p class="helper">
         The original CSV is the starting data. The current CSV includes your
-        changes. Failed commands are excluded from the do-file and retained in
-        the results download. The complete ZIP includes editor-draft.do with
-        your original program. analysis.do records the successful expanded
-        commands, so it can reproduce the work without the original locals or
-        loops.
+        changes. Failed commands are excluded from the analysis script and
+        retained in the results download. The complete ZIP includes
+        editor-draft.do with your original program. analysis.do records the
+        successful expanded commands, so it can reproduce the work without the
+        original locals or loops.
       </p>
       <p id="import-export-note" class="helper" hidden>
         For imported data, the starting CSV contains your reviewed names and
         types. The complete ZIP also retains the untouched source text and
         import decisions. It includes only imported sources used by this
-        session. The Stata do-file declares numeric and string columns
+        session. The analysis script declares numeric and string columns
         explicitly.
       </p>
       <p id="export-status" role="status"></p>
@@ -553,7 +564,7 @@
       ><p class="notice">
         The practice workspace needs JavaScript. You can still read the
         <a href="../ZeroToHero/">lesson pages</a> and download
-        <a href="../ScriptLibrary/">Stata scripts</a>.
+        <a href="../ScriptLibrary/">analysis scripts</a>.
       </p></noscript
     >
     <script type="module" src="../assets/js/learn.js"></script>

@@ -8,7 +8,7 @@ const server = spawn(process.execPath, ["tools/serve.mjs"], {
   env: {
     ...process.env,
     PORT: "4174",
-    BASE_PATH: "/learn/stata/",
+    BASE_PATH: "/learn/econometrics-kit/",
     TEST_VARY_ORIGIN: "1",
   },
   stdio: ["ignore", "pipe", "pipe"],
@@ -38,16 +38,14 @@ try {
     page = await context.newPage(),
     errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const root = "http://127.0.0.1:4174/learn/stata/";
+  const root = "http://127.0.0.1:4174/learn/econometrics-kit/";
   await page.goto(root);
   await page.locator('[data-preview="regress"]').click();
   await page.screenshot({
     path: screenshotPath("home.png"),
     fullPage: true,
   });
-  await page
-    .getByRole("link", { name: "Start with your first command" })
-    .click();
+  await page.getByRole("link", { name: /Open workspace/ }).click();
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   const scope = await page.evaluate(
@@ -175,7 +173,7 @@ try {
   await page.evaluate(async () => {
     const cache = await caches.open("unrelated-application");
     await cache.put(
-      location.origin + "/learn/stata/not-a-page",
+      location.origin + "/learn/econometrics-kit/not-a-page",
       new Response("unrelated response"),
     );
   });

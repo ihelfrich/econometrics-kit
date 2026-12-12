@@ -441,7 +441,7 @@ export function assessIVInvestigation(step, snapshot, answer) {
               ? `Enter candidate b = ${value} and inspect its test result.`
               : key === "plot"
                 ? `Use the ${value === "first" ? "first-stage" : value === "reduced" ? "reduced-form" : "outcome"} plot for this task.`
-                : `Open ${value === "method" ? "Stata & assumptions" : value === "uncertainty" ? "Weak-instrument inference" : "Stages & estimates"} for this task.`,
+                : `Open ${value === "method" ? "Model and assumptions" : value === "uncertainty" ? "Weak-instrument inference" : "Stages and estimates"} for this task.`,
       };
   if (answer === undefined || String(answer).trim() === "")
     return {

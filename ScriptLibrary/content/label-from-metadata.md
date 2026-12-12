@@ -16,7 +16,7 @@ Labeled variables in memory.
 - Extend to value labels when a codebook is available.
 
 ## Script
-```stata
+```do
 * Apply labels from metadata
 
 * metadata.csv columns: varname, label

@@ -8,12 +8,12 @@ import { gzipSync } from "node:zlib";
 import { LESSONS } from "../src/lessons.js";
 import { replaceEditor } from "../tests/browser/editor-helpers.js";
 const origin = process.env.SITE_TEST_ORIGIN || "http://127.0.0.1:4176";
-const root = origin + "/learn/stata/";
+const root = origin + "/learn/econometrics-kit/";
 const browser = await chromium.launch({ channel: "chrome" });
 const receipt = {
   origin,
   checkedAt: new Date().toISOString(),
-  base: "/learn/stata/",
+  base: "/learn/econometrics-kit/",
   checks: [],
   payloadBasis:
     "HTTP response bodies from the tested origin; gzip sizes computed locally",
@@ -125,7 +125,7 @@ try {
   assert.ok(releaseResponse.ok(), "Integrated release receipt must be public");
   receipt.release = await releaseResponse.json();
   assert.equal(receipt.release.development, false);
-  assert.equal(receipt.release.base, "/learn/stata/");
+  assert.equal(receipt.release.base, "/learn/econometrics-kit/");
   if (process.env.SITE_TEST_COMMIT)
     assert.equal(receipt.release.commit, process.env.SITE_TEST_COMMIT);
   page.on("pageerror", (e) => errors.push(e.message));
@@ -156,7 +156,7 @@ try {
   assert.match(await page.locator("#preview-result").innerText(), /22/);
   assert.equal(
     await page.locator('link[rel="canonical"]').getAttribute("href"),
-    "https://ihelfrich.github.io/learn/stata/",
+    "https://ihelfrich.github.io/learn/econometrics-kit/",
   );
   await page.locator(".sv-site-menu summary").click();
   await page.evaluate(() => document.fonts.ready);
@@ -200,7 +200,7 @@ try {
     .click();
   assert.equal(
     new URL(page.url()).pathname,
-    "/learn/stata/ScriptLibrary/builder.html",
+    "/learn/econometrics-kit/ScriptLibrary/builder.html",
   );
   await page.locator("#project").fill("/Users/student/Course project");
   await page.locator('[data-stage="1"]').click();
@@ -395,7 +395,7 @@ try {
   assert.equal(
     await page.evaluate(() =>
       localStorage.getItem(
-        "stataverse:progress:/learn/stata/ZeroToHero/modules/01-stata-foundations.html",
+        "stataverse:progress:/learn/econometrics-kit/ZeroToHero/modules/01-stata-foundations.html",
       ),
     ),
     null,
@@ -477,7 +477,7 @@ try {
   await page.goto(root + "Labs/IV/");
   assert.equal(
     await page.locator('link[rel="canonical"]').getAttribute("href"),
-    "https://ihelfrich.github.io/learn/stata/Labs/IV/",
+    "https://ihelfrich.github.io/learn/econometrics-kit/Labs/IV/",
   );
   await page.locator("#iv-scenario").selectOption("invalid");
   assert.match(await page.locator("#iv-assumptions").innerText(), /violated/);
@@ -621,13 +621,13 @@ try {
   );
   await page
     .locator(".teaching-entry-materials")
-    .getByRole("link", { name: "STATAverse", exact: true })
+    .getByRole("link", { name: "Econometrics Kit", exact: true })
     .click();
   assert.equal(page.url(), root);
   await page.goto(origin + "/search/");
   const matches = await page.evaluate(async () => {
     const p = await import("/pagefind/pagefind.js");
-    const r = await p.search("STATAverse");
+    const r = await p.search("Econometrics Kit");
     return Promise.all(
       r.results.slice(0, 20).map(async (x) => (await x.data()).url),
     );
@@ -640,7 +640,7 @@ try {
     );
   });
   assert.ok(
-    ivMatches.some((url) => url.endsWith("/learn/stata/Labs/IV/")),
+    ivMatches.some((url) => url.endsWith("/learn/econometrics-kit/Labs/IV/")),
     "IV lab is discoverable in the site-wide search",
   );
   const methodMatches = await page.evaluate(async () => {
@@ -651,7 +651,9 @@ try {
     );
   });
   assert.ok(
-    methodMatches.some((url) => url.endsWith("/learn/stata/MethodLab/")),
+    methodMatches.some((url) =>
+      url.endsWith("/learn/econometrics-kit/MethodLab/"),
+    ),
     "Method comparison is discoverable in site-wide search",
   );
   const workedMatches = await page.evaluate(async () => {
@@ -662,22 +664,26 @@ try {
     );
   });
   assert.ok(
-    workedMatches.some((url) => url.includes("/learn/stata/CodeLibrary/")),
+    workedMatches.some((url) =>
+      url.includes("/learn/econometrics-kit/CodeLibrary/"),
+    ),
     "Worked examples are discoverable in site-wide search",
   );
   const sitemap = await (
     await context.request.get(origin + "/sitemap.xml")
   ).text();
   assert.ok(
-    sitemap.includes("https://ihelfrich.github.io/learn/stata/Labs/IV/"),
+    sitemap.includes(
+      "https://ihelfrich.github.io/learn/econometrics-kit/Labs/IV/",
+    ),
     "IV lab appears in the site sitemap",
   );
   assert.ok(
-    matches.some((url) => url.includes("/learn/stata/")),
+    matches.some((url) => url.includes("/learn/econometrics-kit/")),
     JSON.stringify(matches),
   );
   receipt.checks.push(
-    "Teaching entry, site search indexing and no worker control outside STATAverse",
+    "Teaching entry, site search indexing, and no worker control outside the package",
   );
   const phone = await browser.newContext({
     ...devices["iPhone 13"],

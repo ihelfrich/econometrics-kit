@@ -4,14 +4,14 @@ estimate expected delay days under different operating conditions.
 
 ## Deliverables
 - Cleaned dataset (`fulfillment_working.dta`)
-- A Stata do-file that runs logit and Poisson/NB models
+- A analysis script that runs logit and Poisson/NB models
 - A short memo (6-10 sentences) explaining the operational implications
 
 ## Step 1: Load and clean
 [TRY]
 - [ ] Place the dataset in a `data/` folder.
 - [ ] Run:
-```stata
+```do
 import delimited using "data/fulfillment_delays.csv", clear
 * The supplied supplier tiers are strings; factor variables need numeric codes.
 encode supplier_tier, generate(supplier_id)
@@ -33,7 +33,7 @@ save "data/fulfillment_working.dta", replace
 ## Step 2: Binary model for delay risk
 [TRY]
 - [ ] Run:
-```stata
+```do
 logit delay i.expedited distance_km backlog_index weather_disruption i.supplier_id
 margins, dydx(expedited backlog_index)
 ```
@@ -50,7 +50,7 @@ margins, dydx(expedited backlog_index)
 ## Step 3: Count model for delay days
 [TRY]
 - [ ] Run:
-```stata
+```do
 poisson delay_days i.expedited distance_km backlog_index weather_disruption i.supplier_id
 estat gof
 nbreg delay_days i.expedited distance_km backlog_index weather_disruption i.supplier_id

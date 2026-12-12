@@ -55,7 +55,7 @@ function showLibrary() {
   $("#example-library").hidden = false;
   $("#example-reader").hidden = true;
   setPageHeading(false);
-  document.title = "Worked Stata examples · STATAverse";
+  document.title = "Worked econometrics examples · Econometrics Kit";
   clearActions();
 }
 function validOutput(value, hash) {
@@ -285,8 +285,10 @@ async function readLocation({ focus = false, retry = false } = {}) {
   $("#example-summary").textContent =
     example?.summary ||
     "Choose a worked example from the library. No do-file was loaded for this address.";
-  $("#example-level").textContent = example?.level || "Worked Stata examples";
-  document.title = (example?.title || "Example not found") + " · STATAverse";
+  $("#example-level").textContent =
+    example?.level || "Worked econometrics examples";
+  document.title =
+    (example?.title || "Example not found") + " · Econometrics Kit";
   for (const kind of ["prerequisite", "companion"]) {
     const link = $("#example-" + kind);
     link.hidden = !example;

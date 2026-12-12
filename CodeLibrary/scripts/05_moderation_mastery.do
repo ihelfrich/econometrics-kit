@@ -1,7 +1,7 @@
 *******************************************************************************
 * Moderation Mastery: Complete Guide to Interactions
 * Purpose: Properly test, interpret, and visualize moderating relationships
-* Author: STATAverse
+* Author: Econometrics Kit
 * Based on: Busenbark et al. (2022, ORM), Haans et al. (2016, SMJ)
 * Last updated: 2026-01-15
 *
@@ -161,7 +161,7 @@ marginsplot, ///
     ciopts(color(navy%20))
 
 capture noisily graph export "moderation_marginal_effects.png", replace width(1200)
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 display _n "{txt}✓ This plot shows:"
 display "{txt}  • The effect of firm size at every level of competition"
@@ -200,7 +200,7 @@ marginsplot, ///
     ci3opts(color(red%20))
 
 capture noisily graph export "moderation_simple_slopes.png", replace width(1200)
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 display _n "{txt}✓ This plot shows:"
 display "{txt}  • Different slopes for low/medium/high competition"
@@ -300,7 +300,7 @@ graph combine g_low g_high, ///
     subtitle("How dynamism changes the Size×Competition interaction")
 
 capture noisily graph export "moderation_threeway.png", replace width(1400)
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 *******************************************************************************
 * PART 7: Common Pitfalls & Solutions

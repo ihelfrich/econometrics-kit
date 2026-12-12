@@ -16,7 +16,7 @@ Summary tables and saved graphs.
 - Save tables to output/ with esttab.
 
 ## Script
-```stata
+```do
 * Summary report
 
 tabstat sales price foot_traffic, stat(n mean sd min max)

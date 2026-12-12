@@ -47,7 +47,7 @@ export function dataResourceError(data) {
         return "A string value exceeds the browser limit of 10,000 characters.";
       characters += value.length;
       if (characters > RESOURCE_LIMITS.dataCharacters)
-        return "The working dataset would exceed 2 million text characters. Use a smaller selection or continue this transformation in Stata.";
+        return "The working dataset would exceed 2 million text characters. Use a smaller selection or continue this transformation in a full desktop setup.";
     }
   return null;
 }

@@ -920,7 +920,7 @@ function helpCard(name) {
   link.href = helpUrl(name);
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.textContent = `Stata's help for ${name}`;
+  link.textContent = `Full reference for ${name}`;
   card.append(link);
   return card;
 }
@@ -998,7 +998,7 @@ function helpAsked(record) {
   return rest.trim().split(/\s+/)[0] ?? "";
 }
 /**
- * help on something that is not a command here: Stata's help for that
+ * help on something that is not a command here: the site's reference library
  * topic, or, for help alone, its contents and the Commands list.
  */
 function topicCard(topic) {
@@ -1008,14 +1008,14 @@ function topicCard(topic) {
   card.className = "console-help-card";
   what.className = "console-help-what";
   what.textContent = topic
-    ? `${topic} is not a command that runs here; Stata's help may have a page on it. The Commands list shows what runs here.`
-    : "The Commands list shows every command that runs here, each with a line of help. Stata's own help starts at its contents.";
+    ? `${topic} is not a command that runs here; the full reference may have a page on it. The Commands list shows what runs here.`
+    : "The Commands list shows every command that runs here, each with a line of help. Open the analysis-script library for worked examples.";
   link.href = topic ? helpUrl(topic) : helpUrl("contents");
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.textContent = topic
-    ? `Stata's help for ${topic}`
-    : "Stata's help contents";
+    ? `Full reference for ${topic}`
+    : "Full reference contents";
   card.append(
     what,
     toolButton("Open the Commands list", "", () => {
@@ -2012,12 +2012,12 @@ $("console-download").addEventListener("click", async () => {
     });
   const bytes = projectZip(files, added, new Date(), ranTyped.join("\n"));
   document.body.dataset.downloaded = String(bytes.length);
-  hand(bytes, "stata-project.zip", "application/zip");
-  status.textContent = `Downloaded stata-project.zip: ${files.map((file) => file.name).join(", ")}, the data they use, and a note on running it in Stata.`;
+  hand(bytes, "analysis-project.zip", "application/zip");
+  status.textContent = `Downloaded analysis-project.zip: ${files.map((file) => file.name).join(", ")}, the data they use, and a note on running it in a full desktop installation.`;
 });
 
 // ----- what runs here, with a filter -----
-// Each name opens its entry: what it does, how to write it, Stata's help.
+// Each name opens its entry: what it does, how to write it, and what to expect.
 const names = [...new Set(KNOWN.map((command) => command.name))].sort(),
   list = $("console-commands"),
   items = names.map((name) => {
@@ -2151,13 +2151,13 @@ stop.addEventListener("click", async () => {
   const where = stopped?.line ? ` on line ${stopped.line}` : "";
   status.textContent = `Stopped${where}. Putting the session back as it was when the run stopped (the commands run since it was last cleared are run again, which takes about as long as they took)…`;
   await restart(
-    `Stopped${where} (--Break--). The commands that had finished when you pressed Stop took effect, as they do after Break in Stata.`,
+    `Stopped${where} (--Break--). Commands that finished before you pressed Stop remain in effect.`,
     true,
   );
   restoring = false;
   busy(false);
 });
-// Ctrl or ⌘ + . stops a run, as Break does in Stata for Mac.
+// Ctrl or ⌘ + . stops a run.
 document.addEventListener("keydown", (event) => {
   if (
     (event.ctrlKey || event.metaKey) &&
@@ -2886,7 +2886,7 @@ $("console-download-data").addEventListener("click", async () => {
     return;
   }
   hand(result.bytes, "data.dta", "application/octet-stream");
-  status.textContent = `Downloaded data.dta: ${result.memory.observations.toLocaleString("en-US")} observations, ${result.memory.variables.length} variables, as a Stata dataset.`;
+  status.textContent = `Downloaded data.dta: ${result.memory.observations.toLocaleString("en-US")} observations and ${result.memory.variables.length} variables.`;
 });
 
 await startWorker();

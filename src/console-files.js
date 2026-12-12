@@ -55,13 +55,13 @@ export function loadCommand(name) {
 export function refusal(name, size) {
   const ext = extension(name);
   if (size > PAGE_LIMIT)
-    return `${name} is ${megabytes(size)}, more than a browser tab can hold (the most is ${megabytes(PAGE_LIMIT)}). In Stata, keep the variables and observations you need, save that as a .dta file, and add it.`;
+    return `${name} is ${megabytes(size)}, more than this workspace can hold at once (the limit is ${megabytes(PAGE_LIMIT)}). Keep the variables and observations you need, save a smaller .dta file, and add that instead.`;
   if (/^(rds|rdata|rda)$/.test(ext))
-    return `${name} is an R file, which Stata does not read either. In R, write it out with haven::write_dta(data, "data.dta") or write.csv(), and add that file.`;
+    return `${name} is an R file, which this workspace does not read. In R, write it out with haven::write_dta(data, "data.dta") or write.csv(), and add that file.`;
   if (/^(parquet|feather|arrow|pkl|pickle|h5|hdf5)$/.test(ext))
-    return `${name} cannot be read here or by Stata. Write it out as CSV or as a Stata .dta file (in Python, pandas' to_csv or to_stata) and add that.`;
+    return `${name} is not supported here. Export it as CSV or .dta, then add the converted file. In Python, use pandas' to_csv.`;
   if (/^(ods|numbers)$/.test(ext))
-    return `${name} cannot be read here or by Stata. Save it as an Excel .xlsx workbook and add that.`;
+    return `${name} is not supported here. Save it as an Excel .xlsx workbook, then add that.`;
   if (/^(zip|gz|tgz|7z|rar|bz2|xz)$/.test(ext))
     return `${name} is an archive. Unpack it and add the files inside.`;
   return "";

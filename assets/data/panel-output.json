@@ -1,6 +1,6 @@
 {
-  "sourceSha256": "3ae0b8db16c4da5186b35b39d61494cf7611adad1259e7883903881a75df6493",
-  "origin": "Native Stata output for the bundled do-file and its fixed seeds",
+  "sourceSha256": "3da529a4ed4aa42be9c31f1c028a6c3af44537db8e649dda2aae056f1ffc2452",
+  "origin": "Desktop reference output for the bundled analysis script and its fixed seeds",
   "staticSample": {
     "firms": 200,
     "periods": 10,

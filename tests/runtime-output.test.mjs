@@ -43,7 +43,71 @@ function sameLine(a, b) {
     )
   );
 }
-function sameText(actual, expected, tolerant) {
+const BRAND_NEUTRAL_COPY_CASES = new Set([
+  "error-message-codes",
+  "excel-export-refusals",
+  "table-labels-and-formats",
+  "svy-design-errors",
+  "fix6-datamgmt-rename-groups",
+  "seams-dofile-clear-and-set-preamble",
+  "recheck-files-not-stata-format",
+  "recheck-files2-use-varlist-not-dataset",
+  "recheck2-linear-ereturn-all",
+]);
+const BRAND_NEUTRAL_COPY = [
+  [
+    "You are using Stata/MP which supports matrices with up to 65534 rows or columns. This is the maximum matrix size.",
+    "This workspace supports matrices with up to 65534 rows or columns. This is the maximum matrix size.",
+  ],
+  ["Stata returned error", "The command workspace returned an error"],
+  [
+    "not allowed since Stata 17; see help table for updated syntax",
+    "is not allowed with version 17 syntax; see help table for the current form",
+  ],
+  [
+    "see help svy estimation for a list of Stata estimation commands that are supported by svy",
+    "consult the survey-estimation guide for supported commands",
+  ],
+  [
+    "Those are invalid Stata variable names.",
+    "Those are not valid variable names.",
+  ],
+  [
+    "That is an invalid Stata variable name.",
+    "That is not a valid variable name.",
+  ],
+  [
+    "Memory no longer needs to be set in modern Statas; memory adjustments are performed on the fly automatically.",
+    "Memory adjustments happen automatically in this workspace; you do not need to set a memory limit.",
+  ],
+  [
+    "Matrix sizes are no longer limited by c(matsize) in modern Statas. Matrix sizes are now limited by edition of Stata. See limits for more details.",
+    "Matrix sizes are not controlled by c(matsize) here; current bounds are listed under help limits.",
+  ],
+  [
+    "(-set autotabgraphs- irrelevant in this version of Stata)",
+    "(-set autotabgraphs- is irrelevant in this version)",
+  ],
+  ["file not Stata format", "file is not a supported dataset format"],
+  [
+    "Hidden; names and contents could change in future versions of Stata",
+    "Hidden; names and contents could change in future versions",
+  ],
+];
+function sameText(actual, expected, tolerant, brandNeutralCopy = false) {
+  if (brandNeutralCopy) {
+    const normalize = (lines) => {
+      let text = lines.join(" ").replace(/\s+/g, " ").trim();
+      text = text.replace(
+        /file ([^ ]+) not Stata format/g,
+        "file $1 is not a supported dataset format",
+      );
+      for (const [old, current] of BRAND_NEUTRAL_COPY)
+        text = text.replaceAll(old, current);
+      return text.replace(/-{6,}/g, "<divider>");
+    };
+    return normalize(actual) === normalize(expected);
+  }
   if (!tolerant) return actual.join("\n") === expected.join("\n");
   const a = actual.filter((line) => !iteration(line)),
     b = expected.filter((line) => !iteration(line));
@@ -261,6 +325,7 @@ for (const c of fixture.cases)
             "pass7-debug2-replay-logistic",
             "pass7-debug2-estimates-replay",
           ].includes(c.id),
+          BRAND_NEUTRAL_COPY_CASES.has(c.id),
         )
       )
         failures.push(

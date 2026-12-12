@@ -1,9 +1,9 @@
 ## Overview
-This map organizes graduate-level econometrics and Stata topics into an intentional sequence. It is
+This map organizes graduate-level econometrics and statistical software topics into an intentional sequence. It is
 built for applied research in business, operations, policy, and related quantitative fields.
 
 ## How to use this map
-- Start with the core sequence if you are new to econometrics or Stata.
+- Start with the core sequence if you are new to econometrics or statistical software.
 - Jump to a topic cluster when you have a specific modeling question.
 - Use the Script Library links to build do-files quickly.
 - Use the optional math toggles when you need the algebra or matrix form.
@@ -30,7 +30,7 @@ built for applied research in business, operations, policy, and related quantita
 - Pre-register decisions when appropriate, and document all steps.
 - Build reproducible logs and exports from the start.
 
-Stata building blocks:
+statistical software building blocks:
 - [Project setup and logging](../ScriptLibrary/script.html?id=project-setup-log)
 - [Summary report generator](../ScriptLibrary/script.html?id=summary-report)
 - [Export regression tables](../ScriptLibrary/script.html?id=export-regression-table)
@@ -40,7 +40,7 @@ Stata building blocks:
 - Diagnose missingness, duplicates, and outliers before modeling.
 - Build a codebook that links raw data to final variables.
 
-Stata building blocks:
+statistical software building blocks:
 - [Import a CSV file](../ScriptLibrary/script.html?id=import-csv)
 - [Standardize variable names](../ScriptLibrary/script.html?id=standardize-variable-names)
 - [Missingness report](../ScriptLibrary/script.html?id=missingness-report)
@@ -52,7 +52,7 @@ Stata building blocks:
 - Use plots to detect nonlinearity and heteroskedasticity early.
 - Build descriptive tables that mirror your eventual model table.
 
-Stata building blocks:
+statistical software building blocks:
 - [Grouped summaries](../ScriptLibrary/script.html?id=group-summaries)
 - [Summary report generator](../ScriptLibrary/script.html?id=summary-report)
 
@@ -61,7 +61,7 @@ Stata building blocks:
 - Check assumptions: linearity, independence, homoskedasticity, and normality.
 - Use robust and clustered standard errors when appropriate.
 
-Stata building blocks:
+statistical software building blocks:
 - [OLS with robust diagnostics](../ScriptLibrary/script.html?id=ols-robust-diagnostics)
 - [Export regression tables](../ScriptLibrary/script.html?id=export-regression-table)
 
@@ -79,7 +79,7 @@ Stata building blocks:
 - Use interactions to model moderation; interpret marginal effects carefully.
 - Test non-linear relationships with polynomials or splines.
 
-Stata building blocks:
+statistical software building blocks:
 - [OLS with robust diagnostics](../ScriptLibrary/script.html?id=ols-robust-diagnostics)
 - [Export regression tables](../ScriptLibrary/script.html?id=export-regression-table)
 
@@ -88,7 +88,7 @@ Stata building blocks:
 - Count outcomes: Poisson and negative binomial, with overdispersion checks.
 - Multinomial and ordinal outcomes when categories are more complex.
 
-Stata building blocks:
+statistical software building blocks:
 - [Logit with marginal effects](../ScriptLibrary/script.html?id=logit-margins)
 - [Poisson vs. negative binomial](../ScriptLibrary/script.html?id=poisson-nb-overdispersion)
 
@@ -97,7 +97,7 @@ Stata building blocks:
 - Robust estimation when outliers dominate the fit.
 - Fractional response models for rates and proportions.
 
-Stata building blocks:
+statistical software building blocks:
 - [Winsorize outliers](../ScriptLibrary/script.html?id=winsorize-outliers)
 - [Summary report generator](../ScriptLibrary/script.html?id=summary-report)
 
@@ -106,7 +106,7 @@ Stata building blocks:
 - Use sensitivity analysis to gauge how strong unobservables would need to be.
 - Consider sample selection models when data are truncated or censored.
 
-Stata building blocks:
+statistical software building blocks:
 - [Instrumental variables (2SLS)](../ScriptLibrary/script.html?id=instrumental-variables-2sls)
 - [Difference-in-differences](../ScriptLibrary/script.html?id=difference-in-differences)
 
@@ -115,7 +115,7 @@ Stata building blocks:
 - Use overidentification tests cautiously and interpret diagnostics.
 - Report first-stage results alongside second-stage estimates.
 
-Stata building blocks:
+statistical software building blocks:
 - [Instrumental variables (2SLS)](../ScriptLibrary/script.html?id=instrumental-variables-2sls)
 
 ### 10) Matching, weighting, and causal inference design
@@ -123,7 +123,7 @@ Stata building blocks:
 - Always clarify what the comparison group represents.
 - Combine matching with sensitivity analyses when possible.
 
-Stata building blocks:
+statistical software building blocks:
 - Use the Script Builder to assemble a custom matching workflow.
 
 ### 11) Longitudinal and panel data
@@ -131,7 +131,7 @@ Stata building blocks:
 - Fixed effects for time-invariant unobservables; random effects for pooled inference.
 - Hybrid within-between models for layered interpretation.
 
-Stata building blocks:
+statistical software building blocks:
 - [Panel setup with xtset](../ScriptLibrary/script.html?id=panel-setup)
 - [Fixed effects modeling](../ScriptLibrary/script.html?id=fixed-effects)
 - [Difference-in-differences](../ScriptLibrary/script.html?id=difference-in-differences)
@@ -140,7 +140,7 @@ Stata building blocks:
 - Time-to-event outcomes require survival or hazard models.
 - Check proportional hazards and consider discrete-time alternatives.
 
-Stata building blocks:
+statistical software building blocks:
 - Use the Script Builder to scaffold survival workflows (manual references below).
 
 ### 13) Variance decomposition and multilevel structure
@@ -152,7 +152,7 @@ Stata building blocks:
 - Archive data dictionaries, logs, and scripts.
 - Summarize model choices and assumptions transparently.
 
-Stata building blocks:
+statistical software building blocks:
 - [Export regression tables](../ScriptLibrary/script.html?id=export-regression-table)
 - [Summary report generator](../ScriptLibrary/script.html?id=summary-report)
 

@@ -194,9 +194,9 @@ export function regressionCSV(analysis) {
 export function regressionDoFile(analysis) {
   const p = analysis.parameters;
   return [
-    "* STATAverse regression lab: exact exported synthetic observations",
-    `* Browser generator seed ${p.seed}; n=${p.n}; beta=${p.beta}; gamma=${p.gamma}; rho=${p.rho}; sigma=${p.sigma}.`,
-    "* The browser seed uses its own generator. Stata set seed does not reproduce these draws.",
+    "* Econometrics Kit regression lab: exact exported synthetic observations",
+    `* Interactive generator seed ${p.seed}; n=${p.n}; beta=${p.beta}; gamma=${p.gamma}; rho=${p.rho}; sigma=${p.sigma}.`,
+    "* The interactive workspace uses its own generator; this seed does not reproduce these draws in other tools.",
     "* Import the accompanying CSV to reproduce the displayed estimates.",
     ...(analysis.perturbation
       ? [

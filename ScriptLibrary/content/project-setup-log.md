@@ -1,5 +1,5 @@
 ## Overview
-Initialize a clean Stata session, create folders, and start a log.
+Initialize a clean statistical software session, create folders, and start a log.
 
 ## When to use
 Use at the start of every project to keep your work reproducible.
@@ -16,7 +16,7 @@ data/, do/, output/ folders and a session log file.
 - Use text logs for portability (log using ... , text).
 
 ## Script
-```stata
+```do
 * Project setup and logging
 * This script creates standard folders and a log file.
 

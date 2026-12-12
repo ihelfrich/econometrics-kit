@@ -131,7 +131,7 @@ test("simulation summaries retain finite-run uncertainty, counts and a common co
   assert.throws(() => summarizeSimulation([]));
   const code = inferenceDoFile(inferenceSample(options));
   assert.match(code, /vce\(cluster cluster\) level\(95\)/);
-  assert.match(code, /not a Stata RNG seed/);
+  assert.match(code, /seed does not carry across tools/);
   const native = inferenceSimulationDoFile({ seed: 4294967295 });
   assert.match(native, /set rng mt64/);
   assert.match(native, /saving\("native-repetitions.dta", double replace\)/);

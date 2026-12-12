@@ -8,11 +8,11 @@ The unit effect \(\alpha_i\) absorbs additive differences that are constant over
 
 Subtracting a unit's time average removes its constant intercept. This makes the comparison concrete: how does the outcome change within a unit as its observed predictors change, after accounting for the other included terms? A variable constant within every unit has no separate within-unit slope to estimate.
 
-## Stata workflow
+## statistical software workflow
 
 The following template assumes one observation per unit and period. Verify that this is the actual unit of observation before declaring the panel.
 
-```stata
+```do
 isid unit_id period
 xtset unit_id period
 xtdescribe
@@ -22,7 +22,7 @@ xtreg outcome treatment control i.period, fe vce(cluster unit_id)
 
 `isid` checks the key; `xtset` declares the panel structure. `xtsum` helps distinguish within-unit from between-unit variation. `i.period` adds period indicators. Clustering by unit allows a particular form of within-unit error dependence under cluster-inference assumptions; the cluster level should follow the design and dependence structure, not merely the panel declaration.
 
-This template runs in installed Stata. The browser practice workspace currently supports ordinary regression, not panel estimation.
+This template runs in installed reference runtime. The browser practice workspace currently supports ordinary regression, not panel estimation.
 
 ## Assumptions that remain
 
@@ -42,4 +42,4 @@ Within, between and overall R-squared values answer different descriptive questi
 
 Random-effects estimation adds restrictions on how unit-specific unobserved heterogeneity relates to the regressors. The decision is not a contest to select whichever estimator yields a preferred p-value. A conventional Hausman test compares estimates under its maintained covariance and consistency assumptions; a rejection can support concern about the random-effects restrictions, while a nonrejection is not proof of their validity.
 
-The official [xtreg manual](https://www.stata.com/manuals/xtxtreg.pdf) describes fixed-effects, random-effects and related estimators. See [endogeneity](concept.html?id=endogeneity) and [standard errors](concept.html?id=standard-errors) for the restrictions that estimation commands cannot establish on their own.
+The [panel setup example](../ScriptLibrary/script.html?id=panel-setup) shows how to declare the unit and time dimensions before estimating a fixed-effects model. See [endogeneity](concept.html?id=endogeneity) and [standard errors](concept.html?id=standard-errors) for restrictions that no estimator can establish on its own.

@@ -671,14 +671,13 @@ test("preamble lines of a do-file run as Stata 19 runs them", () => {
   assert.equal(result.rc, 0);
   for (const expected of [
     "set memory ignored.",
-    "    Memory no longer needs to be set in modern Statas; memory adjustments are",
-    "    performed on the fly automatically.",
+    "    Memory adjustments happen automatically in this workspace; you do not",
+    "    need to set a memory limit.",
     "set matsize ignored.",
-    "    Matrix sizes are no longer limited by c(matsize) in modern Statas.",
-    "    Matrix sizes are now limited by edition of Stata.  See limits for more",
-    "    details.",
+    "    Matrix sizes are not controlled by c(matsize) here; current bounds are",
+    "    listed under help limits.",
     "(set more preference recorded)",
-    "(-set autotabgraphs- irrelevant in this version of Stata)",
+    "(-set autotabgraphs- is irrelevant in this version)",
     "reached",
   ])
     assert.ok(lines.includes(expected), expected);
@@ -1263,15 +1262,15 @@ test("cmdlog opens, pauses and closes as Stata's does, and keeps typed commands"
   assert.deepEqual(said("cmdlog close"), [["no cmdlog file open"], 607]);
   assert.deepEqual(said("cmdlog"), [["(closed)"], 0]);
   assert.deepEqual(said("cmdlog using cl1"), [
-    ["(cmdlog /stataverse/cl1.txt opened)"],
+    ["(cmdlog /econometrics-kit/cl1.txt opened)"],
     0,
   ]);
   assert.deepEqual(said("cmdlog off"), [
-    ["(cmdlog /stataverse/cl1.txt paused)"],
+    ["(cmdlog /econometrics-kit/cl1.txt paused)"],
     0,
   ]);
   assert.deepEqual(said("cmdlog on"), [
-    ["(cmdlog /stataverse/cl1.txt resumed)"],
+    ["(cmdlog /econometrics-kit/cl1.txt resumed)"],
     0,
   ]);
   assert.deepEqual(said("cmdlog using cl2.log"), [
@@ -1279,20 +1278,20 @@ test("cmdlog opens, pauses and closes as Stata's does, and keeps typed commands"
     604,
   ]);
   assert.deepEqual(said("cmdlog query"), [
-    ["    cmdlog:  /stataverse/cl1.txt, on"],
+    ["    cmdlog:  /econometrics-kit/cl1.txt, on"],
     0,
   ]);
   s.run('display "typed"');
   // A do-file's commands are not written to it, as in Stata.
   s.run('display "from a do-file"', { doFile: true });
   assert.deepEqual(said("cmdlog close"), [
-    ["(cmdlog /stataverse/cl1.txt closed)"],
+    ["(cmdlog /econometrics-kit/cl1.txt closed)"],
     0,
   ]);
   assert.match(s.readFile("cl1.txt").text, /display "typed"/);
   assert.doesNotMatch(s.readFile("cl1.txt").text, /from a do-file/);
   assert.deepEqual(said("cmdlog using cl1"), [
-    ["file /stataverse/cl1.txt already exists"],
+    ["file /econometrics-kit/cl1.txt already exists"],
     602,
   ]);
   assert.deepEqual(said("cmdlog using cl1, bogus"), [
@@ -1301,8 +1300,8 @@ test("cmdlog opens, pauses and closes as Stata's does, and keeps typed commands"
   ]);
   assert.deepEqual(said("cmdlog using cl3, replace"), [
     [
-      "(file /stataverse/cl3.txt not found)",
-      "(cmdlog /stataverse/cl3.txt opened)",
+      "(file /econometrics-kit/cl3.txt not found)",
+      "(cmdlog /econometrics-kit/cl3.txt opened)",
     ],
     0,
   ]);

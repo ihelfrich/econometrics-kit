@@ -1779,7 +1779,7 @@ function setCommand(session, text, ctx) {
       throw new StataError("invalid numeric format", 7);
     throw notYet(
       `${what} ${value}`,
-      `Tables here keep Stata's default formats; set ${what} alone puts the default back.`,
+      `Tables here keep the conventional default formats; set ${what} alone puts the default back.`,
     );
   }
   if (/^mem(o(ry?)?)?$/.test(what)) {
@@ -1790,7 +1790,7 @@ function setCommand(session, text, ctx) {
     indentedNote(
       session,
       ctx,
-      "Memory no longer needs to be set in modern Statas; memory adjustments are performed on the fly automatically.",
+      "Memory adjustments happen automatically in this workspace; you do not need to set a memory limit.",
     );
     return;
   }
@@ -1804,12 +1804,12 @@ function setCommand(session, text, ctx) {
     indentedNote(
       session,
       ctx,
-      "Matrix sizes are no longer limited by c(matsize) in modern Statas.  Matrix sizes are now limited by edition of Stata.  See limits for more details.",
+      "Matrix sizes are not controlled by c(matsize) here; current bounds are listed under help limits.",
     );
     return;
   }
   if (what === "autotabgraphs") {
-    ctx.out("(-set autotabgraphs- irrelevant in this version of Stata)");
+    ctx.out("(-set autotabgraphs- is irrelevant in this version)");
     return;
   }
   setOne(session, what, rest, ctx);
@@ -2750,11 +2750,11 @@ function returns(kind) {
         for (const [symbol, heading] of [
           [
             HIDDEN,
-            "Hidden; names and contents could change in future versions of Stata",
+            "Hidden; names and contents could change in future versions",
           ],
           [
             HISTORICAL,
-            "Historical; used before Stata 9.2, may exist only under version control",
+            "Historical; used by older versions and may exist only under version control",
           ],
         ]) {
           const names = new Set(target[symbol] ?? []),
@@ -4350,7 +4350,7 @@ export const COMMANDS = [
     if (!(release >= 1)) throw invalid();
     if (release > 19)
       throw new StataError(
-        `this is version 19 of Stata; it cannot run version ${text.trim()} programs`,
+        `this workspace implements version 19 syntax and cannot run version ${text.trim()} programs`,
         9,
       );
     // It decides how regexm(), regexr() and regexs() read a pattern: the

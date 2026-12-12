@@ -4,10 +4,10 @@
     <script src="../../assets/js/legacy-location.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Uncertainty and repeated samples · STATAverse</title>
+    <title>Uncertainty and repeated samples · Econometrics Kit</title>
     <meta
       name="description"
-      content="Compare conventional, robust and clustered inference. Generate repeated samples, inspect confidence intervals, and export exact data and Stata commands."
+      content="Compare conventional, robust and clustered inference. Generate repeated samples, inspect confidence intervals, and export exact data and supported commands."
     />
     <link rel="stylesheet" href="../../assets/css/inference.css" />
   </head>
@@ -15,9 +15,11 @@
     <a class="skip-link" href="#inference-main">Skip to inference lab</a>
     <header class="app-header">
       <a href="../../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="../../Learn/">Practice</a
@@ -204,7 +206,7 @@
             tabindex="-1"
             aria-controls="inference-panel-method"
           >
-            Stata &amp; assumptions
+            statistical software &amp; assumptions
           </button>
         </div>
         <section
@@ -365,7 +367,7 @@
           <div class="inference-section-heading">
             <div>
               <p class="eyebrow">Reproducible analysis</p>
-              <h2>The corresponding Stata commands</h2>
+              <h2>The corresponding supported commands</h2>
             </div>
             <button type="button" id="copy-inference-code" class="quiet-button">
               Copy do-file
@@ -375,10 +377,11 @@
             Export the experiment and extract it into a project folder. The
             sample do-file imports the exact displayed observations. The native
             simulation generates new draws from the same population design;
-            Stata's random-number stream differs from the browser's.
+            statistical software's random-number stream differs from the
+            browser's.
           </p>
           <label class="inference-code-choice" for="inference-code-kind"
-            >Stata workflow<select id="inference-code-kind">
+            >statistical software workflow<select id="inference-code-kind">
               <option value="sample">analysis.do · displayed sample</option>
               <option value="simulation">
                 simulation.do · repeated native draws
@@ -388,7 +391,7 @@
           <pre
             class="inference-code"
             tabindex="0"
-            aria-label="Exported Stata do-file"
+            aria-label="Exported analysis script"
           ><code id="inference-code"></code></pre>
           <div class="inference-method-notes">
             <h2>What the experiment assumes</h2>
@@ -413,9 +416,9 @@
               <p>
                 Changing a parameter retains the underlying random draws at a
                 fixed seed and sample number. Repeated-sample runs start at
-                sample 1. The browser seed does not reproduce Stata's
-                random-number stream; export the observations for an exact
-                comparison.
+                sample 1. The browser seed does not reproduce statistical
+                software's random-number stream; export the observations for an
+                exact comparison.
               </p>
             </details>
             <details>
@@ -431,9 +434,9 @@
               <p>
                 Conventional and HC1 intervals use t critical values with N − 2
                 degrees of freedom. CR1 uses G − 1. These match the
-                corresponding unweighted Stata regress options. Normal,
-                independent, constant-variance errors give conventional t
-                inference an exact conditional justification. HC1 and CR1 rely
+                corresponding unweighted statistical software regress options.
+                Normal, independent, constant-variance errors give conventional
+                t inference an exact conditional justification. HC1 and CR1 rely
                 on approximations; the degrees-of-freedom correction does not
                 make them exact.
               </p>
@@ -449,15 +452,10 @@
               than an unclustered one in a particular sample.
             </p>
             <p class="inference-sources">
-              Formula references:
-              <a href="https://www.stata.com/manuals/rregress.pdf"
-                >Stata regress, Methods and formulas</a
-              >;
-              <a
-                href="https://www.stata.com/support/faqs/statistics/standard-errors-and-vce-cluster-option/"
-                >Stata's comparison of covariance estimators</a
-              >. This browser lab has independent numerical checks; it is not a
-              full Stata implementation.
+              <a href="../../Glossary/concept.html?id=standard-errors"
+                >Standard errors and covariance choices</a
+              >. This lab has independent numerical checks and a focused set of
+              commands for exploring their behavior.
             </p>
           </div>
         </section>
@@ -465,8 +463,10 @@
       <noscript
         ><p>
           This interactive experiment needs JavaScript. The
-          <a href="../../CodeLibrary/">native Stata script library</a> remains
-          available.
+          <a href="../../CodeLibrary/"
+            >installed reference runtime script library</a
+          >
+          remains available.
         </p></noscript
       >
       <footer class="lab-footer">
