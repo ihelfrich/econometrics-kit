@@ -1,5 +1,7 @@
 # Student learning overhaul
 
+> **Historical plan (written November 2026; superseded 11 December 2026).** The route, release, and budget statements below describe earlier decisions and deployments; they are not current setup instructions or a current claim about production. The Econometrics Kit release candidate targets `/learn/econometrics-kit/`, while the live site still serves the previous release. Current curriculum and engine direction are maintained in the [causal-inference practice roadmap](causal-inference-practice-roadmap.md) and [Econometrics Kit expansion roadmap](econometrics-kit-expansion-roadmap.md); current integration mechanics are in [site-integration.md](site-integration.md).
+
 Owner: Codex chat 01a1a93e-afc3-7e12-88fb-5884548e56a1. Working branch: codex/student-workbench-overhaul. Requested 4 November 2026.
 
 The existing site contains useful lessons and scripts, but browser exercises mainly expose static text, checkboxes and copy buttons. The primary objective is an end-to-end student path connecting commands to data changes, numerical results, graphs and interpretation, with portable work that runs in statistical software.

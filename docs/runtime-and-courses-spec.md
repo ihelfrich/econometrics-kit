@@ -2,6 +2,8 @@
 
 Requested by Dr. Helfrich on 9 November 2026. Written by Claude Code on branch `claude/runtime-and-courses-spec`. This is a design for review. It changes no engine, curriculum or site-integration code, and nothing in it is built yet.
 
+> **Superseded snapshot (11 December 2026).** The route, codebase, and release assumptions below describe the November proposal, not the current product. The canonical app route is now `/learn/econometrics-kit/`. For current engine priorities, use [the Econometrics Kit expansion roadmap](econometrics-kit-expansion-roadmap.md); for current practice-set scope and research standards, use the [causal-inference practice roadmap](causal-inference-practice-roadmap.md). The dated proposal remains here as design history.
+
 It continues [the student learning overhaul](overhaul-plan.md) and [browser runtime development](browser-runtime-plan.md). The licence and feasibility conclusions in the second document stand and are not reopened here: no the software publisher binary, recovered code or licensed resource is published, and all execution stays in the student's browser.
 
 ## Intent

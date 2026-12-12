@@ -1,5 +1,7 @@
 # Student overhaul: adversarial review
 
+> **Historical review (4 November 2026).** Routes and release details in this review describe the earlier product build. They are preserved as evidence of what was checked then; the current route and release process are documented in [the site integration guide](site-integration.md).
+
 Reviewed on 4 November 2026. The implementation agent performed the adversarial review. Independent numerical comparisons used R and installed reference runtime; no separate human or second-agent review is claimed.
 
 ## Findings corrected

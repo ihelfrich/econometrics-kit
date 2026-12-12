@@ -1,5 +1,7 @@
 # Browser runtime development
 
+> **Historical engineering note (5 November 2026).** The feasibility analysis and technical constraints remain useful, but the route and publication checkpoint below predate the current rebrand. The local release candidate targets `/learn/econometrics-kit/`; current product and feature priorities are maintained in the [Econometrics Kit expansion roadmap](econometrics-kit-expansion-roadmap.md). The production site has not yet received this release.
+
 On 5 November 2026, Dr. Helfrich authorized another one million tokens and confirmed that all execution must happen in students' browsers, with no execution server. The target is substantially broader command and do-file compatibility. The existing browser interpreter remains the implementation to extend; the independently reconstructed proprietary runtime is not part of this public distribution.
 
 ## Feasibility and evidence

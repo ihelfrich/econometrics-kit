@@ -1,5 +1,7 @@
 # Econometrics Kit development plan
 
+> **Historical handoff (12 November 2026; superseded 11 December 2026).** This plan records the state and proposed work from its writing date. Its branch names, local paths, commands, routes, and release assumptions are not current setup instructions. Use [the current Econometrics Kit expansion roadmap](econometrics-kit-expansion-roadmap.md), [the causal-inference practice roadmap](causal-inference-practice-roadmap.md), and [the site integration guide](site-integration.md) for the maintained direction.
+
 Written 12 November 2026 as a handoff. It is for a new Claude session (Opus 5.5,
 with ultracode on) that takes over the project from the session that built the
 Console. It says where the project stands, what must not change, what to build
@@ -9,14 +11,10 @@ decide. Read it once in full, then work from section 6 onward.
 The state described here was mapped on 12 November by seven agents reading the
 repository and by a probe that ran 488 student-style commands through the
 runtime. Three further agents then checked this plan against the code, reran
-the defects it names, and corrected it. Their notes, the probe and its results
-are kept outside the repository at
-`/Users/ian/Developer/agent-playground/stataverse-probe-2026-11-12/`
-(`area0.md` tests, `area1.md` written backlog, `area2.md` deploy, `area3.md`
-Console, `area4.md` lessons, `area5.md` runtime, `area6.md` probe,
-`review.md` the check of this plan; `cases.txt`, `probe.mjs`, `results.json`).
-Treat the notes as leads with file references, and confirm a claim in the code
-before building on it.
+the defects it names, and corrected it. Supporting notes and probe results
+remain in an archived local research folder. They are historical leads, not
+current project instructions; confirm any surviving technical claim in the
+code before building on it.
 
 **Refreshed 12 November, after PR 30.** This file is on `main`. Section 2
 gives the state at `83c25ec`; section 6a turns section 6 into milestones, says
@@ -25,10 +23,9 @@ first milestone ends. Section 10 is the starting prompt.
 
 ## 1. The goal
 
-Dr. Helfrich's direction, in his words: upgrade STATAVERSE "without breaking
-it, including giving students the ability to run almost any stata commands they
-want in the browser directly", and later, that the Console should work for
-"just about anything a student could try before students are sent to it".
+Dr. Helfrich's direction at the time was to improve the econometric analysis
+workspace without breaking saved work, and to let students run a much broader
+range of course commands in the workspace before they need another tool.
 
 Two things follow. The public site at https://ihelfrich.github.io/learn/stata/
 keeps working exactly as it does: every address, every saved session, every
