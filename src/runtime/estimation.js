@@ -1045,6 +1045,8 @@ export function fit(session, parsed, by) {
     w = null,
     raw = null,
     sumW;
+  const acceptedCluster = obs;
+  let acceptedWeight = obs;
   const clusterRows = obs.length;
   let weightRows = clusterRows;
   const wtype = parsed.weight?.type;
@@ -1062,6 +1064,7 @@ export function fit(session, parsed, by) {
       obs.some((i) => all[i] < 0)
     )
       throw new StataError("negative weights encountered", 402);
+    acceptedWeight = obs;
     weightRows = obs.length;
     sumW = accurateSum(obs, (i) => all[i]);
     if (wtype === "fweight") {
@@ -1382,6 +1385,12 @@ export function fit(session, parsed, by) {
         return i === undefined || j === undefined ? 0 : covariance[i][j];
       }),
     );
+  // Record the first reason each source observation missed this fit. This
+  // remains indexed to the data at fit even after sort, edit, or drop.
+  const exclusionReason = new Uint8Array(session.data.n).fill(1);
+  for (const [stage, accepted] of [rows, sample, acceptedCluster].entries())
+    for (const row of accepted) exclusionReason[row] = stage + 2;
+  for (const row of acceptedWeight) exclusionReason[row] = 0;
   return {
     command: "regress",
     depvar: dependent.name,
@@ -1436,6 +1445,7 @@ export function fit(session, parsed, by) {
     // Keep the route into this fit with the fit. A later keep, sort, or
     // import must not rewrite the explanation of an earlier estimate.
     sampleAudit: {
+      kind: "regress",
       rowsInMemory: session.data.n,
       selectedByCommand: rows.length,
       completeCases: sample.length,
@@ -1445,6 +1455,7 @@ export function fit(session, parsed, by) {
       // Frequency weights have already expanded obs; weightRows still
       // counts the distinct source observations before that expansion.
       distinctUsed: weightRows,
+      exclusionReason,
     },
     dfResidual: wholeDf,
     level: options.level,

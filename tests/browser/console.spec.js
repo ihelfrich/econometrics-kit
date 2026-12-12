@@ -346,6 +346,19 @@ replace y = y + 1`);
     "1 missing, zero, or disallowed weight",
   ])
     await expect(route).toContainText(note);
+  const cluster = route.locator("> ul > li").filter({
+    hasText: "missing cluster value",
+  });
+  await cluster
+    .getByRole("button", {
+      name: /Inspect observations excluded for missing cluster value/,
+    })
+    .click();
+  await expect(cluster).toContainText(
+    "Fit observation 5; current observation 5",
+  );
+  await cluster.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toHaveText("Showing browse in 5");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
