@@ -95,6 +95,34 @@ function coefficients(model) {
   }
 }
 
+function panelWithinVariation(model) {
+  if (
+    model.command !== "xtreg" ||
+    model.xt !== "fe" ||
+    !Array.isArray(model.withinVariation)
+  )
+    return null;
+  try {
+    const space = coefficientSpace(model);
+    if (model.withinVariation.length !== space.entries.length) return null;
+    return space.entries.flatMap((entry, index) => {
+      if (entry.omitted || entry.name === "_cons" || !model.estimable?.[index])
+        return [];
+      const held = model.withinVariation[index];
+      return [
+        {
+          term: stripeName(entry),
+          rawWithinRms: recorded(held?.rawWithinRms),
+          conditionalWithinRms: recorded(held?.conditionalWithinRms),
+          retainedShare: recorded(held?.retainedShare),
+        },
+      ];
+    });
+  } catch {
+    return null;
+  }
+}
+
 function publicSampleAudit(model) {
   if (!model.sampleAudit) return null;
   // The per-row reason mask stays in the worker until a particular page is
@@ -472,6 +500,7 @@ export function modelAudit(session) {
           ? publicSampleAudit(model)
           : null,
       coefficients: coefficients(model),
+      withinVariation: panelWithinVariation(model),
       sample: material.sample,
     };
   });

@@ -122,6 +122,31 @@ causal claim. Unit and desktop/mobile browser checks cover the result
 binding and display. Existing Stata reference fixtures verify the engine's
 reported panel calculations for selected designs, not every possible panel.
 
+## Conditional within variation (draft candidate)
+
+For a supported `xtreg, fe` fit, the Models drawer reports how much of each
+estimated slope's weighted within-panel variation remains after projecting
+out the other estimated slopes. For within-transformed predictor x, it shows
+the ratio of conditional to raw weighted sums of squares, plus raw and
+conditional root mean squares in x's units. The conditional sum of squares
+uses the Frisch–Waugh–Lovell identity, the reciprocal of the matching diagonal
+of the inverse within-design Gram matrix. The result is saved with the fit;
+later data edits do not recalculate it. Omitted terms and the constant are
+excluded. Nonfinite or inconsistent numerical values are labeled unavailable.
+
+This is a description of the variation available to estimate a coefficient
+conditional on the included slopes. A small retained share signals that the
+other slopes explain much of this predictor's within-panel movement. It does
+not show which variation is exogenous, validate fixed-effects assumptions, or
+establish a causal effect. The weighted root mean squares use the estimator's
+normalized analytic or sampling weights, so multiplying every input weight
+by the same constant leaves the displayed values unchanged. The independent
+R weighted-projection reference for the 24-row test gives retained shares
+0.3424154428 for each of two slopes; the Console result agrees within 1e-7,
+allowing for its Stata-style float variable storage. The result is specific
+to this fixed-effects fit; random- and between-effects fits do not display a
+borrowed within-design measure.
+
 ## Portable Console replay (draft candidate)
 
 A Console project ZIP can include `session/replay.json` and the bytes of earlier file versions in `session/replay-data.bin`. The manifest records file changes and runs in order, with input and output SHA-256 fingerprints, return codes, result counts, and the final model audit. It also hashes a deterministic DTA export and session summary. Opening a ZIP with a replay adds its files and scripts without loading a dataset into memory. **Verify clean rerun** executes the recorded steps in a separate worker. It checks every file fingerprint before execution, then compares the recorded outcomes and final data. A mismatch or cancellation leaves the user's current session in place. Once verification passes, **Use verified session** makes the recreated data and models available in the Console. The browser's file shelf changes with the adopted session in one transaction; if that write fails, adoption stops before replacing the current session. **Return to previous session** restores the earlier in-memory state and file shelf within that browser tab. The ZIP keeps its analysis trail even when a stopped run, incomplete outcome, or size limit prevents a clean replay from being included.
