@@ -1010,6 +1010,88 @@ test("entered commands survive project export and clear on reset", async ({
   }
 });
 
+test("the analysis trail keeps editor and command runs in order across reopen", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const source = page.locator("#console-source");
+  await source.fill("display 2");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 1 command");
+  const command = page.locator("#console-command");
+  await command.fill("display 3");
+  await command.press("Enter");
+  await expect(page.locator("#console-output")).toContainText(". display 3");
+  await source.fill("summarize absent");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "return code 111",
+  );
+  await menu(page, "#console-view-trail");
+  await expect(page.locator("#console-action-trail")).toBeVisible();
+  await expect(page.locator("#console-action-trail-text")).toContainText(
+    "return code 111",
+  );
+
+  const pending = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const archive = Buffer.concat(
+    await (await (await pending).createReadStream()).toArray(),
+  );
+  const trail = JSON.parse(
+    strFromU8(unzipSync(archive)["analysis-project/session/action-trail.json"]),
+  );
+  expect(trail.replayable).toBe(false);
+  expect(
+    trail.sessions[0].events
+      .filter((event) => event.kind === "run")
+      .map((event) => [event.source, event.outcome]),
+  ).toEqual([
+    ["display 2", "return code 0"],
+    ["display 3", "return code 0"],
+    ["summarize absent", "return code 111"],
+  ]);
+  expect(
+    trail.sessions[0].events.some(
+      (event) => event.kind === "script" && event.text === "display 2",
+    ),
+  ).toBe(true);
+
+  const context = await page.context().browser().newContext();
+  try {
+    const reopened = await context.newPage();
+    await reopened.goto("/Console/");
+    await expect(reopened.locator("#console-status")).toHaveText("Ready.");
+    await reopened.locator("#console-project-file").setInputFiles({
+      name: "analysis-project.zip",
+      mimeType: "application/zip",
+      buffer: archive,
+    });
+    await expect(reopened.locator("#console-status")).toContainText(
+      "The saved analysis trail is available below",
+    );
+    await reopened.locator("#console-action-trail > summary").click();
+    await expect(reopened.locator("#console-action-trail-text")).toContainText(
+      "summarize absent",
+    );
+    expect(
+      (await new AxeBuilder({ page: reopened }).analyze()).violations,
+    ).toEqual([]);
+    const next = reopened.waitForEvent("download");
+    await menu(reopened, "#console-download");
+    const copy = Buffer.concat(
+      await (await (await next).createReadStream()).toArray(),
+    );
+    const copied = JSON.parse(
+      strFromU8(unzipSync(copy)["analysis-project/session/action-trail.json"]),
+    );
+    expect(copied.sessions[0]).toEqual(trail.sessions[0]);
+  } finally {
+    await context.close();
+  }
+});
+
 test("a DTA file and an analysis script can be added, and a map started from the data", async ({
   page,
 }) => {

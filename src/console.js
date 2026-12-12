@@ -42,6 +42,7 @@ import { mountBrowser } from "./console-browse.js";
 import { splitCommands } from "./runtime/dofile.js";
 import { commandLines } from "./runtime/echo.js";
 import { errorText } from "./console-wrap.js";
+import { actionTrail, describeActionTrail } from "./console-action-trail.js";
 
 const KEY = "stataverse:console:v1",
   SCHEME_KEY = "stataverse:console:scheme",
@@ -2443,6 +2444,7 @@ function hand(bytes, name, type) {
 $("console-download").addEventListener("click", async () => {
   save();
   try {
+    status.textContent = "Preparing the project and its analysis trail…";
     if (
       [...uploads.values()].reduce((size, file) => size + file.blob.size, 0) >=
       PROJECT_ZIP_LIMIT
@@ -2457,16 +2459,18 @@ $("console-download").addEventListener("click", async () => {
         written: !!file.written,
         data: new Uint8Array(await file.blob.arrayBuffer()),
       });
+    const trail = await currentTrail();
     const bytes = projectZip(
       files,
       added,
       new Date(),
       [openedHistory, ...ranTyped].filter(Boolean).join("\n"),
       allResults(),
+      trail,
     );
     document.body.dataset.downloaded = String(bytes.length);
     hand(bytes, "analysis-project.zip", "application/zip");
-    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"}, entered commands, and all ${added.length} added file${added.length === 1 ? "" : "s"}. Open the ZIP here to restore them; review the command history before rerunning it.`;
+    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It also includes any entered commands and recorded analysis trail. Review the trail before rerunning commands.`;
   } catch (error) {
     status.textContent = `Project ZIP was not downloaded: ${error.message} Your files are still listed in Data; download them individually there.`;
   }
@@ -2479,9 +2483,8 @@ $("console-project-file").addEventListener("change", async (event) => {
   event.target.value = "";
   if (!file) return;
   try {
-    const { scripts, files, enteredCommands, engineVersion } = readProjectZip(
-      new Uint8Array(await file.arrayBuffer()),
-    );
+    const { scripts, files, enteredCommands, actionHistory, engineVersion } =
+      readProjectZip(new Uint8Array(await file.arrayBuffer()));
     if (isRunning) await whenIdle();
     const data = files.filter((entry) => !entry.made);
     const fileNotes = data.length
@@ -2510,15 +2513,54 @@ $("console-project-file").addEventListener("change", async (event) => {
           ]
         : [];
     openedHistory = historyScript.length ? "" : enteredCommands;
+    openedTrails = actionHistory?.sessions ?? [];
+    showTrail(actionHistory);
     const added = addDoFiles([...scripts, ...historyScript]);
     const historyNote = enteredCommands.trim()
       ? historyScript.length
         ? `Entered commands are in ${added.names.at(-1)}; review them before rerunning.`
         : "Entered commands remain in the ZIP but exceed the editor limit."
       : "";
-    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. Run the do-file to recreate results. ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
+    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. Run the do-file to recreate results. ${actionHistory ? "The saved analysis trail is available below; it does not rerun the session." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
   } catch (error) {
     status.textContent = `Project was not opened: ${error.message}`;
+  }
+});
+function showTrail(trail) {
+  const details = $("console-action-trail");
+  details.hidden = !trail;
+  if (!trail) return;
+  $("console-action-trail-text").textContent = describeActionTrail(trail);
+}
+async function currentTrail() {
+  if (isRunning) await whenIdle();
+  if (!journal.length && !journalBase.size && !openedTrails.length) return null;
+  if (!journal.length && !journalBase.size)
+    return {
+      format: "econometrics-kit-action-trail",
+      formatVersion: 1,
+      replayable: false,
+      sessions: openedTrails,
+    };
+  return actionTrail(
+    journal.slice(),
+    new Map(journalBase),
+    openedTrails.slice(),
+  );
+}
+$("console-view-trail").addEventListener("click", async () => {
+  try {
+    const trail = await currentTrail();
+    if (!trail) {
+      status.textContent = "This session has no recorded actions yet.";
+      return;
+    }
+    showTrail(trail);
+    const details = $("console-action-trail");
+    details.open = true;
+    details.scrollIntoView({ block: "nearest" });
+  } catch (error) {
+    status.textContent = `The analysis trail could not be shown: ${error.message}`;
   }
 });
 
@@ -2833,6 +2875,7 @@ const history = [],
   // project zip carries the files they used.
   ranTyped = [];
 let openedHistory = "";
+let openedTrails = [];
 let recalled = 0,
   // What was being typed when Up first recalled an earlier command.
   draft = "",

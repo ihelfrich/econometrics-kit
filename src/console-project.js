@@ -41,7 +41,7 @@ const enteredNote = [
   "* record when editor do-files ran between entries.",
   "",
 ].join("\r\n");
-function readme(files, used, added, hasResults, hasEntered) {
+function readme(files, used, added, hasResults, hasEntered, hasTrail) {
   const main = files.some((file) => file.name === "main.do")
     ? "main.do"
     : files[0].name;
@@ -74,6 +74,11 @@ function readme(files, used, added, hasResults, hasEntered) {
           "  session/entered-commands.do    command-line entries in the order entered",
         ]
       : []),
+    ...(hasTrail
+      ? [
+          "  session/action-trail.json     ordered runs, script snapshots, and file fingerprints",
+        ]
+      : []),
     ...(hasResults
       ? ["  session/results.log    results from the exported session"]
       : []),
@@ -83,6 +88,9 @@ function readme(files, used, added, hasResults, hasEntered) {
       : "",
     hasEntered
       ? "The entered-commands file preserves commands typed or loaded in the Console.\nIt can include commands that failed. It does not reconstruct when editor\ndo-files ran between entries, so review the order before rerunning it."
+      : "",
+    hasTrail
+      ? "The action trail records the order of runs, script snapshots, file changes,\nand return codes when available. The current session starts after the last\nClear; clearing discards its unsaved trail. It is an audit record and not a replay plan.\nEarlier file contents may no longer be in this ZIP; their SHA-256 fingerprints\nidentify them but cannot reconstruct them."
       : "",
     "",
     "The Console implements a documented subset of commands. It is designed",
@@ -149,6 +157,7 @@ export function projectZip(
   now = new Date(),
   typed = "",
   results = "",
+  trail = null,
 ) {
   if (typeof typed !== "string" || typed.includes("\0"))
     throw Error("Entered command history is not valid text.");
@@ -170,6 +179,11 @@ export function projectZip(
     entries.push({
       name: "session/entered-commands.do",
       data: portableEntered,
+    });
+  if (trail?.sessions?.length)
+    entries.push({
+      name: "session/action-trail.json",
+      data: JSON.stringify(trail, null, 2),
     });
   entries.push({
     name: "session/project.json",
@@ -194,7 +208,14 @@ export function projectZip(
     name: added.some((file) => /^README\.txt$/i.test(file.name))
       ? "session/README.txt"
       : "README.txt",
-    data: readme(files, used, added, !!results.trim(), hasEntered),
+    data: readme(
+      files,
+      used,
+      added,
+      !!results.trim(),
+      hasEntered,
+      !!trail?.sessions?.length,
+    ),
   });
   const archiveEntries = entries.map((entry) => ({
     ...entry,
@@ -335,10 +356,64 @@ export function readProjectZip(bytes) {
   });
   if (new Set(files.map((file) => file.name)).size !== files.length)
     throw Error("The project has duplicate data-file names.");
+  let actionHistory = null;
+  const trailBytes = contents.get("analysis-project/session/action-trail.json");
+  if (trailBytes) {
+    try {
+      actionHistory = JSON.parse(decoder.decode(trailBytes));
+    } catch {
+      throw Error("The project action trail is unreadable.");
+    }
+    if (
+      actionHistory?.format !== "econometrics-kit-action-trail" ||
+      actionHistory.formatVersion !== 1 ||
+      actionHistory.replayable !== false ||
+      !Array.isArray(actionHistory.sessions) ||
+      !actionHistory.sessions.length ||
+      actionHistory.sessions.length > 50 ||
+      !actionHistory.sessions.every(validTrailSession)
+    )
+      throw Error("The project action trail has invalid entries.");
+  }
   return {
     scripts,
     files,
     enteredCommands,
+    actionHistory,
     engineVersion: manifest.engineVersion,
   };
 }
+
+const validTrailName = (name) =>
+  typeof name === "string" &&
+  /^[^/\\\x00-\x1f]{1,120}$/.test(name) &&
+  !/^(?:\.\.?)$/.test(name);
+const validTrailFile = (item) =>
+  item &&
+  validTrailName(item.name) &&
+  Number.isSafeInteger(item.bytes) &&
+  item.bytes >= 0 &&
+  typeof item.sha256 === "string" &&
+  /^[a-f0-9]{64}$/.test(item.sha256);
+const validTrailEvent = (event) =>
+  event &&
+  ((event.kind === "file" && validTrailFile(event)) ||
+    (event.kind === "remove" && validTrailName(event.name)) ||
+    (event.kind === "script" &&
+      validTrailName(event.name) &&
+      typeof event.text === "string" &&
+      !event.text.includes("\0")) ||
+    (event.kind === "run" &&
+      typeof event.source === "string" &&
+      !event.source.includes("\0") &&
+      typeof event.doFile === "boolean" &&
+      typeof event.outcome === "string" &&
+      event.outcome.length < 100));
+const validTrailSession = (session) =>
+  session &&
+  Array.isArray(session.startingFiles) &&
+  Array.isArray(session.events) &&
+  session.startingFiles.length <= 100 &&
+  session.events.length <= 20_000 &&
+  session.startingFiles.every(validTrailFile) &&
+  session.events.every(validTrailEvent);
