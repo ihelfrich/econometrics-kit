@@ -16,7 +16,7 @@ import { createLogs, isLogMark } from "./console-log.js";
 import { changed } from "./runtime/data-commands.js";
 import { coefficientSpace, stripeName } from "./runtime/estimation.js";
 import { plainText } from "./runtime/files.js";
-import { modelAudit } from "./console-model-audit.js";
+import { modelAudit, sampleExclusions } from "./console-model-audit.js";
 
 /**
  * What ends a run that is put back after Stop at the point where Stop
@@ -128,6 +128,9 @@ export function createConsoleSession() {
   reset();
   return {
     reset,
+    sampleExclusions(request) {
+      return sampleExclusions(session, request);
+    },
     /**
      * A text file, as text or as the bytes the picker read. Bytes are
      * decoded as import delimited's scan decodes them (UTF-8, UTF-16 with

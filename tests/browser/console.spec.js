@@ -186,8 +186,64 @@ replace y = y + 1`);
     "1 missing predictor x",
   ])
     await expect(route).toContainText(note);
+  const cluster = route.locator("> ul > li").filter({
+    hasText: "missing cluster value region",
+  });
+  await cluster
+    .getByRole("button", {
+      name: /Inspect observations excluded for missing cluster value/,
+    })
+    .click();
+  await expect(cluster).toContainText(
+    "Fit observation 4; current observation 4",
+  );
+  await cluster.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toHaveText("Showing browse in 4");
+  await expect(page.locator("#browse-table tbody tr")).toHaveCount(1);
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
+});
+
+test("excluded panel rows remain inspectable when the worker is unavailable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new Error("Test blocked worker");
+      }
+    };
+  });
+  await page.goto("/Console/");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-console-runner",
+    "page",
+  );
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate region = ceil(firm / 2)
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3) + firm / 5
+replace region = . if _n == 5
+xtset firm year
+quietly xtreg y x, fe vce(cluster region)`);
+  await page.locator("#console-run").click();
+  await drawer(page, "models");
+  const route = page.locator(".console-sample-route");
+  await route.locator("summary").click();
+  const cluster = route.locator("> ul > li").filter({
+    hasText: "missing cluster value region",
+  });
+  await cluster
+    .getByRole("button", {
+      name: /Inspect observations excluded for missing cluster value/,
+    })
+    .click();
+  await expect(cluster).toContainText(
+    "Fit observation 5; current observation 5",
+  );
 });
 
 test("Models drawer compares fit-time 95% intervals on one coefficient", async ({
