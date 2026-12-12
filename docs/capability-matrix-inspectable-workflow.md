@@ -230,3 +230,19 @@ The browser check exercises the visible route and observation drilldown on
 desktop and mobile. A converged optimizer still does not prove the model
 or covariance assumptions are appropriate. The route begins with rows
 already in memory at fit; it does not reconstruct earlier cleaning.
+
+## Frequency-weighted nonlinear inference (draft candidate)
+
+The robust covariance for `logit`, `probit`, and `poisson` uses the sum of
+frequency weights in its finite-sample correction. The meat counts each
+source row's score once per represented observation without allocating an
+expanded dataset. A new reference fixture compares coefficients and robust
+standard errors against independently expanded R likelihood fits with an
+observed-information sandwich. It also compares every covariance element
+against an expanded fit in the Console runtime. All three cases agree within
+the fixture's stated tolerance; an additional 60-billion-observation count
+probe checks the algebraic covariance scaling without expanding those rows.
+The R calculation and input data are reproducible with
+`Rscript tests/reference/nonlinear-fweight.R` (`numDeriv` required). Its
+numerical Hessian sets the reference tolerance; this check does not establish
+all weighting designs, clustered inference, or convergence at extreme weights.
