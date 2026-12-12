@@ -402,14 +402,21 @@ export function sampleExclusions(
     ids = model?.fitRowIds;
   if (
     entry?.name !== modelName ||
-    !["regress", "areg", "xtreg"].includes(model?.command) ||
+    !["regress", "areg", "xtreg", "logit", "probit", "poisson"].includes(
+      model?.command,
+    ) ||
     !(codes instanceof Uint8Array) ||
     !ids ||
     ids.length !== codes.length ||
     !Number.isInteger(stage) ||
     stage < 1 ||
     stage >
-      (model.command === "xtreg" ? 6 : model.command === "areg" ? 5 : 4) ||
+      (model.command === "xtreg"
+        ? 6
+        : model.command === "areg" ||
+            ["logit", "probit", "poisson"].includes(model.command)
+          ? 5
+          : 4) ||
     !Number.isInteger(from) ||
     from < 0
   )
@@ -524,7 +531,8 @@ export function modelAudit(session) {
       sampleAudit:
         model.command === "regress" ||
         model.command === "areg" ||
-        model.command === "xtreg"
+        model.command === "xtreg" ||
+        ["logit", "probit", "poisson"].includes(model.command)
           ? publicSampleAudit(model)
           : null,
       coefficients: coefficients(model),

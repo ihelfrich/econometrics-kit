@@ -79,6 +79,118 @@ estimates store odds`);
   );
 });
 
+test("nonlinear sample routes retain fit-time exclusions and fitted inputs", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 30
+generate x = (_n-15)/5
+generate y = 2*(mod(_n,3)==0)
+generate z = _n==7
+replace y = 2 in 7
+generate w = 1
+generate g = ceil(_n/5)
+replace w = . in 2
+replace g = . in 3
+replace y = . in 4
+replace x = . in 5
+replace w = 0 in 6
+quietly logit y x z if _n<=25 [pw=w], vce(cluster g)
+estimates store binary
+quietly probit y x z if _n<=25 [pw=w], vce(cluster g)
+estimates store probit_fit
+quietly poisson y x z if _n<=25 [pw=w], vce(cluster g)
+estimates store count`);
+  assert.equal(result.rc, 0);
+  const [binary, probit, count] = result.memory.modelAudit.models;
+  assert.deepEqual(binary.sampleAudit, {
+    kind: "likelihood",
+    rowsInMemory: 30,
+    selectedByCommand: 25,
+    afterWeight: 23,
+    afterCluster: 22,
+    completeCases: 20,
+    distinctUsed: 19,
+    missingVariables: [
+      { name: "y", role: "outcome", missingRows: 1 },
+      { name: "x", role: "predictor", missingRows: 1 },
+    ],
+    clusterVariable: "g",
+  });
+  assert.deepEqual(probit.sampleAudit, binary.sampleAudit);
+  assert.equal(count.sampleAudit.distinctUsed, 20);
+  assert.equal(binary.observations, 19);
+  assert.deepEqual(binary.inputWeightSummary, {
+    distinctRows: 19,
+    minimum: 1,
+    maximum: 1,
+  });
+  assert.deepEqual(binary.outcomeValueSummary, {
+    distinctRows: 19,
+    minimum: 0,
+    maximum: 1,
+  });
+  assert.equal(count.outcomeValueSummary.maximum, 2);
+  assert.equal(result.memory.modelAudit.comparisons[1].differentOutcomeRows, 6);
+  assert.equal("exclusionReason" in binary.sampleAudit, false);
+  for (const [stage, observations] of [
+    [1, [26, 27, 28, 29, 30]],
+    [2, [2, 6]],
+    [3, [3]],
+    [4, [4, 5]],
+    [5, [7]],
+  ])
+    assert.deepEqual(
+      session
+        .sampleExclusions({ modelIndex: 0, modelName: "binary", stage })
+        .rows.map((row) => row.fitObservation),
+      observations,
+    );
+  assert.deepEqual(
+    session.sampleExclusions({ modelIndex: 2, modelName: "count", stage: 5 })
+      .rows,
+    [],
+  );
+  const preserved = binary.sampleAudit;
+  assert.equal(session.run("gsort -x\nreplace y = 0 in 1").rc, 0);
+  assert.deepEqual(
+    session.run("display 1").memory.modelAudit.models[0].sampleAudit,
+    preserved,
+  );
+  const moved = session.sampleExclusions({
+    modelIndex: 0,
+    modelName: "binary",
+    stage: 5,
+  }).rows[0];
+  assert.equal(moved.fitObservation, 7);
+  assert.notEqual(moved.currentObservation, 7);
+  assert.equal(session.run("drop if z == 1").rc, 0);
+  assert.deepEqual(
+    session.sampleExclusions({ modelIndex: 0, modelName: "binary", stage: 5 })
+      .rows,
+    [{ fitObservation: 7, currentObservation: null }],
+  );
+});
+
+test("nonlinear frequency-weighted N stays separate from distinct source rows", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 20
+generate x = (_n-10)/5
+generate y = mod(_n,3)==0
+generate w = 2
+quietly logit y x [fw=w]
+estimates store weighted`);
+  assert.equal(result.rc, 0);
+  const model = result.memory.modelAudit.models[0];
+  assert.equal(model.observations, 40);
+  assert.equal(model.sampleAudit.distinctUsed, 20);
+  assert.deepEqual(model.inputWeightSummary, {
+    distinctRows: 20,
+    minimum: 2,
+    maximum: 2,
+  });
+});
+
 test("stored model comparison uses fit-time observation identities after sorting", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear
