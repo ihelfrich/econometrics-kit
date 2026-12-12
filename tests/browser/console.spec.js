@@ -912,6 +912,9 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
   expect(strFromU8(unzipSync(archive)["analysis-project/notes.txt"])).toBe(
     "Keep this unreferenced file.\n",
   );
+  expect(
+    unzipSync(archive)["analysis-project/session/replay.json"],
+  ).toBeDefined();
 
   const context = await page.context().browser().newContext();
   try {
@@ -925,6 +928,14 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     });
     await expect(reopened.locator("#console-status")).toContainText(
       "Opened panel_analysis.do, entered_commands.do from a project made with Econometrics Kit",
+    );
+    const beforeVerify = await reopened.locator("#console-memory").innerText();
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      /Clean rerun verified: \d+ saved runs/,
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeVerify,
     );
     await expect(reopened.locator(".console-tab")).toHaveText([
       "panel_analysis.do",
