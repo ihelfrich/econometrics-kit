@@ -587,6 +587,20 @@ estimates store clustered`);
     .fill("quietly regress y x if x <= 8\nestimates store restricted");
   await page.locator("#console-run").click();
   await expect(plot).toContainText("The plotted fits use different samples.");
+  await expect(plot.locator(".console-interval-context li")).toHaveCount(3);
+  await expect(plot).toContainText(
+    "conventional: reported N=12; reference fit; ols; t(10).",
+  );
+  await expect(plot).toContainText(
+    "clustered: reported N=12; 12 shared source rows; 0 only in this fit; clustered by group; t(3).",
+  );
+  await expect(plot).toContainText(
+    "restricted: reported N=8; 8 shared source rows; 0 only in this fit; ols; t(6).",
+  );
+  await expect(plot.locator("svg:visible")).toHaveAttribute(
+    "aria-label",
+    /restricted:.*reported N=8 · 8 shared; ols; t\(6\)/,
+  );
   await expect(
     plot.locator("svg:visible .console-interval-whisker"),
   ).toHaveCount(3);
@@ -601,6 +615,8 @@ estimates store clustered`);
   expect(svg).toContain("<style");
   expect(svg).toContain("95% intervals for x");
   expect(svg).toContain("The plotted fits use different samples.");
+  expect(svg).toContain("reported N=8 · 8 shared");
+  expect(svg).toContain("clustered by group");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

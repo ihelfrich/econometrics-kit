@@ -576,6 +576,17 @@
   fill: var(--ink);
   font-size: 12px;
 }
+.console-interval-sample {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.console-interval-context {
+  margin: 7px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .console-interval-whisker,
 .console-interval-cap {
   stroke: var(--green);

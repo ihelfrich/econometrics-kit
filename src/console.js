@@ -696,9 +696,7 @@ function showCoefficientIntervals(models, matching) {
       const coefficient = model.coefficients?.find(
         (entry) => entry.term === term,
       );
-      return coefficient?.interval
-        ? [{ name: model.name, outcome: model.outcome, ...coefficient }]
-        : [];
+      return coefficient?.interval ? [{ ...model, ...coefficient }] : [];
     });
   if (rows.length < 2 || new Set(rows.map((row) => row.outcome)).size !== 1)
     return;
@@ -716,10 +714,11 @@ function showCoefficientIntervals(models, matching) {
     return;
   }
   const heading = document.createElement("h4"),
-    note = document.createElement("p");
+    note = document.createElement("p"),
+    context = document.createElement("ul");
   heading.textContent = `95% intervals for ${term}`;
   note.textContent =
-    "Intervals use each fit's covariance and t or normal reference. Compare sample overlap and inference choices above.";
+    "Each interval uses its fit's covariance and reference distribution. These individual intervals do not give a confidence interval for the difference between estimates.";
   const plotted = new Set(rows.map((row) => row.name)),
     pairs = (modelAuditNow.comparisons ?? []).filter(
       (pair) => plotted.has(pair.a) && plotted.has(pair.b),
@@ -733,12 +732,50 @@ function showCoefficientIntervals(models, matching) {
     note.textContent += " The plotted fits use different samples.";
   if (rows.length !== models.length)
     note.textContent += ` ${models.length - rows.length} ${models.length - rows.length === 1 ? "model has" : "models have"} no interval for this term.`;
+  context.className = "console-interval-context";
+  const baseline = rows[0];
+  for (const row of rows) {
+    const pair =
+        row === baseline
+          ? null
+          : pairs.find(
+              (candidate) =>
+                (candidate.a === baseline.name && candidate.b === row.name) ||
+                (candidate.b === baseline.name && candidate.a === row.name),
+            ),
+      shared = pair?.overlap,
+      onlyHere =
+        pair?.a === row.name
+          ? pair.onlyA
+          : pair?.b === row.name
+            ? pair.onlyB
+            : null,
+      sample =
+        row === baseline
+          ? "reference fit"
+          : shared === null || shared === undefined
+            ? "sample overlap unavailable"
+            : `${shared} shared source rows; ${onlyHere} only in this fit`,
+      count = Number.isFinite(row.observations)
+        ? `reported N=${row.observations}`
+        : "reported N unavailable";
+    row.sampleContext = sample;
+    row.shortContext =
+      row === baseline
+        ? `${count} · reference`
+        : shared === null || shared === undefined
+          ? `${count} · overlap unknown`
+          : `${count} · ${shared} shared`;
+    const item = document.createElement("li");
+    item.textContent = `${row.name}: ${count}; ${sample}; ${row.covariance ?? "covariance unavailable"}; ${row.reference ?? "reference unavailable"}${row.weight ? `; ${row.weight} weights` : ""}.`;
+    context.append(item);
+  }
   function draw(narrow) {
     const width = narrow ? 340 : 680,
       left = narrow ? 20 : 175,
       right = narrow ? 320 : 650,
-      top = narrow ? 78 : 55,
-      step = narrow ? 62 : 36,
+      top = narrow ? 90 : 66,
+      step = narrow ? 72 : 52,
       bottom = top + (rows.length - 1) * step + 25,
       x = (value) =>
         left +
@@ -747,7 +784,7 @@ function showCoefficientIntervals(models, matching) {
         viewBox: `0 0 ${width} ${bottom}`,
         role: "img",
         class: narrow ? "console-interval-narrow" : "console-interval-wide",
-        "aria-label": `95% confidence intervals for ${term}, outcome ${rows[0].outcome}. ${rows.map((row) => `${row.name}: ${format(row.estimate)}, from ${format(row.interval.lower)} to ${format(row.interval.upper)}`).join("; ")}.`,
+        "aria-label": `95% confidence intervals for ${term}, outcome ${rows[0].outcome}. ${rows.map((row) => `${row.name}: ${format(row.estimate)}, from ${format(row.interval.lower)} to ${format(row.interval.upper)}; ${row.shortContext}; ${row.covariance}; ${row.reference}`).join("; ")}.`,
       });
     svg.append(
       svgElement("line", {
@@ -805,8 +842,17 @@ function showCoefficientIntervals(models, matching) {
       svg.append(
         svgElement(
           "text",
-          { x: 8, y: y + (narrow ? -16 : 4), class: "console-interval-name" },
+          { x: 8, y: y + (narrow ? -32 : -5), class: "console-interval-name" },
           row.name.length > 23 ? `${row.name.slice(0, 22)}…` : row.name,
+        ),
+        svgElement(
+          "text",
+          {
+            x: 8,
+            y: y + (narrow ? -17 : 11),
+            class: "console-interval-sample",
+          },
+          row.shortContext,
         ),
         svgElement("line", {
           x1: from,
@@ -858,7 +904,7 @@ function showCoefficientIntervals(models, matching) {
       style = svgElement(
         "style",
         {},
-        `text{font-family:Arial,sans-serif}.console-interval-axis,.console-interval-zero{stroke:${muted};stroke-width:1}.console-interval-zero{stroke-dasharray:3 3}.console-interval-tick{fill:${muted};font-size:11px}.console-interval-name{fill:${ink};font-size:12px}.console-interval-whisker,.console-interval-cap{stroke:${blue};stroke-width:2}.console-interval-point{fill:${blue};stroke:${paper};stroke-width:2}`,
+        `text{font-family:Arial,sans-serif}.console-interval-axis,.console-interval-zero{stroke:${muted};stroke-width:1}.console-interval-zero{stroke-dasharray:3 3}.console-interval-tick,.console-interval-sample{fill:${muted};font-size:11px}.console-interval-name{fill:${ink};font-size:12px}.console-interval-whisker,.console-interval-cap{stroke:${blue};stroke-width:2}.console-interval-point{fill:${blue};stroke:${paper};stroke-width:2}`,
       );
     copy.setAttribute("xmlns", SVG_NS);
     copy.setAttribute("width", "680");
@@ -878,7 +924,7 @@ function showCoefficientIntervals(models, matching) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  root.append(heading, note, download, wide, narrow);
+  root.append(heading, note, download, wide, narrow, context);
   root.hidden = false;
 }
 function showCoefficients() {
