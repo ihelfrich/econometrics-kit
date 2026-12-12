@@ -13,7 +13,7 @@ import { lineAt, offsetOf, pieces, shift } from "./console-links.js";
 import { mountMap } from "./console-map.js";
 import { createFox } from "./console-fox.js";
 import { SNIPPETS } from "./console-snippets.js";
-import { projectZip } from "./console-project.js";
+import { projectZip, readProjectZip } from "./console-project.js";
 import { doName } from "./console-map-model.js";
 import {
   ACCEPT,
@@ -2129,10 +2129,49 @@ $("console-download").addEventListener("click", async () => {
       written: !!file.written,
       data: new Uint8Array(await file.blob.arrayBuffer()),
     });
-  const bytes = projectZip(files, added, new Date(), ranTyped.join("\n"));
+  const bytes = projectZip(
+    files,
+    added,
+    new Date(),
+    ranTyped.join("\n"),
+    allResults(),
+  );
   document.body.dataset.downloaded = String(bytes.length);
   hand(bytes, "analysis-project.zip", "application/zip");
   status.textContent = `Downloaded analysis-project.zip: ${files.map((file) => file.name).join(", ")}, the data they use, and a note on running it in a full desktop installation.`;
+});
+$("console-open-project").addEventListener("click", () =>
+  $("console-project-file").click(),
+);
+$("console-project-file").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    const { scripts, files, engineVersion } = readProjectZip(
+      new Uint8Array(await file.arrayBuffer()),
+    );
+    if (isRunning) await whenIdle();
+    const data = files.filter((entry) => !entry.made);
+    const fileNotes = data.length
+      ? await takeFiles(data.map((entry) => new File([entry.data], entry.name)))
+      : [];
+    for (const entry of files.filter((item) => item.made)) {
+      if (uploads.has(entry.name)) continue;
+      const blob = new Blob([entry.data]);
+      uploads.set(entry.name, {
+        blob,
+        made: entry.made,
+        written: entry.written,
+      });
+      await shelve(entry.name, blob, entry.made, entry.written);
+    }
+    showUploads();
+    const added = addDoFiles(scripts);
+    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. Run the do-file to recreate results. ${[...fileNotes, ...added.notes].join(" ")}`;
+  } catch (error) {
+    status.textContent = `Project was not opened: ${error.message}`;
+  }
 });
 
 // ----- what runs here, with a filter -----
@@ -2880,6 +2919,7 @@ async function takeFiles(list) {
     );
   }
   if (notes.length) status.textContent = notes.join(" ");
+  return notes;
 }
 /** The files kept from earlier visits, given to the new session. */
 async function restoreFiles() {

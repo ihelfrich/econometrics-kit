@@ -16,7 +16,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=4313cd01fb" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=fb7b2c793b" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -127,6 +127,16 @@
                 <button type="button" id="console-download">
                   Download project (.zip)
                 </button>
+                <button type="button" id="console-open-project">
+                  Open project (.zip, up to 60 MB)
+                </button>
+                <input
+                  id="console-project-file"
+                  type="file"
+                  accept=".zip,application/zip"
+                  hidden
+                  aria-label="Choose an Econometrics Kit project ZIP"
+                />
                 <button type="button" id="console-download-data">
                   Download data in memory as a DTA file (.dta)
                 </button>
@@ -491,13 +501,17 @@
               not included.
             </p>
             <p>
-              Nothing you type or add leaves this browser. Your analysis
-              scripts, map and added files are kept in this browser between
-              visits, on this device only; the data in memory is not. Remove
-              takes an added file out, and clearing this site's data in the
-              browser removes them all. Files that <code>save</code>,
+              The Console computes in this browser and does not upload files you
+              add. Your analysis scripts, map, and added files are kept here
+              between visits, on this device only; the data in memory is not.
+              Remove takes an added file out, and clearing this site's data in
+              the browser removes them all. Files that <code>save</code>,
               <code>export</code> and <code>log using</code> write are listed in
-              the Data drawer, where each can be saved to your computer.
+              the Data drawer, where each can be saved to your computer. Use
+              Project → Download project to keep a ZIP on your computer. Open
+              that ZIP here later and rerun its do-file to recreate the models;
+              the ZIP also includes any Results history visible when you
+              downloaded it.
             </p>
             <p>
               On Windows or Linux, press Ctrl+Enter to run the script; on macOS,
@@ -510,7 +524,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=4313cd01fb"></script>
+    <script type="module" src="../assets/js/console.js?v=fb7b2c793b"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>

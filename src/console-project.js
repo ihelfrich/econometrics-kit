@@ -5,6 +5,8 @@ import { Dataset } from "./runtime/store.js";
 import { LIBRARY } from "./console-datasets.js";
 import { writeDta } from "./console-dta.js";
 import { zip } from "./console-zip.js";
+import { crc32 } from "./console-zip.js";
+import packageInfo from "../package.json" with { type: "json" };
 
 const SYSUSE = /^(\s*)sysuse\s+("?)([A-Za-z_]\w*)(?:\.dta)?\2\s*(,.*)?$/;
 
@@ -30,13 +32,15 @@ export function datasetFile(id, now) {
   data.label = LIBRARY[id].title.slice(0, 80);
   return writeDta(data, now);
 }
-function readme(files, used, added) {
+function readme(files, used, added, hasResults) {
   const main = files.some((file) => file.name === "main.do")
     ? "main.do"
     : files[0].name;
   return [
     "An Econometrics Kit analysis project",
     "===========================================",
+    "",
+    `Made with Econometrics Kit ${packageInfo.version}. Open this ZIP in the Console to restore its original do-files and referenced files. Run the do-file again to recreate results; stored fits and live memory are not in this archive.`,
     "",
     "To run it in a full desktop installation:",
     "",
@@ -56,6 +60,9 @@ function readme(files, used, added) {
       (file) =>
         `  ${file.name}    ${file.made ? "a graph the do-file exported" : file.written ? "a file the do-file wrote (save, export or log)" : "a file you added"}`,
     ),
+    ...(hasResults
+      ? ["  session/results.log    results from the exported session"]
+      : []),
     "",
     used.size
       ? 'In the Console these datasets are loaded with sysuse. They are included in\nthe data folder, so each sysuse line was rewritten as\nuse "data/name.dta".'
@@ -119,7 +126,13 @@ function patterns(text) {
  * typed: the commands run from the command line, which may use files too.
  * Graphs the do-files exported (made) are always carried.
  */
-export function projectZip(files, added = [], now = new Date(), typed = "") {
+export function projectZip(
+  files,
+  added = [],
+  now = new Date(),
+  typed = "",
+  results = "",
+) {
   const used = new Set(),
     entries = files.map((file) => ({
       name: file.name,
@@ -137,7 +150,30 @@ export function projectZip(files, added = [], now = new Date(), typed = "") {
     entries.push({ name: `data/${id}.dta`, data: datasetFile(id, now) });
   for (const file of mentioned)
     entries.push({ name: file.name, data: file.data });
-  entries.push({ name: "README.txt", data: readme(files, used, mentioned) });
+  if (results.trim())
+    entries.push({ name: "session/results.log", data: results });
+  entries.push({
+    name: "session/project.json",
+    data: JSON.stringify(
+      {
+        format: "econometrics-kit-project",
+        formatVersion: 1,
+        engineVersion: packageInfo.version,
+        scripts: files,
+        files: mentioned.map(({ name, made, written }) => ({
+          name,
+          made: !!made,
+          written: !!written,
+        })),
+      },
+      null,
+      2,
+    ),
+  });
+  entries.push({
+    name: "README.txt",
+    data: readme(files, used, mentioned, !!results.trim()),
+  });
   return zip(
     entries.map((entry) => ({
       ...entry,
@@ -145,4 +181,106 @@ export function projectZip(files, added = [], now = new Date(), typed = "") {
     })),
     now,
   );
+}
+
+/** Read only the bounded, uncompressed ZIP format this Console writes. */
+export function readProjectZip(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length > 60_000_000)
+    throw Error("This project is larger than the 60 MB reopen limit.");
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+    contents = new Map(),
+    decoder = new TextDecoder("utf-8", { fatal: true });
+  let at = 0;
+  while (at + 4 <= bytes.length && view.getUint32(at, true) === 0x04034b50) {
+    if (contents.size >= 100 || at + 30 > bytes.length)
+      throw Error("The project archive has too many or incomplete files.");
+    const flags = view.getUint16(at + 6, true),
+      method = view.getUint16(at + 8, true),
+      checksum = view.getUint32(at + 14, true),
+      size = view.getUint32(at + 18, true),
+      packed = view.getUint32(at + 22, true),
+      nameLength = view.getUint16(at + 26, true),
+      extraLength = view.getUint16(at + 28, true),
+      start = at + 30 + nameLength + extraLength,
+      end = start + size;
+    if (
+      flags !== 0x0800 ||
+      method !== 0 ||
+      size !== packed ||
+      end > bytes.length
+    )
+      throw Error("This archive is not a complete Console project ZIP.");
+    const name = decoder.decode(bytes.subarray(at + 30, at + 30 + nameLength)),
+      data = bytes.subarray(start, end);
+    if (
+      !/^analysis-project\/(?:data\/|session\/)?[^/\\\x00-\x1f]{1,150}$/.test(
+        name,
+      ) ||
+      contents.has(name)
+    )
+      throw Error("The project archive contains an unsafe or duplicate name.");
+    if (crc32(data) !== checksum)
+      throw Error(`The project file ${name} did not pass its checksum.`);
+    contents.set(name, data);
+    at = end;
+  }
+  const end = bytes.length - 22;
+  if (
+    at + 4 > bytes.length ||
+    view.getUint32(at, true) !== 0x02014b50 ||
+    end < at ||
+    view.getUint32(end, true) !== 0x06054b50 ||
+    view.getUint16(end + 8, true) !== contents.size ||
+    view.getUint32(end + 16, true) !== at ||
+    view.getUint32(end + 12, true) !== end - at
+  )
+    throw Error("The project ZIP has no complete directory.");
+  const raw = contents.get("analysis-project/session/project.json");
+  if (!raw) throw Error("This ZIP has no Econometrics Kit project manifest.");
+  let manifest;
+  try {
+    manifest = JSON.parse(decoder.decode(raw));
+  } catch {
+    throw Error("The project manifest is unreadable.");
+  }
+  if (
+    manifest.format !== "econometrics-kit-project" ||
+    manifest.formatVersion !== 1 ||
+    !Array.isArray(manifest.scripts) ||
+    !manifest.scripts.length ||
+    !Array.isArray(manifest.files)
+  )
+    throw Error("This project's format is not supported here.");
+  const scripts = manifest.scripts.map((script) => {
+    if (
+      !script ||
+      !/^[A-Za-z0-9_-]{1,60}\.do$/.test(script.name) ||
+      typeof script.text !== "string" ||
+      script.text.length >= 200_000 ||
+      script.text.includes("\0")
+    )
+      throw Error("A project do-file has an invalid name or content.");
+    return { name: script.name, text: script.text };
+  });
+  if (new Set(scripts.map((script) => script.name)).size !== scripts.length)
+    throw Error("The project has duplicate do-file names.");
+  const files = manifest.files.map((file) => {
+    if (
+      !file ||
+      !/^[^/\\\x00-\x1f]{1,120}$/.test(file.name) ||
+      /^(?:\.\.?|README\.txt)$/i.test(file.name)
+    )
+      throw Error("A project data file has an invalid name.");
+    const data = contents.get(`analysis-project/${file.name}`);
+    if (!data) throw Error(`The project is missing ${file.name}.`);
+    return {
+      name: file.name,
+      data,
+      made: !!file.made,
+      written: !!file.written,
+    };
+  });
+  if (new Set(files.map((file) => file.name)).size !== files.length)
+    throw Error("The project has duplicate data-file names.");
+  return { scripts, files, engineVersion: manifest.engineVersion };
 }

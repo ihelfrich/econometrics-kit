@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { strFromU8, unzipSync } from "fflate";
 
 // Controls that are not needed at first sit in the More menu and in drawers.
 async function menu(page, selector) {
@@ -611,13 +612,76 @@ test("a project has several do-files, a menu of patterns, and downloads as a fol
     expect(text).toContain(name);
   // On the student's computer sysuse becomes use of the copy in data/.
   expect(text).toContain('use "data/labor.dta", clear');
-  expect(text).not.toContain("sysuse labor");
+  const portableScript = strFromU8(
+    unzipSync(Buffer.concat(bytes))["analysis-project/main.do"],
+  );
+  expect(portableScript).not.toContain("sysuse labor");
 
   await page.locator(".console-tab", { hasText: "clean_data.do" }).click();
   await menu(page, "#console-tab-delete");
   await expect(page.locator(".console-tab")).toHaveText(["main.do"]);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("a downloaded project reopens in a fresh browser and reruns with its CSV", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-file").setInputFiles({
+    name: "panel.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("x,y\n1,3\n2,5\n3,7\n4,9\n"),
+  });
+  await expect(page.locator("#console-status")).toContainText(
+    "Added panel.csv",
+  );
+  await page
+    .locator("#console-source")
+    .fill(
+      'import delimited using "panel.csv", clear asdouble\nregress y x\nestimates store line',
+    );
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 3 commands");
+  const original = await page.locator("#console-output").innerText();
+  const pending = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const download = await pending;
+  const archive = Buffer.concat(
+    await (await download.createReadStream()).toArray(),
+  );
+  expect(
+    strFromU8(unzipSync(archive)["analysis-project/session/results.log"]),
+  ).toContain(". regress y x");
+
+  const context = await page.context().browser().newContext();
+  try {
+    const reopened = await context.newPage();
+    await reopened.goto("/Console/");
+    await expect(reopened.locator("#console-status")).toHaveText("Ready.");
+    await reopened.locator("#console-project-file").setInputFiles({
+      name: "analysis-project.zip",
+      mimeType: "application/zip",
+      buffer: archive,
+    });
+    await expect(reopened.locator("#console-status")).toContainText(
+      "Opened main.do from a project made with Econometrics Kit",
+    );
+    await expect(reopened.locator("#console-source")).toHaveValue(
+      /import delimited using "panel.csv", clear asdouble/,
+    );
+    await expect(reopened.locator("#console-own")).toContainText("panel.csv");
+    await reopened.locator("#console-run").click();
+    await expect(reopened.locator("#console-status")).toContainText(
+      "Ran 3 commands",
+    );
+    expect(await reopened.locator("#console-output").innerText()).toBe(
+      original,
+    );
+  } finally {
+    await context.close();
+  }
 });
 
 test("a DTA file and an analysis script can be added, and a map started from the data", async ({

@@ -7,7 +7,48 @@ import { Dataset } from "../src/runtime/store.js";
 import { MISSING } from "../src/runtime/values.js";
 import { readDta, writeDta } from "../src/console-dta.js";
 import { crc32, zip } from "../src/console-zip.js";
-import { localise, projectZip } from "../src/console-project.js";
+import {
+  localise,
+  projectZip,
+  readProjectZip,
+} from "../src/console-project.js";
+
+test("an exported project reopens with original commands and referenced data", () => {
+  const csv = new TextEncoder().encode(
+    "year,mortality_rate\n2013,400\n2014,395\n",
+  );
+  const script =
+    'import delimited using "panel.csv", clear asdouble\nregress mortality_rate year\n';
+  const archive = projectZip(
+    [{ name: "main.do", text: script }],
+    [{ name: "panel.csv", data: csv }],
+    new Date(),
+    "",
+    ". regress mortality_rate year\nNumber of obs = 2\n",
+  );
+  assert.match(
+    new TextDecoder().decode(
+      unzip(archive).get("analysis-project/session/results.log"),
+    ),
+    /Number of obs = 2/,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(reopened.scripts, [{ name: "main.do", text: script }]);
+  assert.deepEqual([...reopened.files[0].data], [...csv]);
+  assert.equal(reopened.files[0].name, "panel.csv");
+  assert.equal(reopened.engineVersion, "2.0.0");
+  const broken = archive.slice();
+  broken[80] ^= 1;
+  assert.throws(() => readProjectZip(broken), /checksum|complete|directory/);
+  assert.throws(() => readProjectZip(archive.subarray(0, -10)), /directory/);
+  assert.throws(
+    () =>
+      readProjectZip(
+        zip([{ name: "analysis-project/../unsafe.do", data: "x" }]),
+      ),
+    /unsafe or duplicate name/,
+  );
+});
 import { build, doName, files } from "../src/console-map-model.js";
 
 const fixture = (name) =>
@@ -198,6 +239,7 @@ test("a downloaded project uses the data folder in place of sysuse", () => {
       "analysis-project/more.do",
       "analysis-project/data/trade.dta",
       "analysis-project/mine.csv",
+      "analysis-project/session/project.json",
       "analysis-project/README.txt",
     ],
   );
