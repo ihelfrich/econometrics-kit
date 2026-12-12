@@ -670,6 +670,74 @@ estimates store count`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer traces nonlinear sample exclusions after data changes", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 30
+generate x = (_n-15)/5
+generate y = 2*(mod(_n,3)==0)
+generate z = _n==7
+replace y = 2 in 7
+generate w = 1
+generate g = ceil(_n/5)
+replace w = . in 2
+replace g = . in 3
+replace y = . in 4
+replace x = . in 5
+replace w = 0 in 6
+quietly logit y x z if _n<=25 [pw=w], vce(cluster g)
+estimates store binary`);
+  await page.locator("#console-run").click();
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit"),
+    route = audit.locator(".console-sample-route").first();
+  await expect(audit).toContainText(
+    "Input weights at fit: 1 to 1 across 19 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Outcome at fit: 0 to 1 across 19 distinct source observations",
+  );
+  await expect(route.locator("summary")).toContainText(
+    "19 of 30 rows in memory at fit",
+  );
+  await route.locator("summary").click();
+  for (const reason of [
+    "5 outside this command's if, in, or by selection",
+    "2 missing or zero weight",
+    "1 missing cluster value g",
+    "2 missing outcome or predictor value",
+    "1 excluded by perfect prediction",
+  ])
+    await expect(route).toContainText(reason);
+  await expect(route).toContainText("1 missing outcome y");
+  await expect(route).toContainText("1 missing predictor x");
+  const exclusion = () =>
+    route.getByRole("button", {
+      name: "Inspect observations excluded for excluded by perfect prediction in binary",
+    });
+  await exclusion().click();
+  await expect(route).toContainText("Fit observation 7; current observation 7");
+  await page.locator("#console-source").fill("gsort -x");
+  await page.locator("#console-run").click();
+  await route.locator("summary").click();
+  await exclusion().click();
+  await expect(route).toContainText(
+    "Fit observation 7; current observation 24",
+  );
+  await page.locator("#console-source").fill("drop if z == 1");
+  await page.locator("#console-run").click();
+  await route.locator("summary").click();
+  await exclusion().click();
+  await expect(route).toContainText(
+    "Fit observation 7; no longer in the data in memory.",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("Models drawer explains fit-time exclusions and inference after data changes", async ({
   page,
 }) => {

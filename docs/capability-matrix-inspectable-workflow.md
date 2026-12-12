@@ -213,7 +213,20 @@ preservation after a later data edit. Desktop and mobile browser tests check
 the visible warning, scale boundary, and accessibility. Existing runtime
 fixtures compare supported estimator output with recorded reference results;
 this audit fixture verifies presentation of those stored results, not every
-nonlinear estimator, option, boundary case, or numerical path. These three
-estimators still lack the detailed sample-exclusion route available for
-linear and panel fits. A converged optimizer also does not prove the model
-or covariance assumptions are appropriate.
+nonlinear estimator, option, boundary case, or numerical path.
+
+Their fit-time sample route now counts command selection, missing or zero
+weights, missing cluster values, missing outcome or predictor values, and
+perfect-prediction exclusions in the order the estimator applies them. Each
+stage can page through original observation numbers, with a link to the
+current row only if it still exists. A binary fit retains the recoded 0/1
+outcome actually used; Poisson retains the count. Realized input weights are
+stored before any estimator scaling. Pairwise comparisons can therefore
+identify changed fitted outcomes and input weights on shared source rows.
+Reported N can exceed the distinct source-row count under frequency weights.
+The fixture covers all five exclusion stages, logit, probit, Poisson,
+frequency weights, later sorting and edits, and a dropped source row.
+The browser check exercises the visible route and observation drilldown on
+desktop and mobile. A converged optimizer still does not prove the model
+or covariance assumptions are appropriate. The route begins with rows
+already in memory at fit; it does not reconstruct earlier cleaning.
