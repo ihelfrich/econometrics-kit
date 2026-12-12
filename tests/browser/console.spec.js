@@ -174,6 +174,33 @@ test("Models drawer detects changed outcomes behind the same variable name", asy
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer flags changed fitted predictor inputs", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page
+    .locator("#console-source")
+    .fill(
+      `clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nreplace x = x + 2 if _n <= 3\nquietly regress y x\nestimates store second`,
+    );
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText(
+    "Predictor fingerprint at fit: 1 realized design column",
+  );
+  await expect(audit).toContainText(
+    "Also changed: predictor design fingerprints on 3 of 8 shared observations.",
+  );
+  await expect(audit).toContainText(
+    "matching fingerprints cannot prove equality because hashes can collide",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("panel models show higher-level clustering and interval references", async ({
   page,
 }) => {

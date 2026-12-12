@@ -1050,6 +1050,11 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       summary.textContent = `Outcome at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations.`;
       item.append(summary);
     }
+    if (model.designFingerprintColumns !== null) {
+      const summary = document.createElement("p");
+      summary.textContent = `Predictor fingerprint at fit: ${model.designFingerprintColumns} realized design ${model.designFingerprintColumns === 1 ? "column" : "columns"}.`;
+      item.append(summary);
+    }
     for (const message of model.warnings ?? []) {
       const warning = document.createElement("p");
       warning.className = "console-model-sample-warning";
@@ -1223,6 +1228,9 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         pair.differentOutcomeRows
           ? `outcome values on ${pair.differentOutcomeRows} of ${pair.outcomeRowsCompared} shared observations`
           : null,
+        pair.differentDesignFingerprintRows
+          ? `predictor design fingerprints on ${pair.differentDesignFingerprintRows} of ${pair.designFingerprintRowsCompared} shared observations`
+          : null,
         pair.sameTerms === false ? "terms or estimability" : null,
         pair.sameCovarianceAndWeightType === false
           ? "covariance choice or weight type"
@@ -1238,20 +1246,21 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       const unknown = [
         pair.sameOutcome,
         pair.sameOutcomeValues,
+        pair.sameDesignFingerprint,
         pair.sameTerms,
         pair.sameCovarianceAndWeightType,
         pair.sameReference,
         pair.sameWeightExpression,
         pair.sameInputWeights,
       ].some((value) => value === null);
-      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. Predictor values may differ."}`;
+      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
       pairs.append(item);
     }
     root.append(pairs);
   }
   const note = document.createElement("p");
   note.textContent =
-    "Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged.";
+    "Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged. Differing predictor fingerprints establish changed fit-time design values; matching fingerprints cannot prove equality because hashes can collide.";
   root.append(note);
   showCoefficients();
 }

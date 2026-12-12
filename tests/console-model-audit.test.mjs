@@ -41,6 +41,9 @@ estimates store late`);
       sameOutcomeValues: true,
       outcomeRowsCompared: 2,
       differentOutcomeRows: 0,
+      sameDesignFingerprint: true,
+      designFingerprintRowsCompared: 2,
+      differentDesignFingerprintRows: 0,
     },
   ]);
   const changed = consoleSession.run("replace y = y + 1");
@@ -96,6 +99,9 @@ estimates store adjusted`);
     sameOutcomeValues: true,
     outcomeRowsCompared: 12,
     differentOutcomeRows: 0,
+    sameDesignFingerprint: null,
+    designFingerprintRowsCompared: null,
+    differentDesignFingerprintRows: null,
   });
   const adjusted = result.memory.modelAudit.models[1].coefficients;
   assert.ok(
@@ -143,6 +149,9 @@ estimates store second`);
     sameOutcomeValues: true,
     outcomeRowsCompared: 12,
     differentOutcomeRows: 0,
+    sameDesignFingerprint: true,
+    designFingerprintRowsCompared: 12,
+    differentDesignFingerprintRows: 0,
   });
   const changed = session.run("replace w1 = 100");
   assert.equal(changed.rc, 0);
@@ -209,6 +218,43 @@ test("the same outcome name exposes changed fit-time values on shared rows", () 
   assert.deepEqual(session.run("drop in 1").memory.modelAudit, audit);
 });
 
+test("changed predictor values alter fit-time design fingerprints", () => {
+  const session = createConsoleSession();
+  const result = session.run(
+    `clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nreplace x = x + 2 if _n <= 3\nquietly regress y x\nestimates store second`,
+  );
+  assert.equal(result.rc, 0);
+  const audit = result.memory.modelAudit;
+  assert.equal(audit.models[0].designFingerprintColumns, 1);
+  assert.equal("designFingerprintSource" in audit.models[0], false);
+  assert.equal(audit.comparisons[0].sameOutcomeValues, true);
+  assert.equal(audit.comparisons[0].sameTerms, true);
+  assert.equal(audit.comparisons[0].sameDesignFingerprint, false);
+  assert.equal(audit.comparisons[0].differentDesignFingerprintRows, 3);
+  assert.equal(session.run("gsort -x").rc, 0);
+  assert.equal(session.run("replace x = 100").rc, 0);
+  assert.deepEqual(session.run("drop in 1").memory.modelAudit, audit);
+});
+
+test("fingerprints follow factor interactions and column order, not command order", () => {
+  const session = createConsoleSession();
+  const result = session.run(
+    `clear\nset obs 12\ngenerate x = _n\ngenerate group = mod(_n, 2)\ngenerate y = x + group + mod(_n, 3)\nquietly regress y x group\nestimates store first\nquietly regress y group x\nestimates store reordered\nquietly regress y c.x##i.group\nestimates store interaction\nreplace x = x + 1 if _n <= 2\nquietly regress y c.x##i.group\nestimates store changed`,
+  );
+  assert.equal(result.rc, 0);
+  const pair = result.memory.modelAudit.comparisons;
+  assert.equal(
+    pair.find((p) => p.a === "first" && p.b === "reordered")
+      .sameDesignFingerprint,
+    true,
+  );
+  assert.equal(
+    pair.find((p) => p.a === "interaction" && p.b === "changed")
+      .differentDesignFingerprintRows,
+    2,
+  );
+});
+
 test("frequency weights compare distinct fitted outcome rows after sorting", () => {
   const session = createConsoleSession();
   const result = session.run(
@@ -220,6 +266,8 @@ test("frequency weights compare distinct fitted outcome rows after sorting", () 
   assert.equal(pair.outcomeRowsCompared, 6);
   assert.equal(pair.differentOutcomeRows, 1);
   assert.equal(pair.sameOutcomeValues, false);
+  assert.equal(pair.sameDesignFingerprint, true);
+  assert.equal(pair.designFingerprintRowsCompared, 6);
   assert.equal(result.memory.modelAudit.models[0].observations, 16);
   assert.equal(
     result.memory.modelAudit.models[0].outcomeValueSummary.distinctRows,
