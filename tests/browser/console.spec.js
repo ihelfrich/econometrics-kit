@@ -64,6 +64,52 @@ estimates store late`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer explains fit-time exclusions and inference after data changes", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate x = _n
+generate y = 2 * x
+generate g = ceil(_n / 3)
+generate w = 1
+replace y = . if _n == 3
+replace x = . if _n == 4
+replace g = . if _n == 5
+replace w = 0 if _n == 6
+quietly regress y x [aw=w] if _n >= 2, vce(cluster g)
+estimates store checked
+replace y = y + 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 13 commands",
+  );
+  await drawer(page, "models");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "3 clusters",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "t(2) reference",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText("R² 1.000");
+  const route = page.locator(".console-sample-route");
+  await expect(route.locator("summary")).toHaveText(
+    "Sample route: 7 of 12 rows in memory at fit",
+  );
+  await route.locator("summary").click();
+  for (const note of [
+    "1 outside this command's if, in, or by selection",
+    "2 missing outcome or predictor value",
+    "1 missing cluster value",
+    "1 missing, zero, or disallowed weight",
+  ])
+    await expect(route).toContainText(note);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 for (const fallback of [false, true])
   test(`the console runs a do-file on the new runtime through ${fallback ? "the page" : "a worker"}`, async ({
     page,

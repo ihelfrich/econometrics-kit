@@ -107,6 +107,54 @@ quietly regress y x, vce(cluster group)`);
   );
 });
 
+test("a fitted regression retains each sample-exclusion stage after later data edits", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 12
+generate x = _n
+generate y = 2 * x
+generate g = ceil(_n / 3)
+generate w = 1
+replace y = . if _n == 3
+replace x = . if _n == 4
+replace g = . if _n == 5
+replace w = 0 if _n == 6
+quietly regress y x [aw=w] if _n >= 2, vce(cluster g)
+estimates store checked`);
+  assert.equal(result.rc, 0);
+  const model = result.memory.modelAudit.models[0];
+  assert.deepEqual(model.sampleAudit, {
+    rowsInMemory: 12,
+    selectedByCommand: 11,
+    completeCases: 9,
+    afterCluster: 8,
+    afterWeight: 7,
+    distinctUsed: 7,
+  });
+  assert.equal(model.observations, 7);
+  assert.equal(model.clusters, 3);
+  assert.equal(model.reference, "t(2)");
+  assert.equal(model.fit.rSquared, 1);
+  const changed = consoleSession.run("replace y = y + 1");
+  assert.equal(changed.rc, 0);
+  assert.deepEqual(changed.memory.modelAudit.models[0], model);
+});
+
+test("frequency-weighted N does not masquerade as distinct fitted rows", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 4
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = _n
+quietly regress y x [fw=w]`);
+  assert.equal(result.rc, 0);
+  const model = result.memory.modelAudit.models[0];
+  assert.equal(model.observations, 10);
+  assert.equal(model.sampleAudit.distinctUsed, 4);
+  assert.equal(model.sampleAudit.afterWeight, 4);
+});
+
 test("a long model history bounds the visible comparison without discarding stored fits", () => {
   const storedEstimates = new Map();
   for (let i = 0; i < 22; i++)

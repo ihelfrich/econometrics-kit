@@ -998,6 +998,8 @@ export function fit(session, parsed, by) {
     w = null,
     raw = null,
     sumW;
+  const clusterRows = obs.length;
+  let weightRows = clusterRows;
   const wtype = parsed.weight?.type;
   if (wtype) {
     const all = evaluateAll(session.compile(parsed.weight.exp), session.data.n);
@@ -1013,6 +1015,7 @@ export function fit(session, parsed, by) {
       obs.some((i) => all[i] < 0)
     )
       throw new StataError("negative weights encountered", 402);
+    weightRows = obs.length;
     sumW = accurateSum(obs, (i) => all[i]);
     if (wtype === "fweight") {
       if (obs.some((i) => !Number.isInteger(all[i])))
@@ -1377,6 +1380,18 @@ export function fit(session, parsed, by) {
     clusters,
     clusterName: cluster?.name,
     sample: obs,
+    // Keep the route into this fit with the fit. A later keep, sort, or
+    // import must not rewrite the explanation of an earlier estimate.
+    sampleAudit: {
+      rowsInMemory: session.data.n,
+      selectedByCommand: rows.length,
+      completeCases: sample.length,
+      afterCluster: clusterRows,
+      afterWeight: weightRows,
+      // Frequency weights have already expanded obs; weightRows still
+      // counts the distinct source observations before that expansion.
+      distinctUsed: weightRows,
+    },
     dfResidual: wholeDf,
     level: options.level,
   };
