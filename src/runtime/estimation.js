@@ -433,7 +433,14 @@ function ungrouped(word) {
  * on its own and a factor inside an interaction, as in Stata. levelRows,
  * when given, are the observations whose values give each factor's levels.
  */
-export function design(session, text, rows, constant = true, levelRows) {
+export function design(
+  session,
+  text,
+  rows,
+  constant = true,
+  levelRows,
+  auditMissing = false,
+) {
   // A varlist of factor variables groups names in parentheses, so that
   // by(g) typed without its comma is the names by and g.
   session.varlistParentheses = "factor";
@@ -646,11 +653,45 @@ export function design(session, text, rows, constant = true, levelRows) {
       for (const name of session.varlist(token)) add([component(name, false)]);
   }
   if (stringUsed) throw new StataError("no observations", 2000);
-  const sample = rows.filter(
-    (i) =>
-      !isMissing(dependent.data[i]) &&
-      terms.every((t) => t.variables.every((v) => !isMissing(v.data[i]))),
-  );
+  const fields = auditMissing
+      ? [
+          { variable: dependent, role: "outcome", missingRows: 0 },
+          ...[
+            ...new Map(
+              terms
+                .flatMap((term) => term.variables)
+                .filter((variable) => variable.name !== dependent.name)
+                .map((variable) => [variable.name, variable]),
+            ).values(),
+          ].map((variable) => ({
+            variable,
+            role: "predictor",
+            missingRows: 0,
+          })),
+        ]
+      : null,
+    sample = fields
+      ? rows.filter((i) => {
+          let complete = true;
+          for (const field of fields)
+            if (isMissing(field.variable.data[i])) {
+              field.missingRows++;
+              complete = false;
+            }
+          return complete;
+        })
+      : rows.filter(
+          (i) =>
+            !isMissing(dependent.data[i]) &&
+            terms.every((t) => t.variables.every((v) => !isMissing(v.data[i]))),
+        ),
+    missingVariables = fields
+      ?.filter((field) => field.missingRows)
+      .map(({ variable, role, missingRows }) => ({
+        name: variable.name,
+        role,
+        missingRows,
+      }));
   const levelsOf = new Map(),
     // Each factor's base level, null for none.
     baseOf = new Map(),
@@ -904,7 +945,7 @@ export function design(session, text, rows, constant = true, levelRows) {
       198,
       "Type set emptycells keep to fit the model with its empty cells shown as (empty).",
     );
-  return { dependent, columns, sample };
+  return { dependent, columns, sample, missingVariables };
 }
 
 /**
@@ -935,11 +976,13 @@ export function fit(session, parsed, by) {
   const rows = session.rows(parsed, by),
     options = parsed.options,
     constant = options.constant !== false,
-    { dependent, columns, sample } = design(
+    { dependent, columns, sample, missingVariables } = design(
       session,
       parsed.anything,
       rows,
       constant,
+      undefined,
+      true,
     ),
     vceText =
       options.vce ??
@@ -1386,6 +1429,7 @@ export function fit(session, parsed, by) {
       rowsInMemory: session.data.n,
       selectedByCommand: rows.length,
       completeCases: sample.length,
+      missingVariables,
       afterCluster: clusterRows,
       afterWeight: weightRows,
       // Frequency weights have already expanded obs; weightRows still

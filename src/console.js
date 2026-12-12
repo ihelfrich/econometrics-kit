@@ -737,6 +737,29 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         if (!n) continue;
         const row = document.createElement("li");
         row.textContent = `${count(n)} ${reason}`;
+        if (
+          reason === "missing outcome or predictor value" &&
+          audit.missingVariables?.length
+        ) {
+          const variables = document.createElement("ul");
+          for (const field of audit.missingVariables) {
+            const entry = document.createElement("li");
+            entry.textContent = `${count(field.missingRows)} missing ${field.role} ${field.name}`;
+            variables.append(entry);
+          }
+          if (
+            audit.missingVariables.reduce(
+              (total, field) => total + field.missingRows,
+              0,
+            ) > n
+          ) {
+            const overlap = document.createElement("li");
+            overlap.textContent =
+              "Some rows are missing more than one model variable.";
+            variables.append(overlap);
+          }
+          row.append(variables);
+        }
         stages.append(row);
       }
       if (!stages.childElementCount) {

@@ -127,6 +127,10 @@ estimates store checked`);
     rowsInMemory: 12,
     selectedByCommand: 11,
     completeCases: 9,
+    missingVariables: [
+      { name: "y", role: "outcome", missingRows: 1 },
+      { name: "x", role: "predictor", missingRows: 1 },
+    ],
     afterCluster: 8,
     afterWeight: 7,
     distinctUsed: 7,
@@ -138,6 +142,27 @@ estimates store checked`);
   const changed = consoleSession.run("replace y = y + 1");
   assert.equal(changed.rc, 0);
   assert.deepEqual(changed.memory.modelAudit.models[0], model);
+});
+
+test("missing-variable counts expose overlapping exclusions without double-counting an interaction", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 8
+generate x = _n
+generate z = _n * _n
+generate y = x + z
+replace x = . if _n == 2
+replace z = . if _n == 2
+replace y = . if _n == 3
+quietly regress y c.x##c.z`);
+  assert.equal(result.rc, 0);
+  const audit = result.memory.modelAudit.models[0].sampleAudit;
+  assert.equal(audit.selectedByCommand - audit.completeCases, 2);
+  assert.deepEqual(audit.missingVariables, [
+    { name: "y", role: "outcome", missingRows: 1 },
+    { name: "x", role: "predictor", missingRows: 1 },
+    { name: "z", role: "predictor", missingRows: 1 },
+  ]);
 });
 
 test("frequency-weighted N does not masquerade as distinct fitted rows", () => {

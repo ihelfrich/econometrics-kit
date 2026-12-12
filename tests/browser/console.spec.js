@@ -102,6 +102,8 @@ replace y = y + 1`);
   for (const note of [
     "1 outside this command's if, in, or by selection",
     "2 missing outcome or predictor value",
+    "1 missing outcome y",
+    "1 missing predictor x",
     "1 missing cluster value",
     "1 missing, zero, or disallowed weight",
   ])
