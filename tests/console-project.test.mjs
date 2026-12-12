@@ -8,6 +8,10 @@ import { MISSING } from "../src/runtime/values.js";
 import { readDta, writeDta } from "../src/console-dta.js";
 import { crc32, zip } from "../src/console-zip.js";
 import {
+  actionTrail,
+  describeActionTrail,
+} from "../src/console-action-trail.js";
+import {
   localise,
   projectZip,
   readProjectZip,
@@ -38,6 +42,7 @@ test("an exported project reopens with original commands and referenced data", (
   assert.equal(reopened.files[0].name, "panel.csv");
   assert.equal(reopened.engineVersion, "2.0.0");
   assert.equal(reopened.enteredCommands, "");
+  assert.equal(reopened.actionHistory, null);
   const broken = archive.slice();
   broken[80] ^= 1;
   assert.throws(() => readProjectZip(broken), /checksum|complete|directory/);
@@ -70,6 +75,78 @@ test("project ZIP keeps entered commands and their referenced dataset", () => {
   assert.match(
     new TextDecoder().decode(entries.get("analysis-project/README.txt")),
     /failed/,
+  );
+});
+
+test("project ZIP preserves the ordered analysis trail and earlier file fingerprints", async () => {
+  const bytes = new TextEncoder().encode("x,y\n1,2\n");
+  const trail = await actionTrail(
+    [
+      { kind: "take", name: "old.csv", file: new Blob([bytes]) },
+      {
+        kind: "file",
+        name: "main.do",
+        text: "import delimited using old.csv, clear",
+      },
+      { kind: "run", source: "do main.do", doFile: false, rc: 0 },
+      { kind: "remove", name: "old.csv" },
+      { kind: "run", source: "summarize absent", doFile: false, rc: 111 },
+    ],
+    new Map(),
+  );
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1" }],
+    [],
+    new Date(),
+    "",
+    "",
+    trail,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(reopened.actionHistory, trail);
+  assert.deepEqual(
+    reopened.actionHistory.sessions[0].events.map((event) => event.kind),
+    ["file", "script", "run", "remove", "run"],
+  );
+  assert.equal(
+    reopened.actionHistory.sessions[0].events[0].sha256,
+    "81bf9fa83c6f7f151bd491a98cd7d933de3965289e3ebd77c6c425f7eaa16392",
+  );
+  assert.match(describeActionTrail(reopened.actionHistory), /return code 111/);
+  assert.match(
+    describeActionTrail(reopened.actionHistory, 300),
+    /Display limited/,
+  );
+  assert.match(
+    new TextDecoder().decode(unzip(archive).get("analysis-project/README.txt")),
+    /not a replay plan/,
+  );
+  assert.throws(
+    () =>
+      projectZip(
+        [{ name: "main.do", text: "display 1" }],
+        [],
+        new Date(),
+        "",
+        "",
+        {
+          ...trail,
+          sessions: [
+            {
+              startingFiles: [],
+              events: [
+                {
+                  kind: "file",
+                  name: "../outside",
+                  bytes: 1,
+                  sha256: "0".repeat(64),
+                },
+              ],
+            },
+          ],
+        },
+      ),
+    /action trail has invalid entries/,
   );
 });
 import { build, doName, files } from "../src/console-map-model.js";

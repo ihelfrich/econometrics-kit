@@ -16,7 +16,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=4c043359a0" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=445bfd002d" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -130,6 +130,9 @@
                 <button type="button" id="console-open-project">
                   Open project (.zip, up to 60 MB)
                 </button>
+                <button type="button" id="console-view-trail">
+                  View analysis trail
+                </button>
                 <input
                   id="console-project-file"
                   type="file"
@@ -168,6 +171,14 @@
         </div>
         <p id="console-status" role="status">Loading the interpreter…</p>
         <p id="console-save-state" role="status" aria-live="polite"></p>
+        <details id="console-action-trail" hidden>
+          <summary>Analysis trail</summary>
+          <pre
+            id="console-action-trail-text"
+            tabindex="0"
+            aria-label="Analysis trail text"
+          ></pre>
+        </details>
         <p class="console-progress" id="console-progress" hidden>
           <progress
             id="console-progress-bar"
@@ -533,7 +544,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=4c043359a0"></script>
+    <script type="module" src="../assets/js/console.js?v=445bfd002d"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>
