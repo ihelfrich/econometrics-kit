@@ -1371,6 +1371,7 @@ function areg(session, text, ctx) {
       k === columns.length ? size : kept.indexOf(active.indexOf(columns[k])),
     ),
     vce = hc2 ? "hc2" : asked.cluster ? "cluster" : robust ? "robust" : "ols",
+    fitRows = Uint32Array.from(rows),
     model = {
       command: "areg",
       title: "Linear regression, absorbing indicators",
@@ -1405,6 +1406,18 @@ function areg(session, text, ctx) {
       // Each observation's weight, which margins averages with.
       ...(w ? { weights: w } : {}),
       sample: rows,
+      // Preserve the inputs actually supplied to this absorbed fit. The
+      // scaled estimation weights above are not the user's input weights.
+      inputWeights: raw
+        ? {
+            rows: fitRows,
+            values: Float64Array.from(raw),
+          }
+        : null,
+      outcomeValues: {
+        rows: fitRows,
+        values: Float64Array.from(y),
+      },
       level: options.level,
     },
     p = isMissing(F) ? MISSING : Ftail(dfModel, dfR, F),

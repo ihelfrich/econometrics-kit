@@ -47,6 +47,7 @@ function coefficients(model) {
     // distribution used by its coefficient table.
     const critical =
       (model.command === "regress" ||
+        model.command === "areg" ||
         (model.command === "xtreg" && model.dist === "t")) &&
       df > 0
         ? recorded(invttail(df, 0.025))
@@ -440,6 +441,7 @@ export function modelAudit(session) {
       warnings: Array.isArray(model.warnings) ? model.warnings : [],
       reference:
         (model.command === "regress" ||
+          model.command === "areg" ||
           (model.command === "xtreg" && model.dist === "t")) &&
         recorded(model.df_r) !== null
           ? `t(${model.df_r})`
@@ -447,7 +449,7 @@ export function modelAudit(session) {
             ? "normal"
             : null,
       fit:
-        model.command === "regress"
+        model.command === "regress" || model.command === "areg"
           ? {
               rSquared: recorded(model.r2),
               adjustedRSquared: recorded(model.r2_a),

@@ -1595,6 +1595,7 @@ function xtreg(session, text, ctx) {
   ].entries())
     for (const row of accepted) exclusionReason[row] = stage + 2;
   for (const row of rows) exclusionReason[row] = 0;
+  const fitRows = Uint32Array.from(rows);
   session.estimates = {
     command: "xtreg",
     title: header,
@@ -1617,6 +1618,18 @@ function xtreg(session, text, ctx) {
     sigma_u: sigmaU,
     sigma_e: finite(Math.sqrt(sigmaE2)),
     sample: rows,
+    // These fit-time values refer to source observations, before weight
+    // rescaling or frequency-weight expansion.
+    inputWeights: weightOf
+      ? {
+          rows: fitRows,
+          values: Float64Array.from(rows, (row) => weightOf[row]),
+        }
+      : null,
+    outcomeValues: {
+      rows: fitRows,
+      values: Float64Array.from(y),
+    },
     sampleAudit: {
       kind: "xtreg",
       rowsInMemory: data.n,

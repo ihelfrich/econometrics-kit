@@ -174,6 +174,52 @@ test("Models drawer detects changed outcomes behind the same variable name", asy
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer audits absorbed and panel fit inputs and intervals", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate id = ceil(_n/3)
+generate t = mod(_n-1,3)+1
+generate x = _n
+generate y = 2*x + id + t + mod(_n,2)
+generate w = id + 1
+quietly areg y x [aw=w], absorb(id)
+estimates store absorbed
+xtset id t
+replace y = y + 4 if t == 2
+replace w = w + 1 if id == 1
+quietly xtreg y x [aw=w], fe
+estimates store panel`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 14 commands",
+  );
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText("Outcome at fit:");
+  await expect(audit).toContainText("Input weights at fit:");
+  await expect(audit).toContainText(
+    "outcome values on 4 of 12 shared observations",
+  );
+  await expect(audit).toContainText(
+    "input weight values on 3 of 12 shared observations",
+  );
+  await page.locator("#console-model-term-filter").fill("x");
+  await expect(page.locator("#console-coefficient-table")).toContainText(
+    "95% CI",
+  );
+  await expect(
+    page.locator(
+      "#console-interval-plot svg:visible .console-interval-whisker",
+    ),
+  ).toHaveCount(2);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("Models drawer flags changed fitted predictor inputs", async ({
   page,
 }) => {

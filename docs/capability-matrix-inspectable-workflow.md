@@ -15,16 +15,25 @@ This matrix describes the candidate Console workflow built from the December 202
 
 ## Weight comparison workload probe
 
-For supported `regress` fits, the audit also retains the outcome values used
+For supported `regress`, `areg`, and `xtreg` fits, the audit retains the outcome values used
 for each distinct fitted source observation. It reports their fit-time range
 and the exact count of changed outcome values on shared observations, even
 when both commands name the same outcome variable. The fit-time copy survives
 later edits, sorting, and dropped rows. Frequency-weight expansion does not
-multiply these stored rows. The audit does not offer an exact predictor-value
+multiply these stored rows. Realized input weights are retained before the
+estimator rescales them. The audit does not offer an exact predictor-value
 comparison or fit-time outcome comparisons for other estimators. The stored outcome
 values are transferred to the UI only as a range and comparison counts.
 
-The same fits retain a compact two-word fingerprint of each distinct source
+The `areg` model card uses its fitted residual degrees of freedom for a
+two-sided t reference and 95% coefficient intervals, and displays its fit
+measures. `xtreg` retains its existing fixed- or random-effects reference
+choice. A mixed `areg`/`xtreg` comparison can now identify changed outcome
+and input-weight values on shared rows. Its predictor-design comparison
+remains unavailable, and the drawer does not assert that the two estimators
+use identical covariance calculations.
+
+Supported `regress` fits also retain a compact two-word fingerprint of each distinct source
 row's realized predictor design. It includes active design columns, including
 interactions and columns later omitted for collinearity, in a stable name
 order. A changed fingerprint proves that at least one included design value
