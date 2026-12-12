@@ -394,6 +394,7 @@ estimates store checked`);
   assert.equal(result.rc, 0);
   const model = result.memory.modelAudit.models[0];
   assert.deepEqual(model.sampleAudit, {
+    kind: "regress",
     rowsInMemory: 12,
     selectedByCommand: 11,
     completeCases: 9,
@@ -409,9 +410,35 @@ estimates store checked`);
   assert.equal(model.clusters, 3);
   assert.equal(model.reference, "t(2)");
   assert.equal(model.fit.rSquared, 1);
+  assert.equal("exclusionReason" in model.sampleAudit, false);
+  for (const [stage, observations] of [
+    [1, [1]],
+    [2, [3, 4]],
+    [3, [5]],
+    [4, [6]],
+  ])
+    assert.deepEqual(
+      consoleSession
+        .sampleExclusions({ modelIndex: 0, modelName: "checked", stage })
+        .rows.map((row) => row.fitObservation),
+      observations,
+    );
   const changed = consoleSession.run("replace y = y + 1");
   assert.equal(changed.rc, 0);
   assert.deepEqual(changed.memory.modelAudit.models[0], model);
+  const request = { modelIndex: 0, modelName: "checked", stage: 3 };
+  assert.equal(consoleSession.run("gsort -x").rc, 0);
+  const moved = consoleSession.sampleExclusions(request).rows[0];
+  assert.equal(moved.fitObservation, 5);
+  assert.notEqual(moved.currentObservation, 5);
+  assert.equal(consoleSession.run(`drop in ${moved.currentObservation}`).rc, 0);
+  assert.deepEqual(consoleSession.sampleExclusions(request).rows, [
+    { fitObservation: 5, currentObservation: null },
+  ]);
+  assert.throws(
+    () => consoleSession.sampleExclusions({ ...request, stage: 5 }),
+    /exclusion list is unavailable/,
+  );
 });
 
 test("missing-variable counts expose overlapping exclusions without double-counting an interaction", () => {
@@ -448,6 +475,29 @@ quietly regress y x [fw=w]`);
   assert.equal(model.observations, 10);
   assert.equal(model.sampleAudit.distinctUsed, 4);
   assert.equal(model.sampleAudit.afterWeight, 4);
+});
+
+test("regression exclusion drilldown keeps frequency weights at source-row scale", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 5
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = _n
+replace w = 0 if _n == 4
+quietly regress y x [fw=w]`);
+  assert.equal(result.rc, 0);
+  const model = result.memory.modelAudit.models[0];
+  assert.equal(model.observations, 11);
+  assert.equal(model.sampleAudit.distinctUsed, 4);
+  assert.deepEqual(
+    consoleSession.sampleExclusions({
+      modelIndex: 0,
+      modelName: "Current",
+      stage: 4,
+    }).rows,
+    [{ fitObservation: 4, currentObservation: 4 }],
+  );
 });
 
 test("the audit flags a failed fit's changed e(sample) without blaming a sort or drop", () => {

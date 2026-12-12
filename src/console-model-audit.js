@@ -130,13 +130,13 @@ export function sampleExclusions(
     ids = model?.fitRowIds;
   if (
     entry?.name !== modelName ||
-    model?.command !== "xtreg" ||
+    !["regress", "xtreg"].includes(model?.command) ||
     !(codes instanceof Uint8Array) ||
     !ids ||
     ids.length !== codes.length ||
     !Number.isInteger(stage) ||
     stage < 1 ||
-    stage > 6 ||
+    stage > (model.command === "xtreg" ? 6 : 4) ||
     !Number.isInteger(from) ||
     from < 0
   )
