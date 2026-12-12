@@ -38,6 +38,9 @@ estimates store late`);
       inputWeightRowsCompared: 2,
       differentInputWeightRows: 0,
       sameOutcome: true,
+      sameOutcomeValues: true,
+      outcomeRowsCompared: 2,
+      differentOutcomeRows: 0,
     },
   ]);
   const changed = consoleSession.run("replace y = y + 1");
@@ -90,6 +93,9 @@ estimates store adjusted`);
     inputWeightRowsCompared: 12,
     differentInputWeightRows: 0,
     sameOutcome: true,
+    sameOutcomeValues: true,
+    outcomeRowsCompared: 12,
+    differentOutcomeRows: 0,
   });
   const adjusted = result.memory.modelAudit.models[1].coefficients;
   assert.ok(
@@ -134,6 +140,9 @@ estimates store second`);
     inputWeightRowsCompared: 12,
     differentInputWeightRows: 12,
     sameOutcome: true,
+    sameOutcomeValues: true,
+    outcomeRowsCompared: 12,
+    differentOutcomeRows: 0,
   });
   const changed = session.run("replace w1 = 100");
   assert.equal(changed.rc, 0);
@@ -172,6 +181,50 @@ estimates store second`);
   assert.equal(session.run("gsort -x").rc, 0);
   assert.equal(session.run("replace w = 100").rc, 0);
   assert.deepEqual(session.run("drop in 1").memory.modelAudit, audit);
+});
+
+test("the same outcome name exposes changed fit-time values on shared rows", () => {
+  const session = createConsoleSession();
+  const result = session.run(
+    `clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nreplace y = y + 2 if _n <= 3\nquietly regress y x\nestimates store second`,
+  );
+  assert.equal(result.rc, 0);
+  const audit = result.memory.modelAudit;
+  assert.deepEqual(
+    audit.models.map((model) => model.outcomeValueSummary),
+    [
+      { distinctRows: 8, minimum: 2, maximum: 8 },
+      { distinctRows: 8, minimum: 4, maximum: 8 },
+    ],
+  );
+  assert.equal("outcomeSource" in audit.models[0], false);
+  const pair = audit.comparisons[0];
+  assert.equal(pair.sameOutcome, true);
+  assert.equal(pair.sameTerms, true);
+  assert.equal(pair.sameOutcomeValues, false);
+  assert.equal(pair.outcomeRowsCompared, 8);
+  assert.equal(pair.differentOutcomeRows, 3);
+  assert.equal(session.run("gsort -x").rc, 0);
+  assert.equal(session.run("replace y = 100").rc, 0);
+  assert.deepEqual(session.run("drop in 1").memory.modelAudit, audit);
+});
+
+test("frequency weights compare distinct fitted outcome rows after sorting", () => {
+  const session = createConsoleSession();
+  const result = session.run(
+    `clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\ngenerate w = 2\nquietly regress y x [fw=w]\nestimates store first\ngsort -x\nreplace y = y + 1 if x == 3\nquietly regress y x [fw=w] if x >= 3\nestimates store second`,
+  );
+  assert.equal(result.rc, 0);
+  const pair = result.memory.modelAudit.comparisons[0];
+  assert.equal(pair.overlap, 6);
+  assert.equal(pair.outcomeRowsCompared, 6);
+  assert.equal(pair.differentOutcomeRows, 1);
+  assert.equal(pair.sameOutcomeValues, false);
+  assert.equal(result.memory.modelAudit.models[0].observations, 16);
+  assert.equal(
+    result.memory.modelAudit.models[0].outcomeValueSummary.distinctRows,
+    8,
+  );
 });
 
 test("input-weight comparison follows row identities after sorting and restriction", () => {

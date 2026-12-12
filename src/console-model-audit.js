@@ -98,9 +98,8 @@ function publicSampleAudit(model) {
   return summary;
 }
 
-function inputWeightAudit(model) {
-  const held = model.inputWeights,
-    ids = model.fitRowIds;
+function fitValueAudit(model, held) {
+  const ids = model.fitRowIds;
   if (
     !held ||
     !(held.rows instanceof Uint32Array) ||
@@ -127,7 +126,7 @@ function inputWeightAudit(model) {
   };
 }
 
-function inputWeightMap(source) {
+function fitValueMap(source) {
   if (!source) return null;
   const values = new Map();
   for (let i = 0; i < source.rows.length; i++)
@@ -135,22 +134,8 @@ function inputWeightMap(source) {
   return values;
 }
 
-function compareInputWeights(a, b, shared, leftCache) {
-  const unknown = {
-    sameInputWeights: null,
-    inputWeightRowsCompared: null,
-    differentInputWeightRows: null,
-  };
-  if (!shared || a.weight !== b.weight) return unknown;
-  if (!a.weight)
-    return {
-      sameInputWeights: true,
-      inputWeightRowsCompared: shared,
-      differentInputWeightRows: 0,
-    };
-  if (!a.inputWeightSource || !b.inputWeightSource) return unknown;
-  const left = a.inputWeightSource,
-    right = b.inputWeightSource;
+function compareFitValues(left, right, shared, leftCache) {
+  if (!shared || !left || !right) return null;
   // Most specifications use the same observations in the same order. Their
   // fit identities can be compared directly without allocating a lookup.
   if (left.rows.length === shared && right.rows.length === shared) {
@@ -164,29 +149,52 @@ function compareInputWeights(a, b, shared, leftCache) {
       let different = 0;
       for (let i = 0; i < shared; i++)
         if (left.values[i] !== right.values[i]) different++;
-      return {
-        sameInputWeights: different === 0,
-        inputWeightRowsCompared: shared,
-        differentInputWeightRows: different,
-      };
+      return { compared: shared, different };
     }
   }
-  const leftWeights = (leftCache.values ??= inputWeightMap(left));
-  if (!leftWeights) return unknown;
+  const leftValues = (leftCache.values ??= fitValueMap(left));
   let compared = 0,
     different = 0;
   for (let i = 0; i < right.rows.length; i++) {
     const id = right.ids[right.rows[i]];
-    if (leftWeights.has(id)) {
+    if (leftValues.has(id)) {
       compared++;
-      if (leftWeights.get(id) !== right.values[i]) different++;
+      if (leftValues.get(id) !== right.values[i]) different++;
     }
   }
-  if (compared !== shared) return unknown;
+  return compared === shared ? { compared, different } : null;
+}
+
+function compareInputWeights(a, b, shared, leftCache) {
+  let result = null;
+  if (a.weight === b.weight && shared) {
+    result = !a.weight
+      ? { compared: shared, different: 0 }
+      : compareFitValues(
+          a.inputWeightSource,
+          b.inputWeightSource,
+          shared,
+          leftCache,
+        );
+  }
   return {
-    sameInputWeights: different === 0,
-    inputWeightRowsCompared: compared,
-    differentInputWeightRows: different,
+    sameInputWeights: result ? result.different === 0 : null,
+    inputWeightRowsCompared: result?.compared ?? null,
+    differentInputWeightRows: result?.different ?? null,
+  };
+}
+
+function compareOutcomeValues(a, b, shared, leftCache) {
+  const result = compareFitValues(
+    a.outcomeSource,
+    b.outcomeSource,
+    shared,
+    leftCache,
+  );
+  return {
+    sameOutcomeValues: result ? result.different === 0 : null,
+    outcomeRowsCompared: result?.compared ?? null,
+    differentOutcomeRows: result?.different ?? null,
   };
 }
 
@@ -264,7 +272,8 @@ export function sampleExclusions(
 export function modelAudit(session) {
   const { models, olderModels } = listedModels(session);
   const records = models.map(({ name, model }) => {
-    const inputWeights = inputWeightAudit(model);
+    const inputWeights = fitValueAudit(model, model.inputWeights),
+      outcomeValues = fitValueAudit(model, model.outcomeValues);
     return {
       name,
       command: model.shownFit?.command ?? model.command ?? "",
@@ -285,6 +294,8 @@ export function modelAudit(session) {
           : null,
       inputWeightSummary: inputWeights.summary,
       inputWeightSource: inputWeights.source,
+      outcomeValueSummary: outcomeValues.summary,
+      outcomeSource: outcomeValues.source,
       clusters: Number.isInteger(model.clusters) ? model.clusters : null,
       warnings: Array.isArray(model.warnings) ? model.warnings : [],
       reference:
@@ -321,7 +332,8 @@ export function modelAudit(session) {
   const comparisons = [];
   for (let i = 0; i < records.length; i++) {
     const a = records[i],
-      leftCache = { values: null };
+      weightCache = { values: null },
+      outcomeCache = { values: null };
     for (let j = i + 1; j < records.length; j++) {
       const b = records[j],
         choices = {
@@ -360,7 +372,8 @@ export function modelAudit(session) {
           b: b.name,
           overlap: null,
           ...choices,
-          ...compareInputWeights(a, b, 0, leftCache),
+          ...compareInputWeights(a, b, 0, weightCache),
+          ...compareOutcomeValues(a, b, 0, outcomeCache),
         });
         continue;
       }
@@ -373,16 +386,19 @@ export function modelAudit(session) {
         onlyA: a.sample.size - shared,
         onlyB: b.sample.size - shared,
         ...choices,
-        ...compareInputWeights(a, b, shared, leftCache),
+        ...compareInputWeights(a, b, shared, weightCache),
+        ...compareOutcomeValues(a, b, shared, outcomeCache),
       });
     }
   }
   return {
     olderModels,
-    models: records.map(({ sample, inputWeightSource, ...record }) => ({
-      ...record,
-      sampleKnown: sample !== null,
-    })),
+    models: records.map(
+      ({ sample, inputWeightSource, outcomeSource, ...record }) => ({
+        ...record,
+        sampleKnown: sample !== null,
+      }),
+    ),
     comparisons,
   };
 }
