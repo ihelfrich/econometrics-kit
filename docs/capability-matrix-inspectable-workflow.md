@@ -95,6 +95,19 @@ The panel covariance matrix matches 24 recorded Stata 17 reference commands, inc
 
 The numerical reference for the Medicaid exemplar lives with the hosted dataset in `scripts/causal-practice/check-medicaid-heterogeneity.R`. The executable cross-runtime check is `scripts/causal-practice/check-medicaid-console-numerics.mjs` in the site repository. The candidate branch's browser checks exercise the actual Models drawer. Unit and browser passes establish these supported behaviors; they do not establish classroom effectiveness or general usability.
 
+## Absorbed-regression sample route (draft candidate)
+
+For supported `areg` fits, the Models drawer now records how many source
+observations passed command selection, complete model variables, the absorbed
+ID, the requested cluster variable, and the weight filter. It shows the
+missing outcome and predictor counts within the command-selected rows; those
+variable counts may overlap. Each excluded stage can page through fit-time
+observation numbers. A surviving row can open at its current location in the
+Data browser, while a dropped row remains in the fit-time list without a
+current-row link. The route follows the estimator's actual filtering order
+and does not reconstruct rows removed before they entered memory. Failed
+fits leave the preceding valid model and its route in place.
+
 ## Portable Console replay (draft candidate)
 
 A Console project ZIP can include `session/replay.json` and the bytes of earlier file versions in `session/replay-data.bin`. The manifest records file changes and runs in order, with input and output SHA-256 fingerprints, return codes, result counts, and the final model audit. It also hashes a deterministic DTA export and session summary. Opening a ZIP with a replay adds its files and scripts without loading a dataset into memory. **Verify clean rerun** executes the recorded steps in a separate worker. It checks every file fingerprint before execution, then compares the recorded outcomes and final data. A mismatch or cancellation leaves the user's current session in place. Once verification passes, **Use verified session** makes the recreated data and models available in the Console. The browser's file shelf changes with the adopted session in one transaction; if that write fails, adoption stops before replacing the current session. **Return to previous session** restores the earlier in-memory state and file shelf within that browser tab. The ZIP keeps its analysis trail even when a stopped run, incomplete outcome, or size limit prevents a clean replay from being included.
