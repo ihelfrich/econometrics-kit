@@ -717,7 +717,7 @@ function showCoefficientIntervals(models, matching) {
     note = document.createElement("p");
   heading.textContent = `95% intervals for ${term}`;
   note.textContent =
-    "Intervals use each fit's covariance and t reference. Compare sample overlap and inference choices above.";
+    "Intervals use each fit's covariance and t or normal reference. Compare sample overlap and inference choices above.";
   const plotted = new Set(rows.map((row) => row.name)),
     pairs = (modelAuditNow.comparisons ?? []).filter(
       (pair) => plotted.has(pair.a) && plotted.has(pair.b),
@@ -971,6 +971,12 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     const fit = model.fit;
     detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
     item.append(title, detail);
+    for (const message of model.warnings ?? []) {
+      const warning = document.createElement("p");
+      warning.className = "console-model-sample-warning";
+      warning.textContent = message;
+      item.append(warning);
+    }
     if (model.specification) {
       const details = document.createElement("details"),
         summary = document.createElement("summary"),

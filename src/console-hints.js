@@ -554,8 +554,7 @@ function refused(record, message, help) {
     // vce(hc2), seed(...), corr(...): an option named with what it holds.
     given = /^([a-z]\w*\([^;]*?\))(?: \S+)? (?:is|are) not/.exec(first),
     // The rest of the message after its semicolon says what runs here:
-    // "; format() is", "; use vce(robust)", "; xtreg clusters on the
-    // panel variable here: vce(cluster state)".
+    // "; format() is" or "; use vce(robust)".
     instead = /;\s*\S/.test(first),
     said = record.hint?.trim();
   if (/^merge m:m\b/.test(first))
