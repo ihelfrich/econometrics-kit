@@ -243,7 +243,17 @@ const deleted = [];
 // window's work is lost.
 const textsOf = (files) => new Map(files.map(({ name, text }) => [name, text]));
 let base = textsOf(project.files),
-  written = null;
+  written = null,
+  scriptStorage = null;
+function showScriptStorage(saved) {
+  if (scriptStorage === saved) return;
+  scriptStorage = saved;
+  const notice = $("console-save-state");
+  notice.dataset.state = saved ? "saved" : "error";
+  notice.textContent = saved
+    ? "Scripts saved in this browser; data in memory is temporary. Download a project ZIP to keep the scripts and added files."
+    : "Scripts are not being saved in this browser. Open More → Project → Download project before leaving.";
+}
 /**
  * Takes in the do-files another window kept. Returns whether this window's
  * files changed.
@@ -286,11 +296,14 @@ function save() {
         paint();
       }
     }
-    written = JSON.stringify(project);
-    localStorage.setItem(PROJECT_KEY, written);
+    const next = JSON.stringify(project);
+    localStorage.setItem(PROJECT_KEY, next);
+    written = next;
     base = textsOf(project.files);
+    showScriptStorage(true);
   } catch {
-    // Storage can be full or unavailable; the page still works without it.
+    // Keep the current scripts in memory and tell the user to export them.
+    showScriptStorage(false);
   }
 }
 window.addEventListener("storage", (event) => {
@@ -2017,6 +2030,7 @@ $("map-export").addEventListener("click", () => {
   ].join(" ");
 });
 source.value = project.files[project.active].text;
+save();
 showTabs();
 paint();
 

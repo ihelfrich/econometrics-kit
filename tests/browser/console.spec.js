@@ -141,6 +141,43 @@ regress y x [fw=w]`);
   expect(results.violations).toEqual([]);
 });
 
+test("script storage failure stays visible and project export still works", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "stataverse:console:project:v1")
+        throw new DOMException("Storage full", "QuotaExceededError");
+      return window.originalSetItem.call(this, key, value);
+    };
+  });
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const notice = page.locator("#console-save-state");
+  await expect(notice).toContainText("Scripts are not being saved");
+  await page.locator("#console-source").fill("display 42");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 1 command");
+  await expect(notice).toContainText("Download project before leaving");
+  const waiting = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const download = await waiting;
+  const bytes = Buffer.concat(
+    await (await download.createReadStream()).toArray(),
+  );
+  expect(strFromU8(unzipSync(bytes)["analysis-project/main.do"])).toBe(
+    "display 42",
+  );
+  await page.evaluate(() => {
+    Storage.prototype.setItem = window.originalSetItem;
+  });
+  await page.locator("#console-source").fill("display 43");
+  await expect(notice).toContainText("Scripts saved in this browser");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 for (const fallback of [false, true])
   test(`the console runs a do-file on the new runtime through ${fallback ? "the page" : "a worker"}`, async ({
     page,
