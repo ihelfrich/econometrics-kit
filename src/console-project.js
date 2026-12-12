@@ -9,6 +9,9 @@ import { crc32 } from "./console-zip.js";
 import packageInfo from "../package.json" with { type: "json" };
 
 const SYSUSE = /^(\s*)sysuse\s+("?)([A-Za-z_]\w*)(?:\.dta)?\2\s*(,.*)?$/;
+export const PROJECT_ZIP_LIMIT = 60_000_000;
+const PROJECT_ENTRY_LIMIT = 100;
+const encoder = new TextEncoder();
 
 /**
  * A do-file as it should read on the student's computer: sysuse of one of
@@ -40,7 +43,7 @@ function readme(files, used, added, hasResults) {
     "An Econometrics Kit analysis project",
     "===========================================",
     "",
-    `Made with Econometrics Kit ${packageInfo.version}. Open this ZIP in the Console to restore its original do-files and referenced files. Run the do-file again to recreate results; stored fits and live memory are not in this archive.`,
+    `Made with Econometrics Kit ${packageInfo.version}. Open this ZIP in the Console to restore its original do-files and all added files. Run the do-file again to recreate results; stored fits and live memory are not in this archive.`,
     "",
     "To run it in a full desktop installation:",
     "",
@@ -123,8 +126,8 @@ function patterns(text) {
 /**
  * The project as the bytes of a .zip file. files: [{ name, text }]; added:
  * the student's own files as [{ name, data, made }] with text or bytes;
- * typed: the commands run from the command line, which may use files too.
- * Graphs the do-files exported (made) are always carried.
+ * typed: the commands run from the command line (kept for callers of this
+ * export API). Every added file is carried, including unreferenced files.
  */
 export function projectZip(
   files,
@@ -137,19 +140,10 @@ export function projectZip(
     entries = files.map((file) => ({
       name: file.name,
       data: localise(file.text, used).replace(/\r?\n/g, "\r\n"),
-    })),
-    // Only the added files the commands mention are worth carrying.
-    mentioned = added.filter(
-      (file) =>
-        file.made ||
-        [typed, ...files.map((each) => each.text)].some((text) =>
-          mentions(text, file.name),
-        ),
-    );
+    }));
   for (const id of used)
     entries.push({ name: `data/${id}.dta`, data: datasetFile(id, now) });
-  for (const file of mentioned)
-    entries.push({ name: file.name, data: file.data });
+  for (const file of added) entries.push({ name: file.name, data: file.data });
   if (results.trim())
     entries.push({ name: "session/results.log", data: results });
   entries.push({
@@ -160,7 +154,7 @@ export function projectZip(
         formatVersion: 1,
         engineVersion: packageInfo.version,
         scripts: files,
-        files: mentioned.map(({ name, made, written }) => ({
+        files: added.map(({ name, made, written }) => ({
           name,
           made: !!made,
           written: !!written,
@@ -171,28 +165,53 @@ export function projectZip(
     ),
   });
   entries.push({
-    name: "README.txt",
-    data: readme(files, used, mentioned, !!results.trim()),
+    name: added.some((file) => /^README\.txt$/i.test(file.name))
+      ? "session/README.txt"
+      : "README.txt",
+    data: readme(files, used, added, !!results.trim()),
   });
-  return zip(
-    entries.map((entry) => ({
-      ...entry,
-      name: `analysis-project/${entry.name}`,
-    })),
-    now,
-  );
+  const archiveEntries = entries.map((entry) => ({
+    ...entry,
+    name: `analysis-project/${entry.name}`,
+  }));
+  if (archiveEntries.length > PROJECT_ENTRY_LIMIT)
+    throw Error(
+      `This project has more than ${PROJECT_ENTRY_LIMIT} ZIP entries. Download files individually from Data, then remove enough files to export a project.`,
+    );
+  if (
+    new Set(archiveEntries.map((entry) => entry.name)).size !==
+    archiveEntries.length
+  )
+    throw Error(
+      "The project has duplicate ZIP names. Download the conflicting file individually from Data and rename or remove it before exporting.",
+    );
+  const size = archiveEntries.reduce((total, entry) => {
+    const nameBytes = encoder.encode(entry.name).length;
+    const dataBytes =
+      typeof entry.data === "string"
+        ? encoder.encode(entry.data).length
+        : entry.data.byteLength;
+    return total + 76 + 2 * nameBytes + dataBytes;
+  }, 22);
+  if (size > PROJECT_ZIP_LIMIT)
+    throw Error(
+      "This project exceeds the 60 MB reopen limit. Download files individually from Data, then remove enough files to export a project.",
+    );
+  const bytes = zip(archiveEntries, now);
+  readProjectZip(bytes);
+  return bytes;
 }
 
 /** Read only the bounded, uncompressed ZIP format this Console writes. */
 export function readProjectZip(bytes) {
-  if (!(bytes instanceof Uint8Array) || bytes.length > 60_000_000)
+  if (!(bytes instanceof Uint8Array) || bytes.length > PROJECT_ZIP_LIMIT)
     throw Error("This project is larger than the 60 MB reopen limit.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
     contents = new Map(),
     decoder = new TextDecoder("utf-8", { fatal: true });
   let at = 0;
   while (at + 4 <= bytes.length && view.getUint32(at, true) === 0x04034b50) {
-    if (contents.size >= 100 || at + 30 > bytes.length)
+    if (contents.size >= PROJECT_ENTRY_LIMIT || at + 30 > bytes.length)
       throw Error("The project archive has too many or incomplete files.");
     const flags = view.getUint16(at + 6, true),
       method = view.getUint16(at + 8, true),
@@ -268,7 +287,7 @@ export function readProjectZip(bytes) {
     if (
       !file ||
       !/^[^/\\\x00-\x1f]{1,120}$/.test(file.name) ||
-      /^(?:\.\.?|README\.txt)$/i.test(file.name)
+      /^(?:\.\.?)$/.test(file.name)
     )
       throw Error("A project data file has an invalid name.");
     const data = contents.get(`analysis-project/${file.name}`);

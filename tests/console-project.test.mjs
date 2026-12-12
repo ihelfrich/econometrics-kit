@@ -205,7 +205,7 @@ test("a zip written here is one any unzip program reads", () => {
   assert.equal(crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
 });
 
-test("a downloaded project uses the data folder in place of sysuse", () => {
+test("a downloaded project keeps unreferenced files and localises sysuse", () => {
   const used = new Set();
   assert.equal(
     localise(
@@ -239,6 +239,7 @@ test("a downloaded project uses the data folder in place of sysuse", () => {
       "analysis-project/more.do",
       "analysis-project/data/trade.dta",
       "analysis-project/mine.csv",
+      "analysis-project/unused.csv",
       "analysis-project/session/project.json",
       "analysis-project/README.txt",
     ],
@@ -248,12 +249,57 @@ test("a downloaded project uses the data folder in place of sysuse", () => {
     'use "data/trade.dta", clear\r\ndo "more.do"\r\n',
   );
   assert.match(text("analysis-project/README.txt"), /do main\.do/);
+  assert.equal(text("analysis-project/unused.csv"), "x\n1\n");
+  assert.deepEqual(
+    readProjectZip(
+      projectZip(
+        [{ name: "main.do", text: "display 1" }],
+        [{ name: "unused.csv", data: "x\n1\n" }],
+      ),
+    ).files.map((file) => file.name),
+    ["unused.csv"],
+  );
   // The dataset in the folder is the one sysuse loads here.
   const trade = readDta(back.get("analysis-project/data/trade.dta")),
     data = new Dataset();
   data.restore({ defaultType: "float", ...trade });
   assert.equal(data.n, 240);
   assert.equal(trade.variables[2].label, "Exports (millions)");
+});
+
+test("project export refuses archives that cannot reopen and keeps a user's README", () => {
+  const scripts = [{ name: "main.do", text: "display 1" }];
+  assert.throws(
+    () =>
+      projectZip(
+        scripts,
+        Array.from({ length: 98 }, (_, i) => ({
+          name: `extra-${i}.txt`,
+          data: "x",
+        })),
+      ),
+    /more than 100 ZIP entries/,
+  );
+  assert.throws(
+    () =>
+      projectZip(scripts, [
+        { name: "large.csv", data: new Uint8Array(60_000_000) },
+      ]),
+    /60 MB reopen limit/,
+  );
+  const archive = projectZip(scripts, [
+    { name: "README.txt", data: "my own notes\n" },
+  ]);
+  const contents = unzip(archive);
+  assert.equal(
+    new TextDecoder().decode(contents.get("analysis-project/README.txt")),
+    "my own notes\n",
+  );
+  assert.ok(contents.has("analysis-project/session/README.txt"));
+  assert.equal(
+    new TextDecoder().decode(readProjectZip(archive).files[0].data),
+    "my own notes\n",
+  );
 });
 
 test("a map with Start a do-file steps writes several files that run together", () => {
