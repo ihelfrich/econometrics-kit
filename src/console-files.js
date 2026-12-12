@@ -160,6 +160,31 @@ export async function openShelf(database = "stataverse-console-files") {
       remove(name) {
         return request(store("readwrite").delete(name));
       },
+      replaceAll(files) {
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STORE, "readwrite"),
+            entries = transaction.objectStore(STORE);
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () =>
+            reject(transaction.error ?? Error("File storage was interrupted."));
+          transaction.onerror = () =>
+            reject(transaction.error ?? Error("File storage failed."));
+          try {
+            entries.clear();
+            for (const [name, file] of files)
+              entries.put({
+                name,
+                blob: file.blob,
+                made: !!file.made,
+                written: !!file.written,
+                at: Date.now(),
+              });
+          } catch (error) {
+            transaction.abort();
+            reject(error);
+          }
+        });
+      },
     };
   } catch {
     return null;
