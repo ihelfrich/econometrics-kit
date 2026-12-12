@@ -1045,6 +1045,60 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       summary.textContent = `Panel fit (${estimator}): ${fit.panels === null ? "panel count unavailable" : `${fit.panels.toLocaleString("en-US")} panels`}; within R² ${shown(fit.withinRSquared)}, between R² ${shown(fit.betweenRSquared)}, overall R² ${shown(fit.overallRSquared)}.`;
       item.append(summary);
     }
+    if (model.withinVariation?.length) {
+      const details = document.createElement("details"),
+        heading = document.createElement("summary"),
+        explanation = document.createElement("p"),
+        terms = document.createElement("ul");
+      details.className = "console-model-within-variation";
+      heading.textContent = "Variation behind FE coefficients";
+      explanation.textContent =
+        "For each slope, the retained share is the weighted within-panel variation left after the other fitted slopes are projected out. RMS values are in the predictor’s units. This describes the fitted design; it does not establish exogeneity or a causal effect.";
+      details.append(heading, explanation, terms);
+      let shown = 0;
+      const appendTerms = () => {
+        for (const term of model.withinVariation.slice(shown, shown + 10)) {
+          const row = document.createElement("li"),
+            label = document.createElement("strong");
+          label.textContent = `${term.term}: `;
+          row.append(label);
+          if (
+            term.retainedShare === null ||
+            term.rawWithinRms === null ||
+            term.conditionalWithinRms === null
+          ) {
+            row.append("conditional variation unavailable");
+          } else {
+            const meter = document.createElement("meter");
+            meter.min = 0;
+            meter.max = 1;
+            meter.value = term.retainedShare;
+            meter.setAttribute(
+              "aria-label",
+              `${term.term} retained within variation`,
+            );
+            row.append(
+              `${(100 * term.retainedShare).toFixed(1)}% retained · raw RMS ${term.rawWithinRms.toPrecision(4)} · conditional RMS ${term.conditionalWithinRms.toPrecision(4)} `,
+              meter,
+            );
+          }
+          terms.append(row);
+        }
+        shown = Math.min(shown + 10, model.withinVariation.length);
+      };
+      appendTerms();
+      if (model.withinVariation.length > 10) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.textContent = "Show next 10 terms";
+        more.addEventListener("click", () => {
+          appendTerms();
+          if (shown === model.withinVariation.length) more.remove();
+        });
+        details.append(more);
+      }
+      item.append(details);
+    }
     if (model.inputWeightSummary) {
       const held = model.inputWeightSummary,
         summary = document.createElement("p"),

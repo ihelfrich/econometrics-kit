@@ -1582,6 +1582,41 @@ function xtreg(session, text, ctx) {
     position = fullNames.map((_, k) =>
       k === columns.length ? K : active.indexOf(columns[k]),
     );
+  // Frisch-Waugh-Lovell: for a kept within slope j, the weighted sum of
+  // squares left after the other within regressors is 1 / (X'WX)^-1[j,j].
+  // Keep only these summaries, not another copy of the fit-time data.
+  const weightTotal = wt ? sum(wt) : N;
+  const withinVariation = useFe
+    ? position.map((at, k) => {
+        if (k === columns.length || at < 0) return null;
+        let raw = 0;
+        for (let i = 0; i < N; i++) {
+          const value = x[at][i] - xBar[at][i];
+          raw += (wt ? wt[i] : 1) * value * value;
+        }
+        const inverseDiagonal = within.inverse[at]?.[at],
+          conditional = 1 / inverseDiagonal,
+          share = conditional / raw;
+        if (
+          !(raw > 0) ||
+          !Number.isFinite(raw) ||
+          !(inverseDiagonal > 0) ||
+          !Number.isFinite(inverseDiagonal) ||
+          !Number.isFinite(conditional) ||
+          !Number.isFinite(share) ||
+          share < -1e-8 ||
+          share > 1 + 1e-8 ||
+          !(weightTotal > 0) ||
+          !Number.isFinite(weightTotal)
+        )
+          return null;
+        return {
+          rawWithinRms: Math.sqrt(raw / weightTotal),
+          conditionalWithinRms: Math.sqrt(conditional / weightTotal),
+          retainedShare: Math.max(0, Math.min(1, share)),
+        };
+      })
+    : null;
   // A compact, fit-time route for every source observation. Each row keeps
   // its first exclusion reason; no page of the data is copied into a model.
   const exclusionReason = new Uint8Array(data.n).fill(1);
@@ -1621,6 +1656,7 @@ function xtreg(session, text, ctx) {
     r2_w: r2.within,
     r2_b: r2.between,
     r2_o: r2.overall,
+    withinVariation,
     sigma_u: sigmaU,
     sigma_e: finite(Math.sqrt(sigmaE2)),
     sample: rows,

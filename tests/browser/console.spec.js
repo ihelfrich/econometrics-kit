@@ -104,6 +104,41 @@ replace y = y + 10 if id == 1`);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("Models drawer explains conditional within variation for FE slopes", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + id/3 + mod(_n,3)/5
+generate z = 0.7*t + sin(_n) + id/4
+generate w = 1 + mod(id,3)
+generate y = 1 + 0.8*x - 0.4*z + id/5 + mod(_n,3)
+xtset id t
+quietly xtreg y x z [aw=w], fe
+estimates store weighted
+replace y = y + 10 if id == 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 12 commands",
+  );
+  await drawer(page, "models");
+  const variation = page.locator(".console-model-within-variation").first();
+  await expect(variation).toHaveCount(1);
+  await variation.locator("summary").click();
+  await expect(variation).toContainText("34.2% retained");
+  await expect(variation).toContainText("raw RMS 1.129");
+  await expect(variation).toContainText("conditional RMS 0.6607");
+  await expect(variation.locator("meter")).toHaveCount(2);
+  await expect(variation).toContainText(
+    "does not establish exogeneity or a causal effect",
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("Models drawer exposes fitted commands and distinguishes weight expressions", async ({
   page,
 }) => {

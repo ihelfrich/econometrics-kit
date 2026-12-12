@@ -680,6 +680,56 @@ xtset id t`).rc,
     assert.deepEqual(model.fit, fitAtEstimate.get(model.name));
 });
 
+test("FE conditional within variation matches an independent weighted projection", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 24
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + id/3 + mod(_n,3)/5
+generate z = 0.7*t + sin(_n) + id/4
+generate w = 1 + mod(id,3)
+generate y = 1 + 0.8*x - 0.4*z + id/5 + mod(_n,3)
+xtset id t
+quietly xtreg y x z [aw=w], fe
+estimates store weighted`);
+  assert.equal(result.rc, 0, JSON.stringify(result.output));
+  const held = result.memory.modelAudit.models.find(
+    (model) => model.name === "weighted",
+  );
+  const terms = new Map(held.withinVariation.map((term) => [term.term, term]));
+  assert.deepEqual([...terms.keys()], ["x", "z"]);
+  // Reference: R lm(x_within ~ z_within - 1, weights=w), then weighted
+  // residual SS divided by raw weighted within SS. R uses unscaled weights;
+  // analytic-weight normalization does not change these ratios or RMS values.
+  for (const [name, rawSs, conditionalSs] of [
+    ["x", 61.200000000000017, 20.955825098808724],
+    ["z", 61.808100276046524, 21.164048024092516],
+  ]) {
+    const term = terms.get(name);
+    // Generated variables use the Console's Stata-style float storage;
+    // the R reference above uses double precision throughout.
+    assert.ok(Math.abs(term.retainedShare - conditionalSs / rawSs) < 1e-7);
+    assert.ok(Math.abs(term.rawWithinRms - Math.sqrt(rawSs / 48)) < 1e-7);
+    assert.ok(
+      Math.abs(term.conditionalWithinRms - Math.sqrt(conditionalSs / 48)) <
+        1e-7,
+    );
+  }
+  const after = session.run("replace y = y + 10 if id == 1\ngsort -t");
+  assert.equal(after.rc, 0);
+  assert.deepEqual(
+    after.memory.modelAudit.models.find((model) => model.name === "weighted")
+      .withinVariation,
+    held.withinVariation,
+  );
+  assert.equal(
+    session.run("quietly xtreg y x z, re").memory.modelAudit.models.at(-1)
+      .withinVariation,
+    null,
+  );
+});
+
 test("an unavailable panel R-squared stays unavailable in the model card", () => {
   const session = createConsoleSession();
   const result = session.run(`clear
