@@ -922,6 +922,12 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     await reopened.goto("/Console/");
     await expect(reopened.locator("#console-status")).toHaveText("Ready.");
     await reopened.locator("#console-source").fill("display 99");
+    await reopened.locator("#console-file").setInputFiles({
+      name: "prior.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Only in the previous session.\n"),
+    });
+    await expect(reopened.locator("#console-own")).toContainText("prior.txt");
     const beforeOpenMemory = await reopened
       .locator("#console-memory")
       .innerText();
@@ -963,7 +969,40 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     await expect(reopened.locator("#console-status")).toContainText(
       "Clean rerun verified",
     );
-    reopened.on("dialog", (dialog) => dialog.accept());
+    let dismissReturnFiles = false;
+    reopened.on("dialog", (dialog) => {
+      if (dismissReturnFiles && dialog.message().startsWith("Files changed"))
+        dialog.dismiss();
+      else dialog.accept();
+    });
+    await reopened.evaluate(() => {
+      window.originalFilePut = IDBObjectStore.prototype.put;
+      let writes = 0;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (++writes === 2)
+          throw new DOMException("Storage full", "QuotaExceededError");
+        return window.originalFilePut.apply(this, args);
+      };
+    });
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "could not save its files",
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeVerify,
+    );
+    const failedVisit = await context.newPage();
+    await failedVisit.goto("/Console/");
+    await expect(failedVisit.locator("#console-own")).toContainText(
+      "prior.txt",
+    );
+    await expect(failedVisit.locator("#console-own")).toContainText(
+      "panel.csv",
+    );
+    await failedVisit.close();
+    await reopened.evaluate(() => {
+      IDBObjectStore.prototype.put = window.originalFilePut;
+    });
     await menu(reopened, "#console-verify-project");
     await expect(reopened.locator("#console-status")).toContainText(
       "Using the verified project",
@@ -971,6 +1010,18 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     await expect(reopened.locator("#console-memory")).toContainText(
       "4 observations, 3 variables",
     );
+    const adoptedVisit = await context.newPage();
+    await adoptedVisit.goto("/Console/");
+    await expect(adoptedVisit.locator("#console-own")).toContainText(
+      "panel.csv",
+    );
+    await expect(adoptedVisit.locator("#console-own")).toContainText(
+      "notes.txt",
+    );
+    await expect(adoptedVisit.locator("#console-own")).not.toContainText(
+      "prior.txt",
+    );
+    await adoptedVisit.close();
     await command.fill("display _b[x]");
     await command.press("Enter");
     await expect(reopened.locator("#console-output")).toContainText("2");
@@ -996,6 +1047,38 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     } finally {
       await secondContext.close();
     }
+    await reopened.locator("#console-file").setInputFiles({
+      name: "newer.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Only in the adopted session.\n"),
+    });
+    await expect(reopened.locator("#console-own")).toContainText("newer.txt");
+    dismissReturnFiles = true;
+    await menu(reopened, "#console-return-session");
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "4 observations, 3 variables",
+    );
+    await expect(reopened.locator("#console-own")).toContainText("newer.txt");
+    dismissReturnFiles = false;
+    await reopened.evaluate(() => {
+      window.originalFilePut = IDBObjectStore.prototype.put;
+      let writes = 0;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (++writes === 2)
+          throw new DOMException("Storage full", "QuotaExceededError");
+        return window.originalFilePut.apply(this, args);
+      };
+    });
+    await menu(reopened, "#console-return-session");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "could not save its files",
+    );
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "4 observations, 3 variables",
+    );
+    await reopened.evaluate(() => {
+      IDBObjectStore.prototype.put = window.originalFilePut;
+    });
     await menu(reopened, "#console-return-session");
     await expect(reopened.locator("#console-status")).toContainText(
       "previous in-memory session is back",
@@ -1006,6 +1089,12 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     await expect(reopened.locator("#console-variable-table")).toContainText(
       "z",
     );
+    const returnedVisit = await context.newPage();
+    await returnedVisit.goto("/Console/");
+    await expect(returnedVisit.locator("#console-own")).toContainText(
+      "prior.txt",
+    );
+    await returnedVisit.close();
     await expect(reopened.locator(".console-tab")).toHaveText([
       "main.do",
       "panel_analysis.do",

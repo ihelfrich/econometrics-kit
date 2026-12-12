@@ -2598,6 +2598,33 @@ async function useVerifiedReplay() {
       "The verified session is no longer ready, or the current session became busy. Nothing was replaced.";
     return;
   }
+  const adoptedUploads = new Map(
+    ready.files.map((file) => [
+      file.name,
+      {
+        blob: new Blob([file.data]),
+        made: file.made,
+        written: file.written,
+      },
+    ]),
+  );
+  try {
+    await shelf?.replaceAll(adoptedUploads);
+  } catch (error) {
+    status.textContent = `The verified session was not used: this browser could not save its files (${error.message}). The current session is unchanged.`;
+    return;
+  }
+  if (replayCheck !== ready || isRunning || waiting.size) {
+    try {
+      await shelf?.replaceAll(uploads);
+      status.textContent =
+        "The verified session is no longer ready, or the current session became busy. Nothing was replaced.";
+    } catch {
+      status.textContent =
+        "The current session is unchanged, but its files could not be restored in this browser. Download a project ZIP before leaving this tab.";
+    }
+    return;
+  }
   if (previousSession?.worker) previousSession.worker.terminate();
   previousSession = {
     worker,
@@ -2628,12 +2655,8 @@ async function useVerifiedReplay() {
   journal = restored.steps;
   journalBase = restored.base;
   uploads.clear();
-  for (const file of ready.files)
-    uploads.set(file.name, {
-      blob: new Blob([file.data]),
-      made: file.made,
-      written: file.written,
-    });
+  for (const [name, file] of adoptedUploads) uploads.set(name, file);
+  previousSession.adoptedUploads = new Map(uploads);
   ranTyped.length = 0;
   openedHistory = ready.history;
   openedTrails = [];
@@ -2683,11 +2706,27 @@ returnSession.addEventListener("click", async () => {
     )
   )
     return;
+  if (
+    (uploads.size !== previousSession.adoptedUploads.size ||
+      [...uploads].some(
+        ([name, file]) => previousSession.adoptedUploads.get(name) !== file,
+      )) &&
+    !window.confirm(
+      "Files changed since the verified project was opened. Return to the previous session and replace those newer files in this browser? Download them or the project first if you need them.",
+    )
+  )
+    return;
   if (!mayReplaceData("Return to the previous session")) return;
   const prior = previousSession;
   if (!prior.worker && !prior.local) {
     status.textContent =
       "The previous session is no longer available in this tab.";
+    return;
+  }
+  try {
+    await shelf?.replaceAll(prior.uploads);
+  } catch (error) {
+    status.textContent = `The previous session was not restored: this browser could not save its files (${error.message}). The verified session is unchanged.`;
     return;
   }
   worker?.terminate();
