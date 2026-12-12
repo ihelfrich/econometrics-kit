@@ -197,13 +197,15 @@ function ask(message, progress, stream, { kept = true } = {}) {
                 ? local.removeFile(message.name)
                 : message.kind === "peek"
                   ? local.peek(message.request)
-                  : message.kind === "export"
-                    ? local.exportData(
-                        message.canonical ? new Date(0) : undefined,
-                      )
-                    : message.kind === "read"
-                      ? { file: local.readFile(message.name) }
-                      : local.reset(message.dataset),
+                  : message.kind === "sample-exclusions"
+                    ? local.sampleExclusions(message.request)
+                    : message.kind === "export"
+                      ? local.exportData(
+                          message.canonical ? new Date(0) : undefined,
+                        )
+                      : message.kind === "read"
+                        ? { file: local.readFile(message.name) }
+                        : local.reset(message.dataset),
       ).then((reply) => recordRunOutcome(message, reply));
     } catch (error) {
       return Promise.reject(error);
@@ -942,6 +944,67 @@ function showCoefficients() {
   table.append(body);
   root.append(table);
 }
+async function appendSampleExclusions(
+  root,
+  modelIndex,
+  modelName,
+  stage,
+  from,
+) {
+  const reply = await ask({
+      kind: "sample-exclusions",
+      request: { modelIndex, modelName, stage, from, count: 50 },
+    }),
+    list = root.querySelector("ul") ?? document.createElement("ul");
+  if (!list.parentNode) {
+    const note = document.createElement("p");
+    note.textContent =
+      "Observation numbers at fit are fixed. A surviving row opens with its current values, which may have changed.";
+    root.append(note, list);
+  }
+  for (const row of reply.rows) {
+    const item = document.createElement("li");
+    item.textContent = `Fit observation ${row.fitObservation}; `;
+    if (row.currentObservation === null)
+      item.append("no longer in the data in memory.");
+    else {
+      item.append(`current observation ${row.currentObservation} `);
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "console-sample-action";
+      open.textContent = "View current row";
+      open.addEventListener("click", () =>
+        browser.open(`in ${row.currentObservation}`, false),
+      );
+      item.append(open);
+    }
+    list.append(item);
+  }
+  root.querySelector(".console-sample-more")?.remove();
+  if (from + reply.rows.length < reply.total) {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "console-sample-more console-sample-action";
+    more.textContent = `Show next ${Math.min(50, reply.total - from - reply.rows.length)} observations`;
+    more.addEventListener("click", async () => {
+      more.disabled = true;
+      try {
+        await appendSampleExclusions(
+          root,
+          modelIndex,
+          modelName,
+          stage,
+          from + reply.rows.length,
+        );
+      } catch (error) {
+        more.disabled = false;
+        root.append(` ${error.message}`);
+      }
+    });
+    root.append(more);
+  }
+}
+
 function showModelAudit(audit = { models: [], comparisons: [] }) {
   modelAuditNow = audit;
   const root = $("console-model-audit"),
@@ -963,7 +1026,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   heading.textContent = "Specifications";
   root.append(heading);
   const list = document.createElement("ul");
-  for (const model of models) {
+  for (const [modelIndex, model] of models.entries()) {
     const item = document.createElement("li"),
       title = document.createElement("strong"),
       detail = document.createElement("span");
@@ -1009,26 +1072,32 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
               [
                 audit.rowsInMemory - audit.selectedByCommand,
                 "outside this command's if, in, or by selection",
+                1,
               ],
               [
                 audit.selectedByCommand - audit.afterPanelId,
                 `missing panel ID ${audit.panelVariable}`,
+                2,
               ],
               [
                 audit.afterPanelId - audit.afterTime,
                 `missing time value ${audit.timeVariable}`,
+                3,
               ],
               [
                 audit.afterTime - audit.afterCluster,
                 `missing cluster value ${audit.clusterVariable}`,
+                4,
               ],
               [
                 audit.afterCluster - audit.afterWeight,
                 "missing or zero weight",
+                5,
               ],
               [
                 audit.afterWeight - audit.completeCases,
                 "missing outcome or predictor value",
+                6,
               ],
             ]
           : [
@@ -1049,7 +1118,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
                 "missing, zero, or disallowed weight",
               ],
             ];
-      for (const [n, reason] of steps) {
+      for (const [n, reason, stage] of steps) {
         if (!n) continue;
         const row = document.createElement("li");
         row.textContent = `${count(n)} ${reason}`;
@@ -1075,6 +1144,35 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
             variables.append(overlap);
           }
           row.append(variables);
+        }
+        if (stage && model.sampleKnown) {
+          const show = document.createElement("button"),
+            observations = document.createElement("div");
+          show.type = "button";
+          show.className = "console-sample-action";
+          show.textContent = "Inspect observations";
+          observations.className = "console-sample-observations";
+          show.setAttribute(
+            "aria-label",
+            `Inspect observations excluded for ${reason} in ${model.name}`,
+          );
+          show.addEventListener("click", async () => {
+            show.disabled = true;
+            try {
+              await appendSampleExclusions(
+                observations,
+                modelIndex,
+                model.name,
+                stage,
+                0,
+              );
+              show.remove();
+            } catch (error) {
+              show.disabled = false;
+              observations.textContent = error.message;
+            }
+          });
+          row.append(" ", show, observations);
         }
         stages.append(row);
       }

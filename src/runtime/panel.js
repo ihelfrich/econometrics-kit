@@ -1582,6 +1582,19 @@ function xtreg(session, text, ctx) {
     position = fullNames.map((_, k) =>
       k === columns.length ? K : active.indexOf(columns[k]),
     );
+  // A compact, fit-time route for every source observation. Each row keeps
+  // its first exclusion reason; no page of the data is copied into a model.
+  const exclusionReason = new Uint8Array(data.n).fill(1);
+  for (const [stage, accepted] of [
+    selectedRows,
+    panelRows,
+    timeRows,
+    clusterRows,
+    weightRows,
+    rows,
+  ].entries())
+    for (const row of accepted) exclusionReason[row] = stage + 2;
+  for (const row of rows) exclusionReason[row] = 0;
   session.estimates = {
     command: "xtreg",
     title: header,
@@ -1618,6 +1631,7 @@ function xtreg(session, text, ctx) {
       timeVariable: feTime ? panel.time : null,
       clusterVariable: clusterVariable?.name ?? null,
       distinctUsed: rows.length,
+      exclusionReason,
     },
     vce: clustered ? "cluster" : "conventional",
     ...(clustered

@@ -515,6 +515,21 @@
 .console-sample-route ul {
   margin-top: 4px;
 }
+.console-sample-route .console-sample-action {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+.console-sample-route .console-sample-action:hover:not(:disabled) {
+  background: #edf3eb;
+}
+.console-sample-observations > p {
+  color: var(--muted);
+  font-size: 12px;
+}
 .console-interval-plot {
   padding: 0 12px 10px;
 }

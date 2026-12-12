@@ -90,7 +90,15 @@ function coefficients(model) {
   }
 }
 
-export function modelAudit(session) {
+function publicSampleAudit(model) {
+  if (!model.sampleAudit) return null;
+  // The per-row reason mask stays in the worker until a particular page is
+  // requested; routine model summaries transfer only the stage counts.
+  const { exclusionReason, ...summary } = model.sampleAudit;
+  return summary;
+}
+
+function listedModels(session) {
   const stored = [...(session.storedEstimates ?? [])],
     models = stored.slice(-MAX_MODELS).map(([name, entry]) => ({
       name,
@@ -107,6 +115,62 @@ export function modelAudit(session) {
       olderModels--;
     } else models.push({ name: "Current", model: session.estimates });
   }
+  return { models, olderModels };
+}
+
+/** A page of fit-time exclusions, with current locations only where the
+ * original observation still exists in the dataset now in memory. */
+export function sampleExclusions(
+  session,
+  { modelIndex, modelName, stage, from = 0, count = 50 },
+) {
+  const entry = listedModels(session).models[modelIndex],
+    model = entry?.model,
+    codes = model?.sampleAudit?.exclusionReason,
+    ids = model?.fitRowIds;
+  if (
+    entry?.name !== modelName ||
+    model?.command !== "xtreg" ||
+    !(codes instanceof Uint8Array) ||
+    !ids ||
+    ids.length !== codes.length ||
+    !Number.isInteger(stage) ||
+    stage < 1 ||
+    stage > 6 ||
+    !Number.isInteger(from) ||
+    from < 0
+  )
+    throw new Error(
+      "This fit's exclusion list is unavailable; open Models again.",
+    );
+  const limit = Math.min(50, Math.max(1, Math.floor(Number(count) || 50))),
+    rows = [];
+  let seen = 0;
+  for (let i = 0; i < codes.length; i++)
+    if (codes[i] === stage) {
+      if (seen >= from && rows.length < limit)
+        rows.push({ fitObservation: i + 1, rowId: ids[i] });
+      seen++;
+    }
+  const currentIds = session.data?.rowIds,
+    wanted = new Map(rows.map(({ rowId }, k) => [rowId, k]));
+  if (currentIds?.length === session.data.n)
+    for (let i = 0; i < currentIds.length; i++) {
+      const k = wanted.get(currentIds[i]);
+      if (k !== undefined) rows[k].currentObservation = i + 1;
+    }
+  return {
+    total: seen,
+    from,
+    rows: rows.map(({ fitObservation, currentObservation }) => ({
+      fitObservation,
+      currentObservation: currentObservation ?? null,
+    })),
+  };
+}
+
+export function modelAudit(session) {
+  const { models, olderModels } = listedModels(session);
   const records = models.map(({ name, model }) => ({
     name,
     command: model.shownFit?.command ?? model.command ?? "",
@@ -145,7 +209,7 @@ export function modelAudit(session) {
         : null,
     sampleAudit:
       model.command === "regress" || model.command === "xtreg"
-        ? (model.sampleAudit ?? null)
+        ? publicSampleAudit(model)
         : null,
     coefficients: coefficients(model),
     sample: sampleIds(model),

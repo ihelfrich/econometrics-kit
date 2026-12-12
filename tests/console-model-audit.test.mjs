@@ -250,6 +250,56 @@ replace y = y + 1`);
   assert.equal(random.sampleAudit.completeCases, 20);
   assert.equal(random.observations, 20);
   assert.equal(within.sampleMarkerChanged, null);
+  assert.equal("exclusionReason" in within.sampleAudit, false);
+  for (const [index, total] of [1, 1, 1, 1, 1, 2].entries())
+    assert.equal(
+      consoleSession.sampleExclusions({
+        modelIndex: 0,
+        modelName: "within",
+        stage: index + 1,
+      }).total,
+      total,
+    );
+  const request = { modelIndex: 0, modelName: "within", stage: 4 };
+  assert.deepEqual(consoleSession.sampleExclusions(request), {
+    total: 1,
+    from: 0,
+    rows: [{ fitObservation: 4, currentObservation: 4 }],
+  });
+  assert.equal(consoleSession.run("gsort -x").rc, 0);
+  const moved = consoleSession.sampleExclusions(request).rows[0];
+  assert.equal(moved.fitObservation, 4);
+  assert.notEqual(moved.currentObservation, 4);
+  assert.equal(consoleSession.run(`drop in ${moved.currentObservation}`).rc, 0);
+  assert.deepEqual(consoleSession.sampleExclusions(request).rows, [
+    { fitObservation: 4, currentObservation: null },
+  ]);
+});
+
+test("excluded observation pages are bounded and preserve fit order", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 80
+generate firm = ceil(_n / 8)
+generate year = mod(_n - 1, 8) + 1
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3)
+xtset firm year
+quietly xtreg y x if _n >= 70, fe`);
+  assert.equal(result.rc, 0);
+  const request = { modelIndex: 0, modelName: "Current", stage: 1 };
+  const first = consoleSession.sampleExclusions({ ...request, count: 1000 });
+  assert.equal(first.total, 69);
+  assert.equal(first.rows.length, 50);
+  assert.equal(first.rows[0].fitObservation, 1);
+  const second = consoleSession.sampleExclusions({ ...request, from: 50 });
+  assert.equal(second.rows.length, 19);
+  assert.equal(second.rows[0].fitObservation, 51);
+  assert.equal(second.rows.at(-1).fitObservation, 69);
+  assert.throws(
+    () => consoleSession.sampleExclusions({ ...request, stage: 9 }),
+    /exclusion list is unavailable/,
+  );
 });
 
 test("panel frequency-weight audit counts source rows separately from reported N", () => {
