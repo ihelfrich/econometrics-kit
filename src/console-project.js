@@ -106,7 +106,7 @@ function readme(
       ? "The action trail records the order of runs, script snapshots, file changes,\nand return codes when available. The current session starts after the last\nClear; clearing discards its unsaved trail. It is an audit record and not a replay plan.\nEarlier file contents may no longer be in this ZIP; their SHA-256 fingerprints\nidentify them but cannot reconstruct them."
       : "",
     hasReplay
-      ? "The replay manifest preserves the inputs of the current session. In the Console,\nchoose Verify clean rerun to run it in a separate interpreter and compare the\nresults and model audit. This verification leaves the open session unchanged.\nEarlier file versions absent from the main project folder are in\nsession/replay-data.bin."
+      ? "The replay manifest preserves the inputs of the current session. In the Console,\nchoose Verify clean rerun to check the results, model audit, and final data in\na separate interpreter. Verification leaves the open session unchanged. If\nthe checks pass, choose Use verified session to work with the recreated data\nand models; Return to previous session is available in that browser tab.\nEarlier file versions absent from the main project folder are in\nsession/replay-data.bin."
       : "",
     "",
     "The Console implements a documented subset of commands. It is designed",
@@ -421,6 +421,10 @@ export function readProjectZip(bytes) {
       plan.startingFiles.length > 100 ||
       plan.steps.length > 20_000 ||
       !plan.steps.some((step) => step.kind === "run") ||
+      ![plan.expectedDataSha256, plan.expectedMemorySha256].every(
+        (hash) =>
+          hash === null || hash === undefined || /^[a-f0-9]{64}$/.test(hash),
+      ) ||
       !plan.startingFiles.every((step) =>
         validReplayFile(step, files, payload.length),
       ) ||

@@ -43,7 +43,12 @@ import { splitCommands } from "./runtime/dofile.js";
 import { commandLines } from "./runtime/echo.js";
 import { errorText } from "./console-wrap.js";
 import { actionTrail, describeActionTrail } from "./console-action-trail.js";
-import { captureReplay, runReplay, sha256 } from "./console-replay.js";
+import {
+  captureReplay,
+  replayJournal,
+  runReplay,
+  sha256,
+} from "./console-replay.js";
 
 const KEY = "stataverse:console:v1",
   SCHEME_KEY = "stataverse:console:scheme",
@@ -73,7 +78,8 @@ const source = $("console-source"),
 // a run is going is lost, and nothing overtakes the run.
 let worker = null,
   local = null,
-  sequence = 0;
+  sequence = 0,
+  previousSession = null;
 const waiting = new Map();
 /** Rejects every question still waiting, as when the worker is ended. */
 function abandon(error) {
@@ -81,6 +87,40 @@ function abandon(error) {
   waiting.clear();
   for (const each of lost) each.reject(error);
   return lost.length;
+}
+function activateWorker(candidate) {
+  candidate.onerror = () => {
+    candidate.terminate();
+    if (worker !== candidate) {
+      if (previousSession?.worker === candidate) {
+        previousSession.worker = null;
+        $("console-return-session").hidden = true;
+        status.textContent =
+          "The previous session stopped in the background and cannot be restored. The current session is unchanged.";
+      }
+      return;
+    }
+    worker = null;
+    const lost = abandon(
+      Object.assign(new Error("the interpreter stopped unexpectedly"), {
+        lost: true,
+      }),
+    );
+    if (!lost)
+      restart(
+        "The interpreter stopped unexpectedly. The session was cleared; the do-file text is unchanged.",
+      );
+  };
+  candidate.onmessage = ({ data: reply }) => {
+    const asked = waiting.get(reply.id);
+    if (!asked) return;
+    if (reply.progress) return asked.progress?.(reply.progress);
+    if (reply.stream) return asked.stream?.(reply.stream);
+    waiting.delete(reply.id);
+    if (reply.ok) asked.resolve(reply);
+    else asked.reject(new Error(reply.message));
+  };
+  worker = candidate;
 }
 function startWorker() {
   return new Promise((resolve) => {
@@ -109,32 +149,7 @@ function startWorker() {
     candidate.onmessage = ({ data }) => {
       if (!data.ready) return;
       clearTimeout(timer);
-      candidate.onerror = () => {
-        // The worker answers every fault in the interpreter with a message,
-        // so an error event means the worker itself has died, and with it
-        // the session. It cannot be asked anything again: replace it.
-        candidate.terminate();
-        if (worker === candidate) worker = null;
-        const lost = abandon(
-          Object.assign(new Error("the interpreter stopped unexpectedly"), {
-            lost: true,
-          }),
-        );
-        if (!lost)
-          restart(
-            "The interpreter stopped unexpectedly. The session was cleared; the do-file text is unchanged.",
-          );
-      };
-      candidate.onmessage = ({ data: reply }) => {
-        const asked = waiting.get(reply.id);
-        if (!asked) return;
-        if (reply.progress) return asked.progress?.(reply.progress);
-        if (reply.stream) return asked.stream?.(reply.stream);
-        waiting.delete(reply.id);
-        if (reply.ok) asked.resolve(reply);
-        else asked.reject(new Error(reply.message));
-      };
-      worker = candidate;
+      activateWorker(candidate);
       resolve(true);
     };
   });
@@ -183,7 +198,9 @@ function ask(message, progress, stream, { kept = true } = {}) {
                 : message.kind === "peek"
                   ? local.peek(message.request)
                   : message.kind === "export"
-                    ? local.exportData()
+                    ? local.exportData(
+                        message.canonical ? new Date(0) : undefined,
+                      )
                     : message.kind === "read"
                       ? { file: local.readFile(message.name) }
                       : local.reset(message.dataset),
@@ -2476,12 +2493,23 @@ $("console-download").addEventListener("click", async () => {
     const trail = await currentTrail();
     let captured;
     try {
+      const snapshot = journal.some((step) => step.kind === "run")
+        ? await ask({ kind: "export", canonical: true }, null, null, {
+            kept: false,
+          })
+        : null;
       captured = await captureReplay(
         journal.slice(),
         new Map(journalBase),
         added,
         fileKind,
         memoryNow.modelAudit,
+        snapshot
+          ? {
+              dataSha256: await sha256(snapshot.bytes),
+              memorySha256: await sha256(JSON.stringify(snapshot.memory)),
+            }
+          : null,
       );
     } catch (error) {
       captured = {
@@ -2527,9 +2555,187 @@ $("console-open-project").addEventListener("click", () =>
 );
 let openedReplay = null,
   openedReplayFiles = [],
+  openedReplayScripts = [],
+  openedReplayHistory = "",
   replayCheck = null;
 const verifyProject = $("console-verify-project");
+const discardReplay = $("console-discard-replay");
+const returnSession = $("console-return-session");
+discardReplay.addEventListener("click", () => {
+  if (replayCheck?.phase !== "verified") return;
+  replayCheck.abort(Error("Verified copy discarded."));
+  replayCheck = null;
+  discardReplay.hidden = true;
+  verifyProject.textContent = "Verify clean rerun of opened project";
+  status.textContent =
+    "The verified copy was discarded. The current session is unchanged.";
+});
+async function useVerifiedReplay() {
+  const ready = replayCheck;
+  if (ready?.phase !== "verified") return;
+  if (isRunning) await whenIdle();
+  if (isRunning || waiting.size) {
+    status.textContent =
+      "Wait for the current session to finish, then try again.";
+    return;
+  }
+  if (typedBlock.length) {
+    status.textContent =
+      "Finish or dismiss the open command block before changing sessions.";
+    return;
+  }
+  if (!mayReplaceData("Use the verified project in their place")) return;
+  save();
+  let restored;
+  try {
+    restored = await replayJournal(ready.replay, ready.files);
+  } catch (error) {
+    status.textContent = `The verified session was not used: ${error.message}`;
+    return;
+  }
+  if (replayCheck !== ready || isRunning || waiting.size) {
+    status.textContent =
+      "The verified session is no longer ready, or the current session became busy. Nothing was replaced.";
+    return;
+  }
+  if (previousSession?.worker) previousSession.worker.terminate();
+  previousSession = {
+    worker,
+    local,
+    journal: journal.slice(),
+    journalBase: new Map(journalBase),
+    uploads: new Map(uploads),
+    memory: memoryNow,
+    outputNodes: [...output.childNodes],
+    ranTyped: ranTyped.slice(),
+    openedHistory,
+    openedTrails: openedTrails.slice(),
+    openedReplay,
+    openedReplayFiles,
+    openedReplayScripts,
+    openedReplayHistory,
+    commandText: commandLine.value,
+    projectFiles: project.files.map((file) => ({
+      file,
+      name: file.name,
+      text: file.text,
+    })),
+    projectActive: project.active,
+    sourceText: source.value,
+  };
+  activateWorker(ready.candidate);
+  local = null;
+  journal = restored.steps;
+  journalBase = restored.base;
+  uploads.clear();
+  for (const file of ready.files)
+    uploads.set(file.name, {
+      blob: new Blob([file.data]),
+      made: file.made,
+      written: file.written,
+    });
+  ranTyped.length = 0;
+  openedHistory = ready.history;
+  openedTrails = [];
+  openedReplay = null;
+  openedReplayFiles = [];
+  openedReplayScripts = [];
+  openedReplayHistory = "";
+  const restoredScripts = addDoFiles(ready.scripts, {
+    open: true,
+    renameOld: true,
+  });
+  previousSession.adoptedProject = JSON.stringify(project.files);
+  replayCheck = null;
+  verifyProject.hidden = true;
+  verifyProject.textContent = "Verify clean rerun of opened project";
+  discardReplay.hidden = true;
+  returnSession.hidden = false;
+  commandLine.value = "";
+  output.replaceChildren();
+  show(ready.checked.records.map(quietNotes), null);
+  offerKeeping();
+  known = null;
+  showVariables(ready.checked.memory);
+  browser.refresh();
+  showUploads();
+  status.textContent = `Using the verified project: ${ready.checked.memory.observations.toLocaleString("en-US")} observations and ${ready.checked.outcomes.length} recorded runs. Its scripts are in ${restoredScripts.names.join(", ")}; previous scripts remain in their own tabs. The earlier session can be restored in this tab.${ready.checked.truncated ? " Older results were shortened in the Results window; the project ZIP retains its saved log." : ""}`;
+}
+returnSession.addEventListener("click", async () => {
+  if (!previousSession) return;
+  if (replayCheck) {
+    replayCheck.abort(Error("Returning to the previous session."));
+    replayCheck = null;
+    verifyProject.textContent = "Verify clean rerun of opened project";
+    discardReplay.hidden = true;
+  }
+  if (isRunning) await whenIdle();
+  if (isRunning || waiting.size) {
+    status.textContent =
+      "Wait for the current session to finish, then try again.";
+    return;
+  }
+  save();
+  if (
+    JSON.stringify(project.files) !== previousSession.adoptedProject &&
+    !window.confirm(
+      "Do-files changed since the verified project was opened. Return to the previous session and discard those newer edits? Download the project first if you need them.",
+    )
+  )
+    return;
+  if (!mayReplaceData("Return to the previous session")) return;
+  const prior = previousSession;
+  if (!prior.worker && !prior.local) {
+    status.textContent =
+      "The previous session is no longer available in this tab.";
+    return;
+  }
+  worker?.terminate();
+  worker = null;
+  local = prior.local;
+  if (prior.worker) activateWorker(prior.worker);
+  journal = prior.journal;
+  journalBase = prior.journalBase;
+  uploads.clear();
+  for (const [name, file] of prior.uploads) uploads.set(name, file);
+  ranTyped.splice(0, ranTyped.length, ...prior.ranTyped);
+  openedHistory = prior.openedHistory;
+  openedTrails = prior.openedTrails;
+  openedReplay = prior.openedReplay;
+  openedReplayFiles = prior.openedReplayFiles;
+  openedReplayScripts = prior.openedReplayScripts;
+  openedReplayHistory = prior.openedReplayHistory;
+  for (const entry of prior.projectFiles) {
+    entry.file.name = entry.name;
+    entry.file.text = entry.text;
+  }
+  project.files.splice(
+    0,
+    project.files.length,
+    ...prior.projectFiles.map((entry) => entry.file),
+  );
+  project.active = prior.projectActive;
+  source.value = prior.sourceText;
+  save();
+  showTabs();
+  paint();
+  commandLine.value = prior.commandText;
+  output.replaceChildren(...prior.outputNodes);
+  offerKeeping();
+  known = null;
+  showVariables(prior.memory);
+  browser.refresh();
+  showUploads();
+  previousSession = null;
+  returnSession.hidden = true;
+  verifyProject.hidden = !openedReplay;
+  status.textContent = "The previous in-memory session is back.";
+});
 verifyProject.addEventListener("click", async () => {
+  if (replayCheck?.phase === "verified") {
+    await useVerifiedReplay();
+    return;
+  }
   if (replayCheck) {
     replayCheck.abort(Error("Clean rerun cancelled."));
     return;
@@ -2542,7 +2748,8 @@ verifyProject.addEventListener("click", async () => {
   let nextId = 0,
     readyResolve,
     readyReject,
-    closed = false;
+    closed = false,
+    keepCandidate = false;
   const ready = new Promise((resolve, reject) => {
     readyResolve = resolve;
     readyReject = reject;
@@ -2556,7 +2763,7 @@ verifyProject.addEventListener("click", async () => {
     for (const request of pending.values()) request.reject(error);
     pending.clear();
   };
-  replayCheck = { abort };
+  replayCheck = { phase: "verifying", abort };
   verifyProject.textContent = "Cancel clean rerun";
   status.textContent = "Starting a separate interpreter for the saved project…";
   try {
@@ -2571,8 +2778,16 @@ verifyProject.addEventListener("click", async () => {
       () => abort(Error("The clean rerun interpreter did not start.")),
       8000,
     );
-    candidate.onerror = () =>
+    candidate.onerror = () => {
       abort(Error("The clean rerun interpreter stopped unexpectedly."));
+      if (replayCheck?.phase === "verified") {
+        replayCheck = null;
+        verifyProject.textContent = "Verify clean rerun of opened project";
+        discardReplay.hidden = true;
+        status.textContent =
+          "The verified session stopped before it could be used. The current session is unchanged.";
+      }
+    };
     candidate.onmessage = ({ data: reply }) => {
       if (reply.ready) {
         clearTimeout(timer);
@@ -2603,19 +2818,47 @@ verifyProject.addEventListener("click", async () => {
         status.textContent = `Verifying saved run ${run} of ${total} in a separate interpreter…`;
       },
     );
-    status.textContent = `Clean rerun verified: ${checked.outcomes.length} saved run${checked.outcomes.length === 1 ? "" : "s"} produced the recorded results and model audit. Your current session was not changed.`;
+    if (
+      replay.manifest.expectedDataSha256 &&
+      replay.manifest.expectedMemorySha256
+    ) {
+      replayCheck = {
+        phase: "verified",
+        candidate,
+        checked,
+        replay,
+        files: replayFiles,
+        scripts: openedReplayScripts,
+        history: openedReplayHistory,
+        abort,
+      };
+      keepCandidate = true;
+      verifyProject.textContent = "Use verified session";
+      discardReplay.hidden = false;
+      status.textContent = `Clean rerun verified: ${checked.outcomes.length} saved run${checked.outcomes.length === 1 ? "" : "s"}, final data, and model audit agree. Choose Use verified session to work with it. Your current session is unchanged.`;
+    } else
+      status.textContent = `Clean rerun verified: ${checked.outcomes.length} saved run${checked.outcomes.length === 1 ? "" : "s"} produced the recorded results and model audit. This older archive has no final data fingerprint, so it cannot replace the current session.`;
   } catch (error) {
     status.textContent = `Clean rerun did not verify: ${error.message} Your current session was not changed.`;
   } finally {
-    abort(Error("Clean rerun finished."));
-    replayCheck = null;
-    verifyProject.textContent = "Verify clean rerun of opened project";
+    if (!keepCandidate) {
+      abort(Error("Clean rerun finished."));
+      replayCheck = null;
+      verifyProject.textContent = "Verify clean rerun of opened project";
+      discardReplay.hidden = true;
+    }
   }
 });
 $("console-project-file").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   event.target.value = "";
   if (!file) return;
+  if (replayCheck) {
+    replayCheck.abort(Error("Another project was opened."));
+    replayCheck = null;
+    verifyProject.textContent = "Verify clean rerun of opened project";
+    discardReplay.hidden = true;
+  }
   try {
     const {
       scripts,
@@ -2628,7 +2871,10 @@ $("console-project-file").addEventListener("change", async (event) => {
     if (isRunning) await whenIdle();
     const data = files.filter((entry) => !entry.made);
     const fileNotes = data.length
-      ? await takeFiles(data.map((entry) => new File([entry.data], entry.name)))
+      ? await takeFiles(
+          data.map((entry) => new File([entry.data], entry.name)),
+          { autoLoad: !replay },
+        )
       : [];
     for (const entry of files.filter((item) => item.made)) {
       if (uploads.has(entry.name)) continue;
@@ -2656,6 +2902,8 @@ $("console-project-file").addEventListener("change", async (event) => {
     openedTrails = actionHistory?.sessions ?? [];
     openedReplay = replay;
     openedReplayFiles = files;
+    openedReplayScripts = scripts;
+    openedReplayHistory = enteredCommands;
     verifyProject.hidden = !replay;
     showTrail(actionHistory);
     const added = addDoFiles([...scripts, ...historyScript]);
@@ -3335,7 +3583,7 @@ window.addEventListener("beforeunload", (event) => {
   event.returnValue = "";
 });
 /** Takes files from the picker or a drop. Returns what to tell the student. */
-async function takeFiles(list) {
+async function takeFiles(list, { autoLoad = true } = {}) {
   const notes = [],
     scripts = [];
   let loaded = "",
@@ -3428,7 +3676,7 @@ async function takeFiles(list) {
   // a file to the folder does not touch memory in Stata, and it may be a
   // file to merge.
   const empty = !memoryNow.variables.length && !(memoryNow.observations > 0);
-  if (loaded && !isRunning && !empty)
+  if (loaded && !isRunning && (!empty || !autoLoad))
     notes.push(
       `The data in memory are unchanged; ${loaded} loads it in their place.`,
     );

@@ -14,6 +14,7 @@ import {
 import {
   captureReplay,
   replayFile,
+  replayJournal,
   runReplay,
   sha256,
 } from "../src/console-replay.js";
@@ -144,6 +145,7 @@ test("a clean replay checks output and preserves the active session on mismatch"
   active.run("display 84");
   const original = createConsoleSession();
   const first = original.run("display 42");
+  const finalData = original.exportData(new Date(0));
   const journal = [
     {
       kind: "run",
@@ -160,6 +162,10 @@ test("a clean replay checks output and preserves the active session on mismatch"
     [],
     () => "text",
     first.memory.modelAudit,
+    {
+      dataSha256: await sha256(finalData.bytes),
+      memorySha256: await sha256(JSON.stringify(finalData.memory)),
+    },
   );
   const archive = projectZip(
     [{ name: "main.do", text: "display 42" }],
@@ -176,11 +182,19 @@ test("a clean replay checks output and preserves the active session on mismatch"
     if (message.kind === "reset") return scratch.reset(message.dataset);
     if (message.kind === "run")
       return scratch.run(message.source, { doFile: message.doFile });
+    if (message.kind === "export") return scratch.exportData(new Date(0));
     throw Error(`Unexpected ${message.kind}`);
   };
   const checked = await runReplay(opened.replay, opened.files, send);
   assert.equal(checked.outcomes.length, 1);
   assert.deepEqual(checked.memory.modelAudit, first.memory.modelAudit);
+  const savedDataHash = opened.replay.manifest.expectedDataSha256;
+  opened.replay.manifest.expectedDataSha256 = "0".repeat(64);
+  await assert.rejects(
+    () => runReplay(opened.replay, opened.files, send),
+    /recreated data differ/,
+  );
+  opened.replay.manifest.expectedDataSha256 = savedDataHash;
   opened.replay.manifest.steps[0].expectedOutputHash = "0".repeat(64);
   await assert.rejects(
     () => runReplay(opened.replay, opened.files, send),
@@ -240,6 +254,15 @@ test("a clean replay reads an earlier removed file version in order", async () =
     ),
   );
   assert.equal(opened.replay.manifest.startingFiles[0].ref.source, "payload");
+  const restored = await replayJournal(opened.replay, opened.files);
+  assert.deepEqual(
+    new Uint8Array(await restored.base.get("panel.csv").blob.arrayBuffer()),
+    old,
+  );
+  assert.deepEqual(
+    new Uint8Array(await restored.steps[2].file.arrayBuffer()),
+    current,
+  );
   const scratch = createConsoleSession();
   const send = async (message) => {
     if (message.kind === "reset") return scratch.reset(message.dataset);

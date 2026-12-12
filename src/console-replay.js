@@ -30,6 +30,7 @@ export async function captureReplay(
   added,
   classify,
   modelAudit,
+  finalState = null,
 ) {
   if (!journal.some((step) => step.kind === "run"))
     return { reason: "No analysis commands have run since the last Clear." };
@@ -125,6 +126,8 @@ export async function captureReplay(
       startingFiles,
       steps,
       expectedModelAudit: modelAudit ?? null,
+      expectedDataSha256: finalState?.dataSha256 ?? null,
+      expectedMemorySha256: finalState?.memorySha256 ?? null,
     },
     payload,
   };
@@ -145,6 +148,49 @@ export async function replayFile(ref, files, payload) {
       `The saved file ${ref.name ?? ref.sha256} differs from its replay fingerprint.`,
     );
   return bytes;
+}
+
+/** Rebuild the Stop/recovery journal from a verified portable manifest. */
+export async function replayJournal(replay, files) {
+  const { manifest, payload } = replay;
+  const base = new Map();
+  for (const step of manifest.startingFiles) {
+    const bytes = await replayFile(step.ref, files, payload);
+    base.set(step.name, {
+      blob: new Blob([bytes]),
+      made: step.kind === "binary",
+    });
+  }
+  const steps = [];
+  for (const step of manifest.steps) {
+    if (step.kind === "take")
+      steps.push({
+        kind: "take",
+        name: step.name,
+        as: step.as,
+        file: new Blob([await replayFile(step.ref, files, payload)]),
+      });
+    else if (step.kind === "binary")
+      steps.push({
+        kind: "binary",
+        name: step.name,
+        bytes: await replayFile(step.ref, files, payload),
+      });
+    else if (step.kind === "run")
+      steps.push({
+        kind: "run",
+        source: step.source,
+        doFile: step.doFile,
+        rc: step.expectedRc,
+        records: step.expectedRecords,
+        outputHash: step.expectedOutputHash,
+      });
+    else if (step.kind === "file")
+      steps.push({ kind: "file", name: step.name, text: step.text });
+    else if (step.kind === "remove")
+      steps.push({ kind: "remove", name: step.name });
+  }
+  return { base, steps };
 }
 
 /**
@@ -178,6 +224,9 @@ export async function runReplay(replay, files, send, progress = () => {}) {
   let run = 0;
   const total = manifest.steps.filter((step) => step.kind === "run").length;
   const outcomes = [];
+  const displayRecords = [];
+  let recordBytes = 0,
+    truncated = false;
   for (const step of manifest.steps) {
     if (step.kind === "run") {
       run++;
@@ -207,6 +256,15 @@ export async function runReplay(replay, files, send, progress = () => {}) {
           `Run ${run} produced different results from the saved analysis.`,
         );
       outcomes.push({ rc: reply.rc, records });
+      for (const record of reply.output ?? []) {
+        const size = JSON.stringify(record).length;
+        displayRecords.push(record);
+        recordBytes += size;
+        while (recordBytes > 400_000 && displayRecords.length > 1) {
+          recordBytes -= JSON.stringify(displayRecords.shift()).length;
+          truncated = true;
+        }
+      }
     } else if (step.kind === "file")
       reply = await send({ kind: "file", name: step.name, text: step.text });
     else if (step.kind === "remove")
@@ -231,5 +289,16 @@ export async function runReplay(replay, files, send, progress = () => {}) {
       JSON.stringify(manifest.expectedModelAudit)
   )
     throw Error("The recreated model audit differs from the saved result.");
-  return { memory: reply.memory, outcomes };
+  if (
+    manifest.expectedMemorySha256 &&
+    (await sha256(JSON.stringify(reply.memory))) !==
+      manifest.expectedMemorySha256
+  )
+    throw Error("The recreated session summary differs from the saved result.");
+  if (manifest.expectedDataSha256) {
+    const data = await send({ kind: "export", canonical: true });
+    if ((await sha256(data.bytes)) !== manifest.expectedDataSha256)
+      throw Error("The recreated data differ from the saved dataset.");
+  }
+  return { memory: reply.memory, outcomes, records: displayRecords, truncated };
 }

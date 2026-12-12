@@ -40,7 +40,7 @@ async function answer(data) {
           : kind === "remove"
             ? session.removeFile(data.name)
             : kind === "export"
-              ? session.exportData()
+              ? session.exportData(data.canonical ? new Date(0) : undefined)
               : session.reset(dataset);
 }
 let queue = Promise.resolve();
