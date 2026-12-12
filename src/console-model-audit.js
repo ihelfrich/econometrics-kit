@@ -198,6 +198,83 @@ function compareOutcomeValues(a, b, shared, leftCache) {
   };
 }
 
+function designFingerprintAudit(model) {
+  const held = model.designFingerprint,
+    ids = model.fitRowIds;
+  if (
+    !held ||
+    !(held.rows instanceof Uint32Array) ||
+    !(held.hashes instanceof Uint32Array) ||
+    !Array.isArray(held.names) ||
+    !ids ||
+    held.hashes.length !== held.rows.length * 2 ||
+    held.names.some((name) => typeof name !== "string") ||
+    held.rows.some((row) => ids[row] === undefined)
+  )
+    return null;
+  return { ...held, ids };
+}
+
+function compareDesignFingerprints(a, b, shared, leftCache) {
+  const unknown = {
+    sameDesignFingerprint: null,
+    designFingerprintRowsCompared: null,
+    differentDesignFingerprintRows: null,
+  };
+  const left = a.designFingerprintSource,
+    right = b.designFingerprintSource;
+  if (
+    !shared ||
+    !left ||
+    !right ||
+    left.names.length !== right.names.length ||
+    left.names.some((name, i) => name !== right.names[i])
+  )
+    return unknown;
+  const differs = (i, j) =>
+    left.hashes[i * 2] !== right.hashes[j * 2] ||
+    left.hashes[i * 2 + 1] !== right.hashes[j * 2 + 1];
+  if (left.rows.length === shared && right.rows.length === shared) {
+    let aligned = true;
+    for (let i = 0; i < shared; i++)
+      if (left.ids[left.rows[i]] !== right.ids[right.rows[i]]) {
+        aligned = false;
+        break;
+      }
+    if (aligned) {
+      let different = 0;
+      for (let i = 0; i < shared; i++) if (differs(i, i)) different++;
+      return {
+        sameDesignFingerprint: different === 0,
+        designFingerprintRowsCompared: shared,
+        differentDesignFingerprintRows: different,
+      };
+    }
+  }
+  let leftRows = leftCache.rows;
+  if (!leftRows) {
+    leftRows = new Map();
+    for (let i = 0; i < left.rows.length; i++)
+      leftRows.set(left.ids[left.rows[i]], i);
+    leftCache.rows = leftRows;
+  }
+  let compared = 0,
+    different = 0;
+  for (let j = 0; j < right.rows.length; j++) {
+    const i = leftRows.get(right.ids[right.rows[j]]);
+    if (i === undefined) continue;
+    compared++;
+    if (differs(i, j)) different++;
+  }
+  return compared === shared
+    ? {
+        sameDesignFingerprint: different === 0,
+        designFingerprintRowsCompared: compared,
+        differentDesignFingerprintRows: different,
+      }
+    : unknown;
+}
+
 function listedModels(session) {
   const stored = [...(session.storedEstimates ?? [])],
     models = stored.slice(-MAX_MODELS).map(([name, entry]) => ({
@@ -273,7 +350,8 @@ export function modelAudit(session) {
   const { models, olderModels } = listedModels(session);
   const records = models.map(({ name, model }) => {
     const inputWeights = fitValueAudit(model, model.inputWeights),
-      outcomeValues = fitValueAudit(model, model.outcomeValues);
+      outcomeValues = fitValueAudit(model, model.outcomeValues),
+      designFingerprint = designFingerprintAudit(model);
     return {
       name,
       command: model.shownFit?.command ?? model.command ?? "",
@@ -296,6 +374,8 @@ export function modelAudit(session) {
       inputWeightSource: inputWeights.source,
       outcomeValueSummary: outcomeValues.summary,
       outcomeSource: outcomeValues.source,
+      designFingerprintColumns: designFingerprint?.names.length ?? null,
+      designFingerprintSource: designFingerprint,
       clusters: Number.isInteger(model.clusters) ? model.clusters : null,
       warnings: Array.isArray(model.warnings) ? model.warnings : [],
       reference:
@@ -333,7 +413,8 @@ export function modelAudit(session) {
   for (let i = 0; i < records.length; i++) {
     const a = records[i],
       weightCache = { values: null },
-      outcomeCache = { values: null };
+      outcomeCache = { values: null },
+      designCache = { rows: null };
     for (let j = i + 1; j < records.length; j++) {
       const b = records[j],
         choices = {
@@ -374,6 +455,7 @@ export function modelAudit(session) {
           ...choices,
           ...compareInputWeights(a, b, 0, weightCache),
           ...compareOutcomeValues(a, b, 0, outcomeCache),
+          ...compareDesignFingerprints(a, b, 0, designCache),
         });
         continue;
       }
@@ -388,13 +470,20 @@ export function modelAudit(session) {
         ...choices,
         ...compareInputWeights(a, b, shared, weightCache),
         ...compareOutcomeValues(a, b, shared, outcomeCache),
+        ...compareDesignFingerprints(a, b, shared, designCache),
       });
     }
   }
   return {
     olderModels,
     models: records.map(
-      ({ sample, inputWeightSource, outcomeSource, ...record }) => ({
+      ({
+        sample,
+        inputWeightSource,
+        outcomeSource,
+        designFingerprintSource,
+        ...record
+      }) => ({
         ...record,
         sampleKnown: sample !== null,
       }),

@@ -20,9 +20,21 @@ for each distinct fitted source observation. It reports their fit-time range
 and the exact count of changed outcome values on shared observations, even
 when both commands name the same outcome variable. The fit-time copy survives
 later edits, sorting, and dropped rows. Frequency-weight expansion does not
-multiply these stored rows. The audit does not yet compare predictor values or
-offer fit-time outcome comparisons for other estimators. The stored outcome
+multiply these stored rows. The audit does not offer an exact predictor-value
+comparison or fit-time outcome comparisons for other estimators. The stored outcome
 values are transferred to the UI only as a range and comparison counts.
+
+The same fits retain a compact two-word fingerprint of each distinct source
+row's realized predictor design. It includes active design columns, including
+interactions and columns later omitted for collinearity, in a stable name
+order. A changed fingerprint proves that at least one included design value
+changed on that source row. Matching fingerprints are a screening result,
+not proof of identical values: the noncryptographic hashes can collide.
+Comparisons require the same design column names; duplicate names or
+unsupported nonfinite inputs leave the fingerprint unavailable. The UI
+receives only the number of columns and the count of changed fingerprints,
+not the per-row hashes. It does not identify which predictor changed or
+provide coefficient-level identifying variation.
 
 The pairwise comparison distinguishes covariance choice and weight type from
 the reference distribution and its degrees of freedom. It compares realized
@@ -46,6 +58,14 @@ weighted fits reuse their already retained row-index arrays. The reported
 process heap after the probe was 231.9 MB, but a single heap reading does not
 measure peak memory or the typed-array backing store. These results do not
 establish performance on a phone or a lower-memory laptop.
+
+With two predictors, a further single-run Node 24 probe on this Mac used
+160,000 rows, 20 weighted fits, and 190 comparisons. It took 2.47 seconds
+to fit and store the models, and 726 ms to refresh the audit. At the end,
+process RSS was 629 MB, heap used was 243 MB, and typed-array backing stores
+reported 217 MB. The fingerprint arrays themselves hold 25.6 MB across the
+20 fits. These are one-point measurements, not peak or device-class limits;
+this workload may be unsuitable for memory-constrained devices.
 
 ## Panel clustering (draft candidate)
 

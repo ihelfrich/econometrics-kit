@@ -976,6 +976,40 @@ export function forgetEstimates(session) {
 // 500,000-row fit already uses substantial browser heap with two regressors.
 const MAX_REGRESSION_FWEIGHT_ROWS = 500_000;
 
+// A compact, noncryptographic fingerprint of each source row's realized
+// design values. A differing fingerprint proves an input difference; an
+// equal fingerprint is only a screening result because hashes can collide.
+function fingerprintDesign(active, x, obs, rows, wtype, raw) {
+  const order = active
+    .map((column, index) => ({ name: column.name, index }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (order.some((column, i) => i && column.name === order[i - 1].name))
+    return null;
+  const hashes = new Uint32Array(rows.length * 2),
+    bits = new DataView(new ArrayBuffer(8));
+  let at = 0;
+  for (let r = 0; r < rows.length; r++) {
+    let a = 0x811c9dc5,
+      b = 0x9e3779b9;
+    for (const column of order) {
+      const value = x[column.index][at];
+      if (!Number.isFinite(value) || isMissing(value)) return null;
+      bits.setFloat64(0, value === 0 ? 0 : value, true);
+      const low = bits.getUint32(0, true),
+        high = bits.getUint32(4, true);
+      a = Math.imul(a ^ low, 0x01000193);
+      a = Math.imul(a ^ high, 0x01000193);
+      b = Math.imul(b ^ high, 0x27d4eb2d);
+      b = Math.imul(b ^ low, 0x85ebca6b);
+    }
+    hashes[r * 2] = a;
+    hashes[r * 2 + 1] = b;
+    at += wtype === "fweight" ? raw[rows[r]] : 1;
+  }
+  if (at !== obs.length) return null;
+  return { rows, hashes, names: order.map((column) => column.name) };
+}
+
 export function fit(session, parsed, by) {
   const rows = session.rows(parsed, by),
     options = parsed.options,
@@ -1406,6 +1440,14 @@ export function fit(session, parsed, by) {
     rows: fitRows,
     values: Float64Array.from(acceptedWeight, (row) => dependent.data[row]),
   };
+  const designFingerprint = fingerprintDesign(
+    active,
+    x,
+    obs,
+    fitRows,
+    wtype,
+    raw,
+  );
   return {
     command: "regress",
     depvar: dependent.name,
@@ -1445,6 +1487,7 @@ export function fit(session, parsed, by) {
     wtype,
     inputWeights,
     outcomeValues,
+    designFingerprint,
     // Each sample row's analytic, sampling or importance weight (rescaled),
     // which margins averages with; frequency weights repeat the rows.
     ...(w ? { weights: w } : {}),
