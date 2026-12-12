@@ -12,6 +12,12 @@ import {
   describeActionTrail,
 } from "../src/console-action-trail.js";
 import {
+  captureReplay,
+  replayFile,
+  runReplay,
+  sha256,
+} from "../src/console-replay.js";
+import {
   localise,
   projectZip,
   readProjectZip,
@@ -43,6 +49,7 @@ test("an exported project reopens with original commands and referenced data", (
   assert.equal(reopened.engineVersion, "2.0.0");
   assert.equal(reopened.enteredCommands, "");
   assert.equal(reopened.actionHistory, null);
+  assert.equal(reopened.replay, null);
   const broken = archive.slice();
   broken[80] ^= 1;
   assert.throws(() => readProjectZip(broken), /checksum|complete|directory/);
@@ -54,6 +61,201 @@ test("an exported project reopens with original commands and referenced data", (
       ),
     /unsafe or duplicate name/,
   );
+});
+
+test("replay archive keeps an earlier removed file and reuses the current file", async () => {
+  const old = new TextEncoder().encode("x\n1\n"),
+    current = new TextEncoder().encode("x\n2\n"),
+    added = [{ name: "current.csv", data: current }];
+  const captured = await captureReplay(
+    [
+      {
+        kind: "run",
+        source: "import delimited using old.csv, clear",
+        doFile: true,
+        rc: 0,
+        records: 1,
+        outputHash: "0".repeat(64),
+      },
+      { kind: "remove", name: "old.csv" },
+      {
+        kind: "take",
+        name: "current.csv",
+        file: new Blob([current]),
+        as: "text",
+      },
+      {
+        kind: "run",
+        source: "import delimited using current.csv, clear",
+        doFile: true,
+        rc: 0,
+        records: 1,
+        outputHash: "0".repeat(64),
+      },
+    ],
+    new Map([["old.csv", { blob: new Blob([old]), made: false }]]),
+    added,
+    () => "text",
+    { models: [], comparisons: [] },
+  );
+  assert.equal(captured.manifest.startingFiles[0].ref.source, "payload");
+  assert.equal(captured.manifest.steps[2].ref.source, "project");
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1" }],
+    added,
+    new Date(),
+    "",
+    "",
+    null,
+    captured,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(
+    await replayFile(
+      reopened.replay.manifest.startingFiles[0].ref,
+      reopened.files,
+      reopened.replay.payload,
+    ),
+    old,
+  );
+  assert.deepEqual(
+    await replayFile(
+      reopened.replay.manifest.steps[2].ref,
+      reopened.files,
+      reopened.replay.payload,
+    ),
+    current,
+  );
+  const altered = reopened.replay.payload.slice();
+  altered[0] ^= 1;
+  await assert.rejects(
+    () =>
+      replayFile(
+        reopened.replay.manifest.startingFiles[0].ref,
+        reopened.files,
+        altered,
+      ),
+    /differs from its replay fingerprint/,
+  );
+});
+
+test("a clean replay checks output and preserves the active session on mismatch", async () => {
+  const active = createConsoleSession();
+  active.run("display 84");
+  const original = createConsoleSession();
+  const first = original.run("display 42");
+  const journal = [
+    {
+      kind: "run",
+      source: "display 42",
+      doFile: false,
+      rc: first.rc,
+      records: first.output.length,
+      outputHash: await sha256(JSON.stringify(first.output)),
+    },
+  ];
+  const saved = await captureReplay(
+    journal,
+    new Map(),
+    [],
+    () => "text",
+    first.memory.modelAudit,
+  );
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 42" }],
+    [],
+    new Date(),
+    "",
+    "",
+    null,
+    saved,
+  );
+  const opened = readProjectZip(archive);
+  const scratch = createConsoleSession();
+  const send = async (message) => {
+    if (message.kind === "reset") return scratch.reset(message.dataset);
+    if (message.kind === "run")
+      return scratch.run(message.source, { doFile: message.doFile });
+    throw Error(`Unexpected ${message.kind}`);
+  };
+  const checked = await runReplay(opened.replay, opened.files, send);
+  assert.equal(checked.outcomes.length, 1);
+  assert.deepEqual(checked.memory.modelAudit, first.memory.modelAudit);
+  opened.replay.manifest.steps[0].expectedOutputHash = "0".repeat(64);
+  await assert.rejects(
+    () => runReplay(opened.replay, opened.files, send),
+    /different results/,
+  );
+  assert.match(active.run("display 7").output.at(-1).lines.join(" "), /7/);
+});
+
+test("a clean replay reads an earlier removed file version in order", async () => {
+  const old = new TextEncoder().encode("x,y\n1,3\n2,5\n"),
+    current = new TextEncoder().encode("x,y\n1,10\n2,20\n");
+  const firstSession = createConsoleSession();
+  firstSession.addFile("panel.csv", old);
+  firstSession.reset("");
+  const first = firstSession.run(
+    "import delimited using panel.csv, clear\nregress y x",
+  );
+  firstSession.removeFile("panel.csv");
+  firstSession.addFile("panel.csv", current);
+  const second = firstSession.run(
+    "import delimited using panel.csv, clear\nregress y x",
+  );
+  const ran = async (source, result) => ({
+    kind: "run",
+    source,
+    doFile: false,
+    rc: result.rc,
+    records: result.output.length,
+    outputHash: await sha256(JSON.stringify(result.output)),
+  });
+  const captured = await captureReplay(
+    [
+      await ran("import delimited using panel.csv, clear\nregress y x", first),
+      { kind: "remove", name: "panel.csv" },
+      {
+        kind: "take",
+        name: "panel.csv",
+        as: "text",
+        file: new Blob([current]),
+      },
+      await ran("import delimited using panel.csv, clear\nregress y x", second),
+    ],
+    new Map([["panel.csv", { blob: new Blob([old]), made: false }]]),
+    [{ name: "panel.csv", data: current }],
+    () => "text",
+    second.memory.modelAudit,
+  );
+  const opened = readProjectZip(
+    projectZip(
+      [{ name: "main.do", text: "regress y x" }],
+      [{ name: "panel.csv", data: current }],
+      new Date(),
+      "",
+      "",
+      null,
+      captured,
+    ),
+  );
+  assert.equal(opened.replay.manifest.startingFiles[0].ref.source, "payload");
+  const scratch = createConsoleSession();
+  const send = async (message) => {
+    if (message.kind === "reset") return scratch.reset(message.dataset);
+    if (message.kind === "run")
+      return scratch.run(message.source, { doFile: message.doFile });
+    if (message.kind === "take")
+      return scratch.addFile(
+        message.name,
+        new Uint8Array(await message.file.arrayBuffer()),
+      );
+    if (message.kind === "remove") return scratch.removeFile(message.name);
+    throw Error(`Unexpected ${message.kind}`);
+  };
+  const checked = await runReplay(opened.replay, opened.files, send);
+  assert.equal(checked.outcomes.length, 2);
+  assert.deepEqual(checked.memory.modelAudit, second.memory.modelAudit);
 });
 
 test("project ZIP keeps entered commands and their referenced dataset", () => {

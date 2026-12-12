@@ -43,6 +43,7 @@ import { splitCommands } from "./runtime/dofile.js";
 import { commandLines } from "./runtime/echo.js";
 import { errorText } from "./console-wrap.js";
 import { actionTrail, describeActionTrail } from "./console-action-trail.js";
+import { captureReplay, runReplay, sha256 } from "./console-replay.js";
 
 const KEY = "stataverse:console:v1",
   SCHEME_KEY = "stataverse:console:scheme",
@@ -153,6 +154,14 @@ async function takeHere(message, progress) {
 let journal = [],
   journalBase = new Map();
 const JOURNALED = new Set(["run", "file", "take", "binary", "remove"]);
+async function recordRunOutcome(message, reply) {
+  if (message.kind === "run") {
+    message.rc = reply.rc;
+    message.records = reply.output?.length ?? 0;
+    message.outputHash = await sha256(JSON.stringify(reply.output ?? []));
+  }
+  return reply;
+}
 function ask(message, progress, stream, { kept = true } = {}) {
   if (kept && message.kind === "reset") {
     journal = [];
@@ -178,14 +187,19 @@ function ask(message, progress, stream, { kept = true } = {}) {
                     : message.kind === "read"
                       ? { file: local.readFile(message.name) }
                       : local.reset(message.dataset),
-      );
+      ).then((reply) => recordRunOutcome(message, reply));
     } catch (error) {
       return Promise.reject(error);
     }
   }
   return new Promise((resolve, reject) => {
     const id = ++sequence;
-    waiting.set(id, { resolve, reject, progress, stream });
+    waiting.set(id, {
+      resolve: (reply) => resolve(recordRunOutcome(message, reply)),
+      reject,
+      progress,
+      stream,
+    });
     worker.postMessage({ ...message, id });
   });
 }
@@ -2460,17 +2474,50 @@ $("console-download").addEventListener("click", async () => {
         data: new Uint8Array(await file.blob.arrayBuffer()),
       });
     const trail = await currentTrail();
-    const bytes = projectZip(
-      files,
-      added,
-      new Date(),
-      [openedHistory, ...ranTyped].filter(Boolean).join("\n"),
-      allResults(),
-      trail,
-    );
+    let captured;
+    try {
+      captured = await captureReplay(
+        journal.slice(),
+        new Map(journalBase),
+        added,
+        fileKind,
+        memoryNow.modelAudit,
+      );
+    } catch (error) {
+      captured = {
+        reason: `Clean rerun could not be captured: ${error.message}`,
+      };
+    }
+    let replay = captured.manifest ? captured : null;
+    let replayNote = captured.reason ?? "";
+    let bytes;
+    try {
+      bytes = projectZip(
+        files,
+        added,
+        new Date(),
+        [openedHistory, ...ranTyped].filter(Boolean).join("\n"),
+        allResults(),
+        trail,
+        replay,
+      );
+    } catch (error) {
+      if (!replay || !/60 MB reopen limit/.test(error.message)) throw error;
+      replay = null;
+      replayNote =
+        "Historical file versions exceeded the 60 MB limit, so this ZIP has the analysis trail but no clean rerun.";
+      bytes = projectZip(
+        files,
+        added,
+        new Date(),
+        [openedHistory, ...ranTyped].filter(Boolean).join("\n"),
+        allResults(),
+        trail,
+      );
+    }
     document.body.dataset.downloaded = String(bytes.length);
     hand(bytes, "analysis-project.zip", "application/zip");
-    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It also includes any entered commands and recorded analysis trail. Review the trail before rerunning commands.`;
+    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It includes entered commands, the analysis trail, and ${replay ? "a clean rerun you can verify after reopening" : "no clean rerun"}. ${replayNote}`;
   } catch (error) {
     status.textContent = `Project ZIP was not downloaded: ${error.message} Your files are still listed in Data; download them individually there.`;
   }
@@ -2478,13 +2525,106 @@ $("console-download").addEventListener("click", async () => {
 $("console-open-project").addEventListener("click", () =>
   $("console-project-file").click(),
 );
+let openedReplay = null,
+  openedReplayFiles = [],
+  replayCheck = null;
+const verifyProject = $("console-verify-project");
+verifyProject.addEventListener("click", async () => {
+  if (replayCheck) {
+    replayCheck.abort(Error("Clean rerun cancelled."));
+    return;
+  }
+  if (!openedReplay) return;
+  const replay = openedReplay,
+    replayFiles = openedReplayFiles;
+  let candidate, timer;
+  const pending = new Map();
+  let nextId = 0,
+    readyResolve,
+    readyReject,
+    closed = false;
+  const ready = new Promise((resolve, reject) => {
+    readyResolve = resolve;
+    readyReject = reject;
+  });
+  const abort = (error) => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timer);
+    candidate?.terminate();
+    readyReject(error);
+    for (const request of pending.values()) request.reject(error);
+    pending.clear();
+  };
+  replayCheck = { abort };
+  verifyProject.textContent = "Cancel clean rerun";
+  status.textContent = "Starting a separate interpreter for the saved project…";
+  try {
+    candidate = new Worker(
+      new URL(
+        `./console-worker.js${new URL(import.meta.url).search}`,
+        import.meta.url,
+      ),
+      { type: "module" },
+    );
+    timer = setTimeout(
+      () => abort(Error("The clean rerun interpreter did not start.")),
+      8000,
+    );
+    candidate.onerror = () =>
+      abort(Error("The clean rerun interpreter stopped unexpectedly."));
+    candidate.onmessage = ({ data: reply }) => {
+      if (reply.ready) {
+        clearTimeout(timer);
+        readyResolve();
+        return;
+      }
+      if (reply.progress || reply.stream) return;
+      const request = pending.get(reply.id);
+      if (!request) return;
+      pending.delete(reply.id);
+      if (reply.ok) request.resolve(reply);
+      else request.reject(Error(reply.message));
+    };
+    await ready;
+    const send = (message) => {
+      if (closed) return Promise.reject(Error("Clean rerun was cancelled."));
+      return new Promise((resolve, reject) => {
+        const id = ++nextId;
+        pending.set(id, { resolve, reject });
+        candidate.postMessage({ ...message, id });
+      });
+    };
+    const checked = await runReplay(
+      replay,
+      replayFiles,
+      send,
+      ({ run, total }) => {
+        status.textContent = `Verifying saved run ${run} of ${total} in a separate interpreter…`;
+      },
+    );
+    status.textContent = `Clean rerun verified: ${checked.outcomes.length} saved run${checked.outcomes.length === 1 ? "" : "s"} produced the recorded results and model audit. Your current session was not changed.`;
+  } catch (error) {
+    status.textContent = `Clean rerun did not verify: ${error.message} Your current session was not changed.`;
+  } finally {
+    abort(Error("Clean rerun finished."));
+    replayCheck = null;
+    verifyProject.textContent = "Verify clean rerun of opened project";
+  }
+});
 $("console-project-file").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   event.target.value = "";
   if (!file) return;
   try {
-    const { scripts, files, enteredCommands, actionHistory, engineVersion } =
-      readProjectZip(new Uint8Array(await file.arrayBuffer()));
+    const {
+      scripts,
+      files,
+      enteredCommands,
+      actionHistory,
+      replay,
+      engineVersion,
+    } = readProjectZip(new Uint8Array(await file.arrayBuffer()));
     if (isRunning) await whenIdle();
     const data = files.filter((entry) => !entry.made);
     const fileNotes = data.length
@@ -2514,6 +2654,9 @@ $("console-project-file").addEventListener("change", async (event) => {
         : [];
     openedHistory = historyScript.length ? "" : enteredCommands;
     openedTrails = actionHistory?.sessions ?? [];
+    openedReplay = replay;
+    openedReplayFiles = files;
+    verifyProject.hidden = !replay;
     showTrail(actionHistory);
     const added = addDoFiles([...scripts, ...historyScript]);
     const historyNote = enteredCommands.trim()
@@ -2521,7 +2664,7 @@ $("console-project-file").addEventListener("change", async (event) => {
         ? `Entered commands are in ${added.names.at(-1)}; review them before rerunning.`
         : "Entered commands remain in the ZIP but exceed the editor limit."
       : "";
-    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. Run the do-file to recreate results. ${actionHistory ? "The saved analysis trail is available below; it does not rerun the session." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
+    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${actionHistory ? "The saved analysis trail is available below." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
   } catch (error) {
     status.textContent = `Project was not opened: ${error.message}`;
   }

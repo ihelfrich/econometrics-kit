@@ -41,7 +41,15 @@ const enteredNote = [
   "* record when editor do-files ran between entries.",
   "",
 ].join("\r\n");
-function readme(files, used, added, hasResults, hasEntered, hasTrail) {
+function readme(
+  files,
+  used,
+  added,
+  hasResults,
+  hasEntered,
+  hasTrail,
+  hasReplay,
+) {
   const main = files.some((file) => file.name === "main.do")
     ? "main.do"
     : files[0].name;
@@ -79,6 +87,11 @@ function readme(files, used, added, hasResults, hasEntered, hasTrail) {
           "  session/action-trail.json     ordered runs, script snapshots, and file fingerprints",
         ]
       : []),
+    ...(hasReplay
+      ? [
+          "  session/replay.json           exact inputs and expected outcomes for a clean rerun",
+        ]
+      : []),
     ...(hasResults
       ? ["  session/results.log    results from the exported session"]
       : []),
@@ -91,6 +104,9 @@ function readme(files, used, added, hasResults, hasEntered, hasTrail) {
       : "",
     hasTrail
       ? "The action trail records the order of runs, script snapshots, file changes,\nand return codes when available. The current session starts after the last\nClear; clearing discards its unsaved trail. It is an audit record and not a replay plan.\nEarlier file contents may no longer be in this ZIP; their SHA-256 fingerprints\nidentify them but cannot reconstruct them."
+      : "",
+    hasReplay
+      ? "The replay manifest preserves the inputs of the current session. In the Console,\nchoose Verify clean rerun to run it in a separate interpreter and compare the\nresults and model audit. This verification leaves the open session unchanged.\nEarlier file versions absent from the main project folder are in\nsession/replay-data.bin."
       : "",
     "",
     "The Console implements a documented subset of commands. It is designed",
@@ -158,6 +174,7 @@ export function projectZip(
   typed = "",
   results = "",
   trail = null,
+  replay = null,
 ) {
   if (typeof typed !== "string" || typed.includes("\0"))
     throw Error("Entered command history is not valid text.");
@@ -185,6 +202,14 @@ export function projectZip(
       name: "session/action-trail.json",
       data: JSON.stringify(trail, null, 2),
     });
+  if (replay?.manifest) {
+    entries.push({
+      name: "session/replay.json",
+      data: JSON.stringify(replay.manifest),
+    });
+    if (replay.payload?.length)
+      entries.push({ name: "session/replay-data.bin", data: replay.payload });
+  }
   entries.push({
     name: "session/project.json",
     data: JSON.stringify(
@@ -215,6 +240,7 @@ export function projectZip(
       !!results.trim(),
       hasEntered,
       !!trail?.sessions?.length,
+      !!replay?.manifest,
     ),
   });
   const archiveEntries = entries.map((entry) => ({
@@ -375,11 +401,40 @@ export function readProjectZip(bytes) {
     )
       throw Error("The project action trail has invalid entries.");
   }
+  let replay = null;
+  const replayBytes = contents.get("analysis-project/session/replay.json"),
+    payload =
+      contents.get("analysis-project/session/replay-data.bin") ??
+      new Uint8Array();
+  if (replayBytes) {
+    try {
+      replay = { manifest: JSON.parse(decoder.decode(replayBytes)), payload };
+    } catch {
+      throw Error("The project replay manifest is unreadable.");
+    }
+    const plan = replay.manifest;
+    if (
+      plan?.format !== "econometrics-kit-replay" ||
+      plan.formatVersion !== 1 ||
+      !Array.isArray(plan.startingFiles) ||
+      !Array.isArray(plan.steps) ||
+      plan.startingFiles.length > 100 ||
+      plan.steps.length > 20_000 ||
+      !plan.steps.some((step) => step.kind === "run") ||
+      !plan.startingFiles.every((step) =>
+        validReplayFile(step, files, payload.length),
+      ) ||
+      !plan.steps.every((step) => validReplayStep(step, files, payload.length))
+    )
+      throw Error("The project replay manifest has invalid entries.");
+  } else if (payload.length)
+    throw Error("The project has replay data without its manifest.");
   return {
     scripts,
     files,
     enteredCommands,
     actionHistory,
+    replay,
     engineVersion: manifest.engineVersion,
   };
 }
@@ -417,3 +472,45 @@ const validTrailSession = (session) =>
   session.events.length <= 20_000 &&
   session.startingFiles.every(validTrailFile) &&
   session.events.every(validTrailEvent);
+
+const validReplayRef = (ref, files, size) =>
+  ref &&
+  Number.isSafeInteger(ref.bytes) &&
+  ref.bytes >= 0 &&
+  typeof ref.sha256 === "string" &&
+  /^[a-f0-9]{64}$/.test(ref.sha256) &&
+  (ref.source === "project"
+    ? validTrailName(ref.name) &&
+      files.some(
+        (file) => file.name === ref.name && file.data.length === ref.bytes,
+      )
+    : ref.source === "payload" &&
+      Number.isSafeInteger(ref.offset) &&
+      ref.offset >= 0 &&
+      ref.offset + ref.bytes <= size);
+const validReplayFile = (step, files, size) =>
+  step &&
+  validTrailName(step.name) &&
+  ["take", "binary"].includes(step.kind) &&
+  (step.kind === "binary" ||
+    ["dta", "do", "binary", "text"].includes(step.as)) &&
+  validReplayRef(step.ref, files, size);
+const validReplayStep = (step, files, size) =>
+  step &&
+  ((step.kind === "file" &&
+    validTrailName(step.name) &&
+    typeof step.text === "string" &&
+    !step.text.includes("\0")) ||
+    ((step.kind === "take" || step.kind === "binary") &&
+      validReplayFile(step, files, size)) ||
+    (step.kind === "remove" && validTrailName(step.name)) ||
+    (step.kind === "run" &&
+      typeof step.source === "string" &&
+      !step.source.includes("\0") &&
+      typeof step.doFile === "boolean" &&
+      Number.isInteger(step.expectedRc) &&
+      step.expectedRc >= 0 &&
+      Number.isInteger(step.expectedRecords) &&
+      step.expectedRecords >= 0 &&
+      typeof step.expectedOutputHash === "string" &&
+      /^[a-f0-9]{64}$/.test(step.expectedOutputHash)));

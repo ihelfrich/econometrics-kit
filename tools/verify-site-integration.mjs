@@ -170,9 +170,7 @@ try {
     0,
   );
   await page.locator(".sv-site-menu summary").click();
-  await page
-    .getByRole("link", { name: "Start with your first command" })
-    .click();
+  await page.getByRole("link", { name: /Start with a guided lesson/ }).click();
   await page.locator("#command-editor").waitFor();
   await page.locator("#insert-example").click();
   await page.locator("#run").click();
@@ -196,7 +194,7 @@ try {
     "nested-path command execution, saved practice and scoped service worker",
   );
   await page
-    .getByRole("link", { name: "Do-file builder", exact: true })
+    .getByRole("link", { name: "Analysis script builder", exact: true })
     .click();
   assert.equal(
     new URL(page.url()).pathname,
@@ -370,7 +368,7 @@ try {
       localStorage.setItem(key, JSON.stringify({ checks: [true], notes: {} })),
     { key: oldKey },
   );
-  await page.goto(root + "ZeroToHero/modules/01-stata-foundations.html");
+  await page.goto(root + "ZeroToHero/modules/01-analysis-foundations.html");
   await page
     .locator('.lesson-content input[type="checkbox"]')
     .first()
@@ -395,7 +393,7 @@ try {
   assert.equal(
     await page.evaluate(() =>
       localStorage.getItem(
-        "stataverse:progress:/learn/econometrics-kit/ZeroToHero/modules/01-stata-foundations.html",
+        "stataverse:progress:/learn/econometrics-kit/ZeroToHero/modules/01-analysis-foundations.html",
       ),
     ),
     null,
