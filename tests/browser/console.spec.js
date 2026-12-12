@@ -924,10 +924,11 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
       buffer: archive,
     });
     await expect(reopened.locator("#console-status")).toContainText(
-      "Opened panel_analysis.do from a project made with Econometrics Kit",
+      "Opened panel_analysis.do, entered_commands.do from a project made with Econometrics Kit",
     );
     await expect(reopened.locator(".console-tab")).toHaveText([
       "panel_analysis.do",
+      "entered_commands.do",
     ]);
     await expect(reopened.locator("#console-source")).toHaveValue(
       /import delimited using "panel.csv", clear asdouble/,
@@ -941,6 +942,69 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     expect(await reopened.locator("#console-output").innerText()).toBe(
       original,
     );
+  } finally {
+    await context.close();
+  }
+});
+
+test("entered commands survive project export and clear on reset", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const command = page.locator("#console-command");
+  await command.fill("display 6 * 7");
+  await command.press("Enter");
+  await expect(page.locator("#console-output")).toContainText("42");
+  const pending = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const download = await pending;
+  const archive = Buffer.concat(
+    await (await download.createReadStream()).toArray(),
+  );
+  const entries = unzipSync(archive);
+  expect(
+    strFromU8(entries["analysis-project/session/entered-commands.do"]),
+  ).toContain("display 6 * 7");
+  const project = JSON.parse(
+    strFromU8(entries["analysis-project/session/project.json"]),
+  );
+  expect(project.enteredCommands).toBe("display 6 * 7");
+
+  const context = await page.context().browser().newContext();
+  try {
+    const reopened = await context.newPage();
+    await reopened.goto("/Console/");
+    await expect(reopened.locator("#console-status")).toHaveText("Ready.");
+    await reopened.locator("#console-project-file").setInputFiles({
+      name: "analysis-project.zip",
+      mimeType: "application/zip",
+      buffer: archive,
+    });
+    await expect(reopened.locator(".console-tab")).toHaveText([
+      "main.do",
+      "entered_commands.do",
+    ]);
+    await reopened
+      .locator(".console-tab", { hasText: "entered_commands.do" })
+      .click();
+    await expect(reopened.locator("#console-source")).toHaveValue(
+      /display 6 \* 7/,
+    );
+    await reopened.locator("#console-run").click();
+    await expect(reopened.locator("#console-output")).toContainText("42");
+    await menu(reopened, "#console-reset");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "The session was cleared",
+    );
+    const afterReset = reopened.waitForEvent("download");
+    await menu(reopened, "#console-download");
+    const resetArchive = Buffer.concat(
+      await (await (await afterReset).createReadStream()).toArray(),
+    );
+    expect(
+      unzipSync(resetArchive)["analysis-project/session/entered-commands.do"],
+    ).toBeUndefined();
   } finally {
     await context.close();
   }

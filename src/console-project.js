@@ -35,7 +35,13 @@ export function datasetFile(id, now) {
   data.label = LIBRARY[id].title.slice(0, 80);
   return writeDta(data, now);
 }
-function readme(files, used, added, hasResults) {
+const enteredNote = [
+  "* Command-line entries from the exported Console session.",
+  "* Review before running: these can include failed commands, and they do not",
+  "* record when editor do-files ran between entries.",
+  "",
+].join("\r\n");
+function readme(files, used, added, hasResults, hasEntered) {
   const main = files.some((file) => file.name === "main.do")
     ? "main.do"
     : files[0].name;
@@ -63,12 +69,20 @@ function readme(files, used, added, hasResults) {
       (file) =>
         `  ${file.name}    ${file.made ? "a graph the do-file exported" : file.written ? "a file the do-file wrote (save, export or log)" : "a file you added"}`,
     ),
+    ...(hasEntered
+      ? [
+          "  session/entered-commands.do    command-line entries in the order entered",
+        ]
+      : []),
     ...(hasResults
       ? ["  session/results.log    results from the exported session"]
       : []),
     "",
     used.size
       ? 'In the Console these datasets are loaded with sysuse. They are included in\nthe data folder, so each sysuse line was rewritten as\nuse "data/name.dta".'
+      : "",
+    hasEntered
+      ? "The entered-commands file preserves commands typed or loaded in the Console.\nIt can include commands that failed. It does not reconstruct when editor\ndo-files ran between entries, so review the order before rerunning it."
       : "",
     "",
     "The Console implements a documented subset of commands. It is designed",
@@ -126,8 +140,8 @@ function patterns(text) {
 /**
  * The project as the bytes of a .zip file. files: [{ name, text }]; added:
  * the student's own files as [{ name, data, made }] with text or bytes;
- * typed: the commands run from the command line (kept for callers of this
- * export API). Every added file is carried, including unreferenced files.
+ * typed: entered command-line text, kept in original form in the manifest
+ * and as a portable do-file in session/. Every added file is carried.
  */
 export function projectZip(
   files,
@@ -136,16 +150,27 @@ export function projectZip(
   typed = "",
   results = "",
 ) {
+  if (typeof typed !== "string" || typed.includes("\0"))
+    throw Error("Entered command history is not valid text.");
   const used = new Set(),
     entries = files.map((file) => ({
       name: file.name,
       data: localise(file.text, used).replace(/\r?\n/g, "\r\n"),
-    }));
+    })),
+    hasEntered = !!typed.trim(),
+    portableEntered = hasEntered
+      ? enteredNote + localise(typed, used).replace(/\r?\n/g, "\r\n") + "\r\n"
+      : "";
   for (const id of used)
     entries.push({ name: `data/${id}.dta`, data: datasetFile(id, now) });
   for (const file of added) entries.push({ name: file.name, data: file.data });
   if (results.trim())
     entries.push({ name: "session/results.log", data: results });
+  if (hasEntered)
+    entries.push({
+      name: "session/entered-commands.do",
+      data: portableEntered,
+    });
   entries.push({
     name: "session/project.json",
     data: JSON.stringify(
@@ -154,6 +179,7 @@ export function projectZip(
         formatVersion: 1,
         engineVersion: packageInfo.version,
         scripts: files,
+        ...(hasEntered ? { enteredCommands: typed } : {}),
         files: added.map(({ name, made, written }) => ({
           name,
           made: !!made,
@@ -168,7 +194,7 @@ export function projectZip(
     name: added.some((file) => /^README\.txt$/i.test(file.name))
       ? "session/README.txt"
       : "README.txt",
-    data: readme(files, used, added, !!results.trim()),
+    data: readme(files, used, added, !!results.trim(), hasEntered),
   });
   const archiveEntries = entries.map((entry) => ({
     ...entry,
@@ -270,6 +296,14 @@ export function readProjectZip(bytes) {
     !Array.isArray(manifest.files)
   )
     throw Error("This project's format is not supported here.");
+  const enteredCommands = manifest.enteredCommands ?? "";
+  if (
+    typeof enteredCommands !== "string" ||
+    enteredCommands.includes("\0") ||
+    !!enteredCommands.trim() !==
+      contents.has("analysis-project/session/entered-commands.do")
+  )
+    throw Error("The project command history is invalid or missing.");
   const scripts = manifest.scripts.map((script) => {
     if (
       !script ||
@@ -301,5 +335,10 @@ export function readProjectZip(bytes) {
   });
   if (new Set(files.map((file) => file.name)).size !== files.length)
     throw Error("The project has duplicate data-file names.");
-  return { scripts, files, engineVersion: manifest.engineVersion };
+  return {
+    scripts,
+    files,
+    enteredCommands,
+    engineVersion: manifest.engineVersion,
+  };
 }
