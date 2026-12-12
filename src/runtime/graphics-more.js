@@ -913,7 +913,7 @@ function graphBar(horizontal) {
       }
       if (!series.length)
         throw new StataError(
-          "graph bar: sort() leaves no bars, and Stata draws an empty graph; leave the yvars out of sort((stat) varlist)",
+          "graph bar: sort() leaves no bars; leave the yvars out of sort((stat) varlist)",
           198,
         );
     }
@@ -1677,7 +1677,7 @@ function graphPie(session, text, ctx) {
     /\b(pos|ring|rows?|cols?)/i.test(options.legend)
   )
     throw new StataError(
-      `legend(${options.legend}): graph pie draws its legend in one column at the right, as Stata does; legend() here takes off, order() and label()`,
+      `legend(${options.legend}): graph pie places its legend in one column on the right; legend() here takes off, order(), and label()`,
       198,
     );
   const looks = drawnLooks(options);
@@ -2046,7 +2046,7 @@ function graphMatrix(session, text, ctx) {
   // Stata sizes each marker by its weight.
   if (parsed.weight)
     throw new StataError(
-      `graph matrix [${parsed.weight.type}] is not drawn on this page: Stata draws each marker in proportion to its weight; leave out the weight`,
+      `graph matrix [${parsed.weight.type}] is not drawn in this workspace; leave out the weight`,
       198,
     );
   const variables = parsed.varlist.map((name) => numeric(session, name));

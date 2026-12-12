@@ -4,10 +4,10 @@
     <script src="../../assets/js/legacy-location.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Project lab: a firm-year panel · STATAverse</title>
+    <title>Project lab: a firm-year panel · Econometrics Kit</title>
     <meta
       name="description"
-      content="Build a firm-year panel analysis in Stata one step at a time, from a merged file to a results table: lags, sample rules, winsorizing, clustered regression, firm fixed effects and Poisson. Runs on a simulated panel or on your own file, in your browser."
+      content="Build a firm-year panel analysis in statistical software one step at a time, from a merged file to a results table: lags, sample rules, winsorizing, clustered regression, firm fixed effects and Poisson. Runs on a simulated panel or on your own file, in your browser."
     />
     <link rel="stylesheet" href="../../assets/css/project-lab.css" />
   </head>
@@ -15,9 +15,11 @@
     <a class="skip-link" href="#project-main">Skip to project lab</a>
     <header class="app-header">
       <a href="../../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="../../Learn/">Practice</a
@@ -43,11 +45,11 @@
         <div>
           <h1>A firm-year panel, from merged file to results table</h1>
           <p>
-            Work through a complete empirical project in Stata: whether firms
-            whose chief executive also chairs the board, firms that turn their
-            assets over faster, and firms with positive operating cash flow pay
-            their auditor more in non-audit fees. Twelve steps take a merged
-            file to a table of five models.
+            Work through a complete empirical project in statistical software:
+            whether firms whose chief executive also chairs the board, firms
+            that turn their assets over faster, and firms with positive
+            operating cash flow pay their auditor more in non-audit fees. Twelve
+            steps take a merged file to a table of five models.
           </p>
         </div>
         <a href="../../Learn/#do-files" class="lab-prerequisite"
@@ -59,10 +61,11 @@
       <section class="project-howto" aria-labelledby="project-howto-title">
         <h2 id="project-howto-title">How to use this lab</h2>
         <p>
-          Each step explains one decision and gives you Stata lines with blanks
-          (<code>____</code>) to complete. <strong>Run</strong> executes them in
-          a Stata session that carries over from step to step, prints the output
-          as Stata prints it, and checks the result in the data itself, not your
+          Each step explains one decision and gives you statistical software
+          lines with blanks (<code>____</code>) to complete.
+          <strong>Run</strong> executes them in a statistical software session
+          that carries over from step to step, prints the output as statistical
+          software prints it, and checks the result in the data itself, not your
           typing. Run starts its step afresh every time, so a line that failed
           can be corrected and run again. The command line under the results is
           for looking around at any point: <code>tab</code>,
@@ -123,10 +126,10 @@
             <code>.dta</code> and <code>.csv</code> files are accepted.
           </p>
           <p class="project-privacy">
-            In Stata, <code>import delimited</code> reads the downloaded CSV
-            with <code>fiscal_ye</code> as a number and <code>datadate</code> as
-            text. The do-file you take away from the lab lists the lines that
-            load it as the lab holds it.
+            In statistical software, <code>import delimited</code> reads the
+            downloaded CSV with <code>fiscal_ye</code> as a number and
+            <code>datadate</code> as text. The do-file you take away from the
+            lab lists the lines that load it as the lab holds it.
           </p>
           <p
             id="project-file-message"
@@ -257,8 +260,8 @@
           <div id="step-worked" class="project-worked" hidden>
             <h3>A worked version</h3>
             <p>
-              These lines were run in Stata 19 and in this page, and print the
-              same output in both on the simulated panel.
+              These lines were run in statistical software 19 and in this page,
+              and print the same output in both on the simulated panel.
             </p>
             <pre id="step-worked-lines" tabindex="0"></pre>
             <button type="button" id="step-worked-use" class="quiet-button">
@@ -307,7 +310,7 @@
         <section
           id="project-results"
           class="project-results"
-          aria-label="Stata session"
+          aria-label="statistical software session"
           tabindex="-1"
         >
           <div class="lab-tabs" role="tablist" aria-label="Session views">
@@ -345,7 +348,7 @@
               id="project-output"
               class="project-output"
               role="log"
-              aria-label="Stata output"
+              aria-label="statistical software output"
               tabindex="0"
             ></div>
             <form id="project-command-form" class="project-command">
@@ -443,7 +446,7 @@
                 >Show
                 <span
                   >a list of variables, <code>if</code> and <code>in</code>, as
-                  after Stata's <code>browse</code></span
+                  after statistical software's <code>browse</code></span
                 ></label
               >
               <div>
@@ -484,9 +487,9 @@
         <h2 id="project-take-title">Take it with you</h2>
         <p>
           The do-file below holds the commands that have run without error in
-          this session, in order, under the header Stata needs to start from
-          nothing. Open it in Stata's Do-file Editor, put your file's name in
-          the <code>use</code> line, and it runs there.
+          this session, in order, under the header statistical software needs to
+          start from nothing. Open it in statistical software's Do-file Editor,
+          put your file's name in the <code>use</code> line, and it runs there.
         </p>
         <div class="project-actions">
           <button type="button" id="project-download" class="primary-button">
@@ -505,50 +508,54 @@
 
       <section class="project-limits" aria-labelledby="project-limits-title">
         <h2 id="project-limits-title">
-          What this lab does not cover, and where it differs from Stata
+          What this lab does not cover, and where it differs from statistical
+          software
         </h2>
         <ul>
           <li>
             The commands run in an interpreter written for this site, not in
-            Stata. The worked version of every step was run in Stata 19 and here
-            on the simulated panel, and the printed output and the estimates
-            agree. Lines you write yourself have not been compared in that way.
-            After a logit in which some industries predict the outcome
-            perfectly, <code>margins, atmeans</code> can give an estimate where
-            Stata reports that it is not estimable.
+            statistical software. The worked version of every step was run in
+            statistical software 19 and here on the simulated panel, and the
+            printed output and the estimates agree. Lines you write yourself
+            have not been compared in that way. After a logit in which some
+            industries predict the outcome perfectly,
+            <code>margins, atmeans</code> can give an estimate where statistical
+            software reports that it is not estimable.
           </li>
           <li>
-            Community commands that are not part of Stata are not available:
+            Community commands that are not part of statistical software are not
+            available:
             <code>winsor2</code>, <code>reghdfe</code>, <code>ppmlhdfe</code>,
-            <code>esttab</code>, <code>outreg2</code>. The steps use what Stata
-            ships with: a <code>_pctile</code> loop, <code>areg</code>,
-            <code>poisson</code> and <code>estimates table</code>.
+            <code>esttab</code>, <code>outreg2</code>. The steps use what
+            statistical software ships with: a <code>_pctile</code> loop,
+            <code>areg</code>, <code>poisson</code> and
+            <code>estimates table</code>.
           </li>
           <li>
             <code>areg</code> absorbs one variable here.
             <code>margins</code> has no <code>post</code> option, and
-            <code>estimates table</code> lacks a few of Stata's display options.
-            <code>regress</code> with a dummy for each of several thousand firms
-            takes minutes; absorb the firm instead.
+            <code>estimates table</code> lacks a few of statistical software's
+            display options. <code>regress</code> with a dummy for each of
+            several thousand firms takes minutes; absorb the firm instead.
           </li>
           <li>
             <code>regexm()</code>, <code>regexr()</code> and
-            <code>regexs()</code> read a pattern as Stata 18 and 19 do when no
-            <code>version</code> is set: <code>\s</code>, <code>\d</code>,
-            <code>\b</code>, <code>{4}</code> and <code>[[:space:]]</code> work,
-            on the bytes of the text. After <code>version 17</code> they read it
-            as older Stata did. A few constructs that the browser cannot read
-            the same way (possessive or atomic groups, <code>\p{}</code>, a flag
-            set partway through a pattern) stop with a message rather than give
-            a different answer. A group such as
-            <code>i.(industry2 fyear)</code> works in a list of regressors, but
-            not inside an interaction.
+            <code>regexs()</code> read a pattern as statistical software 18 and
+            19 do when no <code>version</code> is set: <code>\s</code>,
+            <code>\d</code>, <code>\b</code>, <code>{4}</code> and
+            <code>[[:space:]]</code> work, on the bytes of the text. After
+            <code>version 17</code> they read it as older statistical software
+            did. A few constructs that the browser cannot read the same way
+            (possessive or atomic groups, <code>\p{}</code>, a flag set partway
+            through a pattern) stop with a message rather than give a different
+            answer. A group such as <code>i.(industry2 fyear)</code> works in a
+            list of regressors, but not inside an interaction.
           </li>
           <li>
             Run puts the data back to the start of its step before it runs. In
-            Stata a second <code>generate</code> of a variable that exists stops
-            with <code>already defined</code>; there you would run the do-file
-            again from the top.
+            statistical software a second <code>generate</code> of a variable
+            that exists stops with <code>already defined</code>; there you would
+            run the do-file again from the top.
           </li>
           <li>
             The checks read your session: which variables exist, where they are
@@ -558,7 +565,7 @@
             the right specification for every question.
           </li>
           <li>
-            A CSV file loses types, as it does in Stata's
+            A CSV file loses types, as it does in statistical software's
             <code>import delimited</code>: leading zeros go, and dates arrive as
             text. The lab adds the lines that repair the year-end columns and
             shows them to you. A <code>.dta</code> file keeps its types.
@@ -598,8 +605,8 @@
     <noscript
       ><p class="notice">
         This lab needs JavaScript. The
-        <a href="../../CodeLibrary/">Stata scripts</a> remain available to
-        download.
+        <a href="../../CodeLibrary/">statistical software scripts</a> remain
+        available to download.
       </p></noscript
     >
     <script type="module" src="../../assets/js/project-lab.js"></script>

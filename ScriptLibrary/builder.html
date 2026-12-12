@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Prepare a Stata do-file with guided project paths, data import, preparation steps and analysis options."
+      content="Prepare a analysis script with guided project paths, data import, preparation steps and analysis options."
     />
-    <title>Do-file builder · STATAverse</title>
+    <title>Do-file builder · Econometrics Kit</title>
     <link rel="stylesheet" href="../assets/css/learn.css" />
     <link rel="stylesheet" href="../assets/css/do-builder.css" />
   </head>
@@ -16,9 +16,11 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="app-header">
       <a href="../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="../Learn/">Practice</a
@@ -30,11 +32,12 @@
     <main id="main" class="builder-main">
       <div class="builder-heading">
         <div>
-          <p class="eyebrow">STATAverse / Code authoring</p>
+          <p class="eyebrow">Econometrics Kit / Code authoring</p>
           <h1>Do-file builder</h1>
           <p>
             Choose the files, variables and analysis. The code updates as the
-            plan takes shape; download the finished do-file to run in Stata.
+            plan takes shape; download the finished do-file to run in
+            statistical software.
           </p>
         </div>
         <div class="builder-level">
@@ -82,8 +85,8 @@
           <section data-panel="0" aria-labelledby="project-heading">
             <h2 id="project-heading" tabindex="-1">Project folder</h2>
             <p>
-              The project folder is Stata’s working directory. Relative paths in
-              the do-file start here.
+              The project folder is statistical software’s working directory.
+              Relative paths in the do-file start here.
             </p>
             <label for="os">Operating system</label
             ><select id="os">
@@ -115,7 +118,8 @@
                 </li>
                 <li>
                   Paste the path below. Surrounding double quotes are removed,
-                  and backslashes are converted to forward slashes for Stata.
+                  and backslashes are converted to forward slashes for
+                  statistical software.
                 </li>
               </ol>
               <p>
@@ -162,13 +166,14 @@ course-project/
             <h2 id="data-heading" tabindex="-1">Data file</h2>
             <p>
               Choose the format and enter the file’s location. The generated
-              import command reads it when the do-file runs in Stata.
+              import command reads it when the do-file runs in statistical
+              software.
             </p>
             <label for="format">File format</label
             ><select id="format">
               <option value="csv">CSV / delimited text</option>
               <option value="excel">Excel (.xlsx or .xls)</option>
-              <option value="dta">Stata (.dta)</option></select
+              <option value="dta">statistical software (.dta)</option></select
             ><label for="file">Data file path</label
             ><input
               id="file"
@@ -192,7 +197,8 @@ course-project/
               <label for="sheet">Worksheet name</label
               ><input id="sheet" placeholder="First worksheet if left blank" />
               <p class="field-help">
-                Stata uses the first worksheet when this field is blank.
+                statistical software uses the first worksheet when this field is
+                blank.
               </p>
             </div>
             <div data-formats="csv">
@@ -204,16 +210,18 @@ course-project/
               />
               <p class="field-help">
                 Column numbers start at 1. Keep identifiers with leading zeros
-                as text. Other columns use Stata’s type detection.
+                as text. Other columns use statistical software’s type
+                detection.
               </p>
             </div>
             <details>
               <summary>Checking variable names after import</summary>
               <p>
                 The do-file includes <code>describe</code> and
-                <code>count</code> immediately after import. Stata can change
-                headings that contain spaces or punctuation. Use the names
-                printed by <code>describe</code> in the next stages.
+                <code>count</code> immediately after import. statistical
+                software can change headings that contain spaces or punctuation.
+                Use the names printed by <code>describe</code> in the next
+                stages.
               </p>
               <p>
                 When the names are unfamiliar, choose
@@ -297,8 +305,8 @@ course-project/
               ><input id="time" spellcheck="false" placeholder="year" />
               <p class="field-help">
                 The identifier–time pair must uniquely identify observations.
-                Time must be numeric and coded in Stata’s time units; convert
-                text dates before declaring the panel.
+                Time must be numeric and coded in statistical software’s time
+                units; convert text dates before declaring the panel.
               </p>
             </div>
             <div data-role="inference">
@@ -349,15 +357,16 @@ course-project/
               existing output files with these names</label
             >
             <div id="plan-notes"></div>
-            <h3>Running the do-file in Stata</h3>
+            <h3>Running the do-file in statistical software</h3>
             <ol>
               <li>
-                Download the <code>.do</code> file. Open it in Stata’s Do-file
-                Editor.
+                Download the <code>.do</code> file. Open it in statistical
+                software’s Do-file Editor.
               </li>
               <li>
                 Check the paths and variable names. Save any data currently held
-                in Stata before running: the import replaces the data in memory.
+                in statistical software before running: the import replaces the
+                data in memory.
               </li>
               <li>
                 Run the whole file using the editor’s
@@ -365,15 +374,15 @@ course-project/
                 with the commands that use them.
               </li>
               <li>
-                If Stata stops, read the first error. Confirm the file location
-                with Finder or File Explorer, and use <code>describe</code> to
-                check variable names and types.
+                If statistical software stops, read the first error. Confirm the
+                file location with Finder or File Explorer, and use
+                <code>describe</code> to check variable names and types.
               </li>
             </ol>
             <p>
               Code is assembled entirely in this browser. These do-files target
-              installed Stata 16 or later; the browser practice engine supports
-              a smaller command set.
+              installed reference runtime 16 or later; the browser practice
+              engine supports a smaller command set.
             </p>
           </section>
           <div id="plan-errors" role="status"></div>
@@ -386,7 +395,7 @@ course-project/
         <aside class="builder-code" aria-labelledby="code-heading">
           <div class="code-heading">
             <div>
-              <p class="eyebrow">Generated Stata code</p>
+              <p class="eyebrow">Generated statistical software code</p>
               <h2 id="code-heading">analysis.do</h2>
             </div>
             <button type="button" id="edit-code">Edit code</button>

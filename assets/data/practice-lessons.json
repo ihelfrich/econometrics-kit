@@ -1,7 +1,7 @@
 [
   {
     "id": "first-commands",
-    "title": "Your first Stata commands",
+    "title": "Your first analysis commands",
     "summary": "Read a dataset, run commands and understand the Results window.",
     "level": "Start here",
     "minutes": 12,
@@ -10,7 +10,7 @@
   {
     "id": "missing-values",
     "title": "Samples and missing values",
-    "summary": "Understand if, observation counts and Stata’s numeric missing values.",
+    "summary": "Understand if, observation counts, and numeric missing values.",
     "level": "Foundations",
     "minutes": 15,
     "steps": 4
@@ -146,7 +146,7 @@
   {
     "id": "independent-analysis",
     "title": "An independent analysis",
-    "summary": "Explore a second dataset and prepare a reproducible Stata handoff.",
+    "summary": "Explore a second dataset and prepare a reproducible analysis handoff.",
     "level": "Apply your skills",
     "minutes": 25,
     "steps": 4

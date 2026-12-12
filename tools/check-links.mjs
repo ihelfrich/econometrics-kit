@@ -37,8 +37,7 @@ function baseFor(file) {
         : "datasets";
     return path.join(root, section, folder);
   }
-  if (section === "STATAForBusiness")
-    return path.join(root, section, "modules");
+  if (section === "Business") return path.join(root, section, "modules");
   return path.join(root, section);
 }
 let checked = 0;

@@ -124,7 +124,7 @@
       pre.setAttribute("role", "region");
       pre.setAttribute(
         "aria-label",
-        "Stata code; scroll horizontally if needed",
+        "Analysis commands; scroll horizontally if needed",
       );
       var wrapper = document.createElement("div");
       wrapper.className = "code-block";
@@ -200,8 +200,12 @@
     // The integrated website keeps the original project-path keys so existing
     // reading notes remain available on the same ihelfrich.github.io origin.
     var progressPath = window.location.pathname.replace(
-      /^\/learn\/stata\//,
+      /^\/learn\/econometrics-kit\//,
       "/STATAverse/",
+    );
+    progressPath = progressPath.replace(
+      "/ZeroToHero/modules/01-analysis-foundations.html",
+      "/ZeroToHero/modules/01-stata-foundations.html",
     );
     var storageKey = "stataverse:progress:" + progressPath;
     var stored = null;
@@ -845,7 +849,7 @@
 
         title.textContent = match.title;
         summary.textContent = match.summary;
-        document.title = match.title + " | STATAverse";
+        document.title = match.title + " | Econometrics Kit";
 
         tags.innerHTML = "";
         match.tags.forEach(function (tag) {
@@ -1231,7 +1235,7 @@
         categoryEl.textContent = concept.category;
         titleEl.textContent = concept.term;
         plainEnglishEl.textContent = concept.plainEnglish;
-        document.title = concept.term + " | STATAverse Glossary";
+        document.title = concept.term + " | Econometrics Kit Glossary";
 
         if (content) {
           content.setAttribute("data-md", "./content/" + id + ".md");

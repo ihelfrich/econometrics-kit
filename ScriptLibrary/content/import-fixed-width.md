@@ -16,7 +16,7 @@ A .dta file saved to data/.
 - Check for leading zeros and use strings as needed.
 
 ## Script
-```stata
+```do
 * Import fixed-width data
 
 infix str5 id 1-5 str2 state 6-7 income 8-15 using "data/fixed_width.txt", clear

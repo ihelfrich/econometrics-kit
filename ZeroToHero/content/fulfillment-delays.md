@@ -28,8 +28,8 @@ to customer outcomes.
 | delay | binary | 1 if actual > promised |
 | delay_days | count | Days late (0+)
 
-## Stata starter code
-```stata
+## statistical software starter code
+```do
 import delimited using "data/fulfillment_delays.csv", clear
 * The supplied supplier tiers are strings; factor variables need numeric codes.
 encode supplier_tier, generate(supplier_id)

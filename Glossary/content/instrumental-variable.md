@@ -8,9 +8,9 @@ These restrictions concern a particular population, outcome and institutional se
 
 For one endogenous regressor, 2SLS uses the part of that regressor predicted by the instruments and included exogenous covariates. The two stages explain the estimator, but running a first-stage regression and then treating the fitted regressor as ordinary observed data gives incorrect conventional second-stage standard errors.
 
-Use Stata's estimator to obtain the appropriate covariance calculation. The following is a template: replace the variable names with variables justified by the study design.
+Use statistical software's estimator to obtain the appropriate covariance calculation. The following is a template: replace the variable names with variables justified by the study design.
 
-```stata
+```do
 ivregress 2sls outcome control1 control2 ///
     (treatment = instrument), vce(robust)
 estat firststage
@@ -22,7 +22,7 @@ The controls enter both the structural equation and the instrument set. Addition
 
 A first stage should show which excluded instruments predict the endogenous regressor and how much identifying variation they provide. Report diagnostics appropriate to the number of endogenous regressors, covariance assumptions and estimator. An informal “F greater than 10” rule is not a universal pass condition, especially with heteroskedasticity, clustering, multiple endogenous variables or many instruments.
 
-Weak instruments can produce substantial finite-sample bias and unreliable conventional t tests and confidence intervals. With valid, sufficiently relevant instruments and suitable regularity conditions, 2SLS is consistent. It is generally not finite-sample unbiased. Weak-instrument-robust inference may be needed; available Stata commands depend on the installed release and model.
+Weak instruments can produce substantial finite-sample bias and unreliable conventional t tests and confidence intervals. With valid, sufficiently relevant instruments and suitable regularity conditions, 2SLS is consistent. It is generally not finite-sample unbiased. Weak-instrument-robust inference may be needed; available supported commands depend on the installed release and model.
 
 ## Interpreting diagnostic tests
 
@@ -34,4 +34,4 @@ Statistical diagnostics must be read alongside the assignment process and possib
 
 With heterogeneous causal responses, an IV coefficient need not equal the average treatment effect in the population. In a binary-instrument, binary-treatment design, the familiar local-average-treatment-effect interpretation requires assumptions including independence, exclusion, a nonzero first stage and monotonicity. It concerns the people whose treatment changes with the instrument. Other designs require their own estimand and weighting analysis.
 
-Read [endogeneity](concept.html?id=endogeneity) for the structural-error distinction and [standard errors](concept.html?id=standard-errors) for uncertainty. The official [ivregress postestimation manual](https://www.stata.com/manuals/rivregresspostestimation.pdf) documents first-stage, endogeneity, overidentification and weak-instrument-robust procedures; check support in your Stata version before using them.
+Read [endogeneity](concept.html?id=endogeneity) for the structural-error distinction and [standard errors](concept.html?id=standard-errors) for uncertainty. The [instrumental variables script example](../ScriptLibrary/script.html?id=instrumental-variables-2sls) shows first-stage and weak-instrument checks; match every diagnostic to the assumptions of your design.

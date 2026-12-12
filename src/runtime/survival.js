@@ -2543,7 +2543,7 @@ function streg(session, text, ctx) {
         );
       }
       throw new StataError(
-        "convergence not achieved\nThe constant-only Weibull model did not converge in 20 iterations; Stata then searches for other starting values, which is not done here.",
+        "convergence not achieved\nThe constant-only Weibull model did not converge in 20 iterations. A full desktop optimizer may try other starting values; this workspace does not.",
         430,
       );
     }

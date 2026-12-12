@@ -27,7 +27,7 @@ export const EXTENDED_LESSONS = [
         feedback:
           "The missing score sorts last. Its observation is still present, with the same ID and other values.",
         answerFeedback: [
-          "Numeric missing sorts above finite scores in Stata; it is not treated as zero.",
+          "Numeric missing sorts above finite scores; it is not treated as zero.",
           null,
           "Sorting changes positions, not which observations exist.",
         ],
@@ -146,12 +146,12 @@ export const EXTENDED_LESSONS = [
       {
         title: "Repair the stopped command",
         explanation:
-          "The draft below misspells a variable. Run it to see the error, then fix it. Stata stops at a misspelled variable because it cannot determine the requested calculation; guessing would be unsafe.",
+          "The draft below misspells a variable. Run it to see the error, then fix it. The workspace stops because it cannot determine the requested calculation; guessing would be unsafe.",
         task: "Correct the variable name and summarize hours and score.",
         starter: "summarize hours scroe",
         command: "summarize hours score",
         question:
-          "What should you do when Stata reports a variable was not found?",
+          "What should you do when the workspace reports that a variable was not found?",
         answers: [
           "Check the names in memory and correct the command",
           "Replace that variable’s missing values with zero",
@@ -198,7 +198,7 @@ export const EXTENDED_LESSONS = [
       numeric({
         title: "Start from a known input",
         explanation:
-          "A script that depends on yesterday’s data in memory is difficult to reproduce. Begin from the original file and state the sample explicitly. The browser provides the three named teaching CSVs; export them with your do-file to rerun in Stata.",
+          "A script that depends on yesterday’s data in memory is difficult to reproduce. Begin from the original file and state the sample explicitly. The browser provides three named teaching CSVs; export them with the analysis script to rerun in a full desktop setup.",
         task: "Clear memory, load study.csv, and count observations with score, hours and attendance all observed.",
         command:
           'clear\nimport delimited using "study.csv", clear\ncount if !missing(score, hours, attendance)',
@@ -304,7 +304,7 @@ export const EXTENDED_LESSONS = [
       {
         title: "Restore the full dataset",
         explanation:
-          "restore replaces the current data with the preserved copy and releases that copy. Changes made since preserve disappear. Browser practice keeps the copy across Run actions; native Stata also restores automatically when the enclosing do-file or program ends.",
+          "restore replaces the current data with the preserved copy and releases that copy. Changes made since preserve disappear. Browser practice keeps the copy across Run actions; a full desktop setup also restores automatically when the enclosing script or program ends.",
         task: "Restore the original 24-observation dataset.",
         command: "restore",
         question: "Which data return after restore?",
@@ -514,7 +514,7 @@ export const EXTENDED_LESSONS = [
       numeric({
         title: "Confirm the estimation count",
         explanation:
-          "A regression requires an observed outcome and all included predictors. Supplying the sample indicator makes the rule explicit; it should agree with Stata’s complete-case selection.",
+          "A regression requires an observed outcome and all included predictors. Supplying the sample indicator makes the rule explicit; it should agree with complete-case selection.",
         task: "Regress score on hours and attendance among complete observations.",
         command: "regress score hours attendance if complete == 1",
         question: "How many observations entered the regression?",
@@ -633,7 +633,7 @@ export const EXTENDED_LESSONS = [
         ],
         hints: [
           "Use ln(wage) and retain wage as the original variable.",
-          "Combine wage > 0 with !missing(wage). Stata’s numeric missing also compares above zero.",
+          "Combine wage > 0 with !missing(wage). Numeric missing also compares above zero.",
         ],
       },
       numeric({
@@ -890,7 +890,7 @@ export const EXTENDED_LESSONS = [
       numeric({
         title: "A condition that will not run",
         explanation:
-          "The draft uses assignment syntax where Stata expects a comparison. Run it to inspect the error, then correct the condition. The data should remain unchanged.",
+          "The draft uses assignment syntax where a comparison is required. Run it to inspect the error, then correct the condition. The data should remain unchanged.",
         task: "Repair the command so it counts group A observations.",
         starter: 'count if group = "A"',
         command: 'count if group == "A"',
@@ -918,7 +918,7 @@ export const EXTENDED_LESSONS = [
         question: "Why is an explicit missing-value rule needed?",
         answers: [
           "An unknown input would otherwise be recorded as a known high-study category",
-          "Stata cannot compare observed numbers",
+          "The workspace cannot compare these values",
           "The rule should remove every student below six hours",
         ],
         correct: 0,
@@ -956,7 +956,7 @@ export const EXTENDED_LESSONS = [
           "A regression slope carries units; a correlation is dimensionless.",
         ],
         hints: [
-          "Stata’s first variable after regress is the dependent variable.",
+          "The first variable after regress is the dependent variable.",
           "Put score before hours. No data transformation is needed.",
         ],
       },

@@ -2,7 +2,7 @@
 Load a CSV file, inspect the schema, and save a working copy.
 
 ## When to use
-Bring raw CSV data into Stata with a clear initial audit.
+Bring raw CSV data into statistical software with a clear initial audit.
 
 ## Inputs
 A CSV file with a header row.
@@ -16,7 +16,7 @@ A .dta file saved to data/.
 - Use encoding("utf-8") for non-ASCII data.
 
 ## Script
-```stata
+```do
 * Import CSV and save working copy
 
 import delimited using "data/your_file.csv", clear varnames(1) stringcols(_all)

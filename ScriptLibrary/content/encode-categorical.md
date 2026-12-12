@@ -16,7 +16,7 @@ A numeric coded variable with value labels.
 - Keep the original string variable for readability.
 
 ## Script
-```stata
+```do
 * Encode categorical variables
 
 encode region, gen(region_id)

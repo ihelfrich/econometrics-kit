@@ -15,7 +15,7 @@ import { commandLines, wrapCharacters } from "./runtime/echo.js";
 import { errorText } from "./console-wrap.js";
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),
-  FOLDER = "/stataverse",
+  FOLDER = "/econometrics-kit",
   MARK = "\u0000log\u0000";
 
 /** Whether a line of a record is one of the logs' marks. */

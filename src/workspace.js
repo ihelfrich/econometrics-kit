@@ -153,7 +153,7 @@ $("[data-export-notes]").addEventListener("click", () => {
       url = URL.createObjectURL(blob),
       link = document.createElement("a");
     link.href = url;
-    link.download = "stataverse-workspace.json";
+    link.download = "econometrics-kit-workspace.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     report(
@@ -210,7 +210,7 @@ $("#workspace-import").addEventListener("change", async (event) => {
 $("[data-clear-notes]").addEventListener("click", async () => {
   if (
     !confirm(
-      "Clear all STATAverse practice, notes and profile on this device? Export a backup first if you want to keep them.",
+      "Clear all Econometrics Kit practice, notes, and profile data on this device? Export a backup first if you want to keep them.",
     )
   )
     return;
@@ -227,7 +227,7 @@ $("[data-clear-notes]").addEventListener("click", async () => {
     });
     refresh();
     report(
-      "STATAverse saved work cleared on this device. Reload any open practice tab.",
+      "Econometrics Kit saved work cleared on this device. Reload any open practice tab.",
     );
   } catch (error) {
     report(error.message, true);

@@ -1,7 +1,6 @@
 // The Console's help: for each command that runs here, what it does in a
-// sentence and the usual way to write it, with a link to Stata's own help
-// for the full syntax. Stata's help files belong to StataCorp and are not
-// copied; these lines are this site's own. A command registered without an
+// sentence and the usual way to write it, with a link to the site's reference
+// library. A command registered without an
 // entry here still has its link.
 
 export const HELP = {
@@ -83,7 +82,7 @@ export const HELP = {
     "Copies a variable with its labels and format.",
     "clonevar newvar = x",
   ],
-  cls: ["Clears the Results window in Stata; does nothing here.", "cls"],
+  cls: ["Clears the Results window; not supported in this workspace.", "cls"],
   cmdlog: ["Records typed commands to a file.", "cmdlog using filename"],
   codebook: [
     "Describes each variable's values in detail.",
@@ -198,7 +197,7 @@ export const HELP = {
   ],
   fillin: ["Adds the missing combinations of variables.", "fillin id year"],
   findit: [
-    "Searches Stata's documentation (not included here).",
+    "Searches the full command reference (not included here).",
     "findit topic",
   ],
   foreach: [
@@ -260,7 +259,7 @@ export const HELP = {
     "isid id year",
   ],
   ivreg: [
-    "The older instrumental-variables command, still run by Stata 19 as two-stage least squares.",
+    "The older instrumental-variables command, interpreted here as two-stage least squares.",
     "ivreg y x1 (x2 = z1 z2)",
   ],
   ivregress: [
@@ -364,7 +363,7 @@ export const HELP = {
   mkdir: ["Makes a folder (there is one folder here).", "mkdir name"],
   mkmat: ["Makes a matrix from variables.", "mkmat x y, matrix(X)"],
   mlogit: ["Multinomial logistic regression.", "mlogit y x1 x2"],
-  more: ["Pauses output in Stata; does nothing here.", "more"],
+  more: ["Pauses output; not supported in this workspace.", "more"],
   mvdecode: ["Turns given numbers into missing values.", "mvdecode x, mv(-99)"],
   mvencode: [
     "Turns missing values into a given number.",
@@ -372,7 +371,7 @@ export const HELP = {
   ],
   nbreg: ["Negative binomial regression for counts.", "nbreg y x1 x2"],
   net: [
-    "Installs packages in Stata; not available in the browser.",
+    "Installs add-on packages; not supported in this workspace.",
     "net install",
   ],
   newey: ["Regression with Newey-West standard errors.", "newey y x, lag(2)"],
@@ -402,7 +401,7 @@ export const HELP = {
     "outsheet using file.csv",
   ],
   pac: ["Graphs the partial autocorrelations of a time series.", "pac x"],
-  pause: ["Pauses a do-file in Stata; does nothing here.", "pause"],
+  pause: ["Pauses a do-file; not supported in this workspace.", "pause"],
   _pctile: [
     "Puts percentiles of a variable in r(r1), r(r2), ….",
     "_pctile varname, percentiles(numlist)",
@@ -475,7 +474,7 @@ export const HELP = {
   rvfplot: ["Residual-versus-fitted plot after regress.", "rvfplot"],
   sample: ["Keeps a random sample of the observations.", "sample 10"],
   save: [
-    "Saves the data as a Stata .dta file in the session.",
+    "Saves the data as a .dta file in the session.",
     "save mydata, replace",
   ],
   scalar: ["Defines a scalar.", "scalar s = r(mean)"],
@@ -489,7 +488,7 @@ export const HELP = {
     "sdtesti 30 5 2.5 40 6 3.1",
   ],
   search: [
-    "Searches Stata's documentation (not included here).",
+    "Searches the full command reference (not included here).",
     "search topic",
   ],
   separate: [
@@ -521,7 +520,7 @@ export const HELP = {
   split: ["Splits a string variable into parts.", "split name, parse(,)"],
   sreturn: ["Lists what a command left in s().", "sreturn list"],
   ssc: [
-    "Installs community packages in Stata; not available in the browser.",
+    "Installs community add-ons; not supported in this workspace.",
     "ssc install name",
   ],
   stack: ["Stacks variables into fewer variables.", "stack a b c d, into(x y)"],
@@ -619,7 +618,7 @@ export const HELP = {
   ttesti: ["t test from numbers you type.", "ttesti 30 5 2 4"],
   twoway: ["Two-way graphs, overlaid.", "twoway (scatter y x) (lfit y x)"],
   unab: ["Expands a variable list into a local.", "unab vars : x*"],
-  use: ["Loads a Stata .dta file you added.", "use mydata, clear"],
+  use: ["Loads a .dta file you added.", "use mydata, clear"],
   var: [
     "Vector autoregression of several time series.",
     "var y1 y2, lags(1/2)",
@@ -643,7 +642,7 @@ export const HELP = {
   ],
   varwle: ["Wald tests that each lag of var can be left out.", "varwle"],
   version: [
-    "Sets the version of Stata the do-file was written for.",
+    "Sets the command version the do-file was written for.",
     "version 17",
   ],
   which: [
@@ -713,8 +712,7 @@ export const LANGUAGE = [
   { name: "while", minimum: 5 },
 ];
 
-/** Stata's own help for a command, on stata.com. */
+/** The site's analysis-script library. */
 export function helpUrl(name) {
-  const page = { if: "ifcmd", else: "ifcmd" }[name] ?? name;
-  return `https://www.stata.com/help.cgi?${encodeURIComponent(page)}`;
+  return "../ScriptLibrary/";
 }

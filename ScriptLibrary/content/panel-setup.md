@@ -16,7 +16,7 @@ Panel declaration and diagnostics.
 - Use xtline for quick panel plots.
 
 ## Script
-```stata
+```do
 * Panel setup
 
 xtset store_id week

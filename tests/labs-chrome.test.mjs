@@ -94,7 +94,7 @@ test("the hub lists the five labs in order and each target exists", () => {
       "You work with",
       "Time",
       "Before you start",
-      "In Stata",
+      "In your analysis script",
     ])
       assert.ok(card.includes(`<dt>${term}</dt>`), `${dir}: ${term}`);
   });

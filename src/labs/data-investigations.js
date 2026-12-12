@@ -85,7 +85,7 @@ export const DATA_INVESTIGATIONS = [
           [
             "No using record has customer key 9.",
             "The matched customer record has a missing region.",
-            "The amount is missing, so Stata discarded the region.",
+            "The amount is missing, so the merge did not retain the region value.",
           ],
           0,
         ),
@@ -138,12 +138,12 @@ export const DATA_INVESTIGATIONS = [
           [
             "Both records belong to the same customer.",
             "Both key values are missing; their real-world identity remains unresolved.",
-            "Stata found the correct customer from the other variables.",
+            "The merge found the customer from the other key variables.",
           ],
           1,
         ),
         explanation:
-          "Stata matches identical missing key values. It does not infer customer identity from the amount or region. A technically successful match therefore still needs a substantive review of the sources.",
+          "This merge matches identical missing key values. It does not infer customer identity from the amount or region. A technically successful match still needs a substantive review of the sources.",
       },
     ],
   },
@@ -256,7 +256,7 @@ export const DATA_INVESTIGATIONS = [
           "What still needs a substantive decision?",
           [
             "Whether the change in group is valid or a source-data error.",
-            "Whether Stata is allowed to keep string measurements.",
+            "Whether string measurements are allowed in this reshape.",
             "Whether one of the two group values should automatically be deleted.",
           ],
           0,

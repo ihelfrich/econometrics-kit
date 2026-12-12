@@ -1,7 +1,7 @@
 *******************************************************************************
 * Anti-Pattern Library: Common Mistakes in Applied Econometrics
 * Purpose: Learn what NOT to do through working examples
-* Author: STATAverse
+* Author: Econometrics Kit
 * Last updated: 2026-01-15
 *
 * Each anti-pattern shows:
@@ -74,7 +74,7 @@ twoway (scatter y x, msize(tiny) mcolor(gs13)) ///
        note("Marginal effect of X varies across X values!")
 
 capture noisily graph export "antipattern_logit_coef.png", replace width(1200)
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 restore
 
 display _n "{txt}Key lesson: ALWAYS use margins for logit/probit models!"
@@ -333,7 +333,7 @@ marginsplot, recast(line) recastci(rarea) ///
     note("This shows the actual interaction pattern")
 
 capture noisily graph export "antipattern_interaction.png", replace width(1200)
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 display _n "{txt}Key lesson (from Busenbark et al. 2022, ORM):"
 display "{txt}  • Interaction coefficient ≠ interaction effect"

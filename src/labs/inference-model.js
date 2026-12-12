@@ -314,8 +314,8 @@ export function inferenceCSV(sample) {
 export function inferenceDoFile(sample) {
   const p = sample.parameters;
   return [
-    "* STATAverse inference lab — exact exported synthetic observations",
-    `* Browser seed ${p.seed}, sample ${sample.replication + 1}; this is not a Stata RNG seed.`,
+    "* Econometrics Kit inference lab — exact exported synthetic observations",
+    `* Interactive seed ${p.seed}, sample ${sample.replication + 1}; this seed does not carry across tools.`,
     `* Generator: groups=${p.groups}, observations/group=${p.perGroup}, beta=${p.beta}, sigma=${p.sigma}`,
     `* Error ICC=${p.errorICC}; x ICC=${p.xICC}; heterogeneity=${p.heterogeneity}`,
     "clear all",
@@ -346,17 +346,17 @@ export function inferenceSimulationDoFile(options = {}) {
     ),
   ];
   return [
-    "* STATAverse — native repeated-sampling experiment",
-    "* Same population design as the browser; independent native random draws.",
-    `* Browser seed ${p.seed} maps to Stata seed ${seed}; the streams do not match.`,
+    "* Econometrics Kit — desktop repeated-sampling experiment",
+    "* Same population design as the interactive workspace; independent random draws.",
+    `* Interactive seed ${p.seed} maps to desktop seed ${seed}; the streams do not match.`,
     "* Run in a project folder; generated output files are replaced on rerun.",
     "clear all",
     "set more off",
     "version 16.0",
     "set rng mt64",
     "",
-    "capture program drop stataverse_inference_draw",
-    "program define stataverse_inference_draw, rclass",
+    "capture program drop econometrics_kit_inference_draw",
+    "program define econometrics_kit_inference_draw, rclass",
     "    quietly {",
     "        clear",
     `        set obs ${p.groups * p.perGroup}`,
@@ -388,7 +388,7 @@ export function inferenceSimulationDoFile(options = {}) {
     "end",
     "",
     "* Each repetition returns all three methods on identical observations.",
-    `simulate ${names.map((name) => `${name}=r(${name})`).join(" ")} , reps(${p.repetitions}) seed(${seed}) saving("native-repetitions.dta", double replace) nodots: stataverse_inference_draw`,
+    `simulate ${names.map((name) => `${name}=r(${name})`).join(" ")} , reps(${p.repetitions}) seed(${seed}) saving("native-repetitions.dta", double replace) nodots: econometrics_kit_inference_draw`,
     `assert _N == ${p.repetitions}`,
     ...names.map((name) => `assert !missing(${name})`),
     "generate long sample = _n",

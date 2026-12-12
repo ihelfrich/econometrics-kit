@@ -114,7 +114,7 @@ const ONE_LINE = [
   [607, "no cmdlog file open"],
   [608, "file is read-only; cannot be modified or erased"],
   [609, "file xp format"],
-  [610, "file not Stata format"],
+  [610, "file is not a supported dataset format"],
   [611, "record too long"],
   [612, "unexpected end of file"],
   [613, "file does not contain dictionary"],
@@ -231,7 +231,7 @@ const ONE_LINE = [
   [8001, "irrelevant under Unix"],
   [8002, "request ignored because of batch mode"],
   [8003, "request ignored because this feature has been disabled by your site"],
-  [8005, "note: not possible in Stata(console)"],
+  [8005, "note: not available in this command workspace"],
   [9000, "system failure"],
   [9196, "could not restore sort index -- system header not found"],
 ];
@@ -299,7 +299,7 @@ const EXTENDED = {
     head: "unable to allocate matrix;",
     paragraphs: [
       "You have attempted to create a matrix with too many rows or columns or attempted to fit a model with too many variables.",
-      "You are using Stata/MP which supports matrices with up to 65534 rows or columns.  This is the maximum matrix size.",
+      "This workspace supports matrices with up to 65534 rows or columns. This is the maximum matrix size.",
       "If you are using factor variables and included an interaction that has lots of missing cells, try set emptycells drop to reduce the required matrix size; see help set emptycells.",
       "If you are using factor variables, you might have accidentally treated a continuous variable as a categorical, resulting in lots of categories.  Use the c. operator on such variables.",
     ],

@@ -14,7 +14,7 @@ export const PROGRAMMING_LESSONS = [
     steps: [
       step(
         "A variable name stored as text",
-        "A local macro holds text that Stata inserts before interpreting a command. The opening character in a reference is a backtick; the closing character is an apostrophe. Here, `outcome' becomes score. Run the definition and the command together with Run all. Running only the second line starts a separate scope and loses the local.",
+        "A local macro holds text that is inserted into a command before it runs. The opening character in a reference is a backtick; the closing character is an apostrophe. Here, `outcome' becomes score. Run the definition and the command together with Run all. Running only the second line starts a separate scope and loses the local.",
         "Define outcome as score, then summarize the variable named by that local.",
         "local outcome score\nsummarize `outcome'",
         "What does the local outcome contain?",
@@ -35,7 +35,7 @@ export const PROGRAMMING_LESSONS = [
       ),
       step(
         "Evaluate a value before substitution",
-        "An equals sign changes a local definition: Stata evaluates the expression first. local scale = 60/7 stores a number; local scale 60/7 stores expression text. Substituting those into a larger expression can change its grouping. Parentheses make that distinction visible.",
+        "An equals sign changes a local definition: the expression is evaluated first. local scale = 60/7 stores a number; local scale 60/7 stores expression text. Substituting those into a larger expression can change its grouping. Parentheses make that distinction visible.",
         "Compare 2 divided by the evaluated value 60/7 with 2 divided by the substituted expression text.",
         "local evaluated = 60/7\nlocal text 60/7\ndisplay 2 / `evaluated'\ndisplay 2 / `text'",
         "Why do these two display commands return different numbers?",
@@ -100,7 +100,7 @@ export const PROGRAMMING_LESSONS = [
           answerFeedback: [
             null,
             "A varlist selects columns by their names and positions. It does not inspect observation values.",
-            "Stata variable ranges follow the dataset's column order. They are not alphabetical ranges.",
+            "Variable ranges follow the dataset's column order. They are not alphabetical ranges.",
           ],
         },
       ),

@@ -16,7 +16,7 @@ Collapsed dataset or group summaries.
 - Use statsby for bootstrapped summaries.
 
 ## Script
-```stata
+```do
 * Grouped summaries
 
 bysort region: summarize sales price

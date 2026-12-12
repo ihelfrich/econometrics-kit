@@ -128,7 +128,7 @@ test("project export preserves raw source and import decisions without unrelated
   await page.locator("#export-open").click();
   const pending = page.waitForEvent("download");
   await page
-    .getByRole("button", { name: "Download complete Stata project (.zip)" })
+    .getByRole("button", { name: "Download complete analysis project (.zip)" })
     .click();
   const archive = unzipSync(await fs.readFile(await (await pending).path()));
   const sources = Object.keys(archive).filter((name) =>

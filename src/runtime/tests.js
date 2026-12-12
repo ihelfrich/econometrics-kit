@@ -1285,7 +1285,7 @@ function ranksum(session, text, ctx) {
     throw new StataError(
       "option exact is not available in the browser for more than 200 observations",
       198,
-      "Stata computes the exact p-value for up to 1,000 observations; here it is computed for up to 200. Without exact, ranksum reports the normal approximation.",
+      "This workspace computes the exact p-value for up to 200 observations. Without exact, ranksum reports the normal approximation.",
     );
   const [n1, n2] = two.groups.map((group) => group.length),
     sum1 = two.groups[0].reduce((t, i) => t + all[position.get(i)], 0),

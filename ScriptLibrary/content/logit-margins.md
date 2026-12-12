@@ -16,7 +16,7 @@ Logit estimates and marginal effects.
 - Check classification and ROC curve.
 
 ## Script
-```stata
+```do
 * Logit with marginal effects
 
 * The supplied region variable is a string.

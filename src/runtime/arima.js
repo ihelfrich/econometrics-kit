@@ -272,14 +272,14 @@ const HINTS = {
   mar: "Multiplicative seasonal terms are not available yet. An additive seasonal model lists the seasonal lags in ar() or ma(), as ar(1 12).",
   mma: "Multiplicative seasonal terms are not available yet. An additive seasonal model lists the seasonal lags in ar() or ma(), as ma(1 12).",
   condition:
-    "arima here fits by exact maximum likelihood with the Kalman filter, Stata's default; conditional least squares is not available yet.",
+    "arima here fits by exact maximum likelihood with the Kalman filter; conditional least squares is not available yet.",
   diffuse:
-    "arima here starts the Kalman filter from the stationary distribution of the disturbances, Stata's default.",
-  p0: "arima here starts the Kalman filter from the stationary distribution of the disturbances, Stata's default.",
+    "arima here starts the Kalman filter from the stationary distribution of the disturbances.",
+  p0: "arima here starts the Kalman filter from the stationary distribution of the disturbances.",
   state0:
-    "arima here starts the Kalman filter from the stationary distribution of the disturbances, Stata's default.",
+    "arima here starts the Kalman filter from the stationary distribution of the disturbances.",
   technique:
-    "arima here maximizes as Stata does by default: BHHH for five iterations, then BFGS for ten, in turn.",
+    "arima here maximizes with five BHHH iterations, then ten BFGS iterations.",
   constraints: "Constrained arima models are not available yet.",
 };
 // Options that take an argument: repeating one is refused as option ar()

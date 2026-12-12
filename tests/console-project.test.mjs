@@ -125,10 +125,7 @@ test("a dataset written as .dta reads back the same", () => {
 
 test("files that are not a readable .dta are refused with a reason", () => {
   const bytes = (text) => new TextEncoder().encode(text);
-  assert.throws(
-    () => readDta(bytes("not a dataset")),
-    /not a Stata \.dta file/,
-  );
+  assert.throws(() => readDta(bytes("not a dataset")), /not a \.dta file/);
   // Formats 105 to 115 are read; a header cut short is damaged, and the
   // formats of Stata 4 and earlier are refused.
   assert.throws(
@@ -137,7 +134,7 @@ test("files that are not a readable .dta are refused with a reason", () => {
   );
   assert.throws(
     () => readDta(new Uint8Array([104, 2, 1, 0, 9, 0, 0, 0])),
-    /Stata 4 or earlier/,
+    /\.dta format 104 is not supported here/,
   );
   assert.throws(
     () => readDta(bytes("<stata_dta><header><release>121</release>")),
@@ -197,20 +194,20 @@ test("a downloaded project uses the data folder in place of sysuse", () => {
   assert.deepEqual(
     [...back.keys()],
     [
-      "stata-project/main.do",
-      "stata-project/more.do",
-      "stata-project/data/trade.dta",
-      "stata-project/mine.csv",
-      "stata-project/README.txt",
+      "analysis-project/main.do",
+      "analysis-project/more.do",
+      "analysis-project/data/trade.dta",
+      "analysis-project/mine.csv",
+      "analysis-project/README.txt",
     ],
   );
   assert.equal(
-    text("stata-project/main.do"),
+    text("analysis-project/main.do"),
     'use "data/trade.dta", clear\r\ndo "more.do"\r\n',
   );
-  assert.match(text("stata-project/README.txt"), /do main\.do/);
+  assert.match(text("analysis-project/README.txt"), /do main\.do/);
   // The dataset in the folder is the one sysuse loads here.
-  const trade = readDta(back.get("stata-project/data/trade.dta")),
+  const trade = readDta(back.get("analysis-project/data/trade.dta")),
     data = new Dataset();
   data.restore({ defaultType: "float", ...trade });
   assert.equal(data.n, 240);

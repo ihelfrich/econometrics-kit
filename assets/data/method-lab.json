@@ -148,7 +148,7 @@
     "ols": {
       "title": "Linear regression",
       "why": "A linear conditional-mean model or descriptive linear projection for a specified sample.",
-      "stata": "regress y x1 x2, {vce}",
+      "analysis": "regress y x1 x2, {vce}",
       "diagnostic": "Inspect functional form, influential observations and the covariance structure. Residual plots cannot establish exogeneity.",
       "pitfall": "Ignoring nonlinearity or omitted variables.",
       "links": [
@@ -171,7 +171,7 @@
     "logit": {
       "title": "Logit",
       "why": "Models binary outcomes with probabilities constrained to 0-1.",
-      "stata": "logit y x1 x2, {vce}\nmargins, dydx(*)",
+      "analysis": "logit y x1 x2, {vce}\nmargins, dydx(*)",
       "diagnostic": "Report marginal effects and predicted probabilities.",
       "pitfall": "Reading log-odds coefficients as probability-point changes, or treating fitted associations as causal.",
       "links": [
@@ -194,7 +194,7 @@
     "count": {
       "title": "Poisson and negative binomial",
       "why": "Poisson models a nonnegative exponential conditional mean; negative binomial adds a particular dispersion structure.",
-      "stata": "poisson y x1 x2, {vce}\n* A distinct dispersion specification for comparison:\nnbreg y x1 x2, {vce}",
+      "analysis": "poisson y x1 x2, {vce}\n* A distinct dispersion specification for comparison:\nnbreg y x1 x2, {vce}",
       "diagnostic": "Study conditional dispersion, exposure and the process generating zeros. Poisson with robust inference does not require equal conditional mean and variance.",
       "pitfall": "Choosing NB from the unconditional variance alone, or treating many zeros as proof of a separate zero-generating process.",
       "links": [
@@ -213,7 +213,7 @@
     "fractional": {
       "title": "Fractional logit",
       "why": "Handles proportions between 0 and 1 without impossible predictions.",
-      "stata": "fracreg logit y x1 x2, {vce}\nmargins, dydx(*)",
+      "analysis": "fracreg logit y x1 x2, {vce}\nmargins, dydx(*)",
       "diagnostic": "Inspect fitted values for boundary issues.",
       "pitfall": "Ignoring boundary values, the denominator or the sampling structure; a linear model is not automatically invalid.",
       "links": [
@@ -232,7 +232,7 @@
     "hazard": {
       "title": "Cox proportional-hazards model",
       "why": "Captures time-to-event outcomes and censoring.",
-      "stata": "stset duration, failure(event)\nstcox x1 x2, {vce}",
+      "analysis": "stset duration, failure(event)\nstcox x1 x2, {vce}",
       "diagnostic": "Check proportional hazards assumptions.",
       "pitfall": "Ignoring censoring or duration dependence.",
       "links": [
@@ -251,7 +251,7 @@
     "panel": {
       "title": "Linear unit and time fixed effects",
       "why": "Linear unit fixed effects remove additive, time-invariant unit heterogeneity. They do not remove time-varying confounding.",
-      "stata": "xtset id time\nxtreg y x1 x2 i.time, fe {vce}",
+      "analysis": "xtset id time\nxtreg y x1 x2 i.time, fe {vce}",
       "diagnostic": "Check within-unit variation, time effects, strict-exogeneity assumptions and dependence. A nonrejection in a Hausman test does not validate RE.",
       "pitfall": "Treating unit FE as a general identification strategy, or clustering mechanically without considering the assignment and sampling design.",
       "links": [
@@ -264,8 +264,8 @@
           "href": "../CodeLibrary/scripts/06_panel_data_toolkit.do"
         },
         {
-          "label": "Stata xtreg manual",
-          "href": "https://www.stata.com/manuals/xtxtreg.pdf"
+          "label": "Panel setup and fixed effects example",
+          "href": "../ScriptLibrary/script.html?id=panel-setup"
         }
       ],
       "category": "Repeated observations",
@@ -278,7 +278,7 @@
     "iv": {
       "title": "Linear instrumental variables",
       "why": "A candidate only when relevant excluded instruments and a credible exclusion/exogeneity argument are available.",
-      "stata": "ivregress 2sls y x2 (x1 = z1), small {vce}",
+      "analysis": "ivregress 2sls y x2 (x1 = z1), small {vce}",
       "diagnostic": "Report the first stage and assess weak identification using procedures appropriate to the model and covariance. F > 10 is not a universal guarantee.",
       "pitfall": "Treating a statistical test as proof of instrument validity or claiming finite-sample unbiasedness for 2SLS.",
       "links": [
@@ -301,7 +301,7 @@
     "did": {
       "title": "Two-group, two-period difference-in-differences",
       "why": "A candidate design for treatment and comparison groups observed before and after adoption, under an appropriate parallel-trends assumption.",
-      "stata": "regress y i.treated##i.post, {vce}",
+      "analysis": "regress y i.treated##i.post, {vce}",
       "diagnostic": "Study assignment, anticipation, spillovers and untreated trends. Pre-trend nonrejection cannot establish parallel trends.",
       "pitfall": "Applying the simple two-period specification to staggered adoption with heterogeneous effects without checking the estimand.",
       "links": [
@@ -320,7 +320,7 @@
     "diagnostics": {
       "title": "Model-specific diagnostics",
       "why": "Checks can reveal contradictions and misspecification; no checklist certifies identification.",
-      "stata": "* OLS illustration: hettest requires conventional VCE.\nregress y x1 x2\nestat hettest\nestat vif\nrvfplot",
+      "analysis": "* OLS illustration: hettest requires conventional VCE.\nregress y x1 x2\nestat hettest\nestat vif\nrvfplot",
       "diagnostic": "Use postestimation commands documented for the fitted estimator. These OLS commands do not apply to every model above.",
       "pitfall": "Using passing tests as proof of exogeneity, normality, valid instruments or the correct functional form.",
       "links": [
@@ -338,7 +338,7 @@
     "reporting": {
       "title": "Reporting the comparison",
       "why": "Translate estimates into plain-language results and tables.",
-      "stata": "estimates table, b(%9.3f) se(%9.3f) stats(N)",
+      "analysis": "estimates table, b(%9.3f) se(%9.3f) stats(N)",
       "diagnostic": "State units, sample restrictions, estimand, uncertainty, identification assumptions and material limitations.",
       "pitfall": "Only reporting p-values without effect size context.",
       "links": [
@@ -362,7 +362,7 @@
         "Probability-point interpretation concerns a change in a conditional mean or linear projection; it is not automatically a causal effect.",
         "With a nonconstant response probability, binary-outcome errors are generally heteroskedastic."
       ],
-      "stata": "regress y x1 x2, {vce}",
+      "analysis": "regress y x1 x2, {vce}",
       "diagnostic": "Inspect fitted probabilities and whether a constant slope is a useful approximation over the relevant support.",
       "pitfall": "Rejecting every linear model solely because the outcome is binary, or ignoring implausible extrapolation.",
       "links": [
@@ -381,13 +381,13 @@
         "The conditional-mean and exogeneity restrictions must hold. Unit effects do not remove time-varying confounding.",
         "Inspect units with no events, exposure and the effective estimation sample."
       ],
-      "stata": "xtset id time\n* vce(robust) here allows dependence within each panel.\nxtpoisson y x1 x2 i.time, fe vce(robust)",
+      "analysis": "xtset id time\n* vce(robust) here allows dependence within each panel.\nxtpoisson y x1 x2 i.time, fe vce(robust)",
       "diagnostic": "Identify dropped units and the variation remaining within units.",
       "pitfall": "Treating a count-model fixed effect or a cluster adjustment as a general remedy for endogeneity.",
       "links": [
         {
-          "label": "Stata xtpoisson manual",
-          "href": "https://www.stata.com/manuals/xtxtpoisson.pdf"
+          "label": "Count models and fixed effects example",
+          "href": "../ScriptLibrary/script.html?id=poisson-nb-overdispersion"
         }
       ]
     }

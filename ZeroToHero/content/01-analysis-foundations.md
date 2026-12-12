@@ -1,7 +1,7 @@
 ## Overview
-<div class="practice-entry"><a href="../../Learn/#first-commands">Practice your first commands in the browser</a><p>The guided workspace shows commands, data and output together. The workflow below continues in installed Stata.</p></div>
+<div class="practice-entry"><a href="../../Learn/#first-commands">Practice your first commands in the browser</a><p>The guided workspace shows commands, data and output together. The workflow below continues in installed reference runtime.</p></div>
 
-This module establishes the Stata workflow you will use in every project: clean setup, clear logs,
+This module builds the analysis habits you will use in every project: a clean setup, clear logs,
 transparent data steps, and reliable outputs.
 
 ## Learning goals
@@ -20,25 +20,25 @@ project-name/
   output/
 ```
 
-## Step 1: Start a do-file and log
+## Step 1: Start an analysis script and log
 [TRY]
-- [ ] Create a new do-file named `01-stata-foundations.do`.
+- [ ] Create a new analysis script named `01-analysis-foundations.do`.
 - [ ] Run:
-```stata
+```do
 clear all
 set more off
 capture mkdir data
 capture mkdir do
 capture mkdir output
 capture log close
-log using "output/01-stata-foundations.log", text replace
+log using "output/01-analysis-foundations.log", text replace
 ```
 
 [PREDICT]
 - [ ] What happens if you try to open another default log while this log is still open? What if the log is closed but the destination file already exists?
 
 [CHECK]
-- An open default log must be closed before opening another one. If no log is open but the destination file already exists, Stata requires `replace` to overwrite it or `append` to add to it. The commands above close an open log and deliberately replace this project's output log.
+- Close an open default log before opening another one. If the destination file already exists, choose `replace` to overwrite it or `append` to add to it. The commands above close an open log and deliberately replace this project's output log.
 
 [REFLECT]
 - Why do logs matter for reproducibility?
@@ -48,7 +48,7 @@ Download the Coffee Chain Weekly dataset and place it in `data/`.
 
 [TRY]
 - [ ] Run:
-```stata
+```do
 import delimited using "data/coffee_chain_weekly.csv", clear
 ```
 
@@ -64,7 +64,7 @@ import delimited using "data/coffee_chain_weekly.csv", clear
 ## Step 3: Inspect and label
 [TRY]
 - [ ] Run:
-```stata
+```do
 describe
 summarize price sales foot_traffic
 codebook region store_type
@@ -82,7 +82,7 @@ codebook region store_type
 ## Step 4: Make a clean working copy
 [TRY]
 - [ ] Run:
-```stata
+```do
 label variable sales "Weekly unit sales"
 label variable promo "Promotion indicator"
 compress
@@ -104,7 +104,7 @@ save "data/coffee_chain_working.dta", replace
 ## Step 6: Close the log
 [TRY]
 - [ ] Run:
-```stata
+```do
 log close
 ```
 
@@ -123,6 +123,6 @@ log close
 3) When should you use `compress`?
 
 Answer key (short)
-- Q1: It prevents Stata from pausing output.
+- Q1: It prevents output from pausing for confirmation.
 - Q2: It tells you what each row represents, which affects model choice.
 - Q3: After import or merges, to reduce file size safely.

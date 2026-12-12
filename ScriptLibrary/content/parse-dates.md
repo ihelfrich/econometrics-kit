@@ -1,5 +1,5 @@
 ## Overview
-Convert string date columns into Stata date formats.
+Convert string date columns into statistical software date formats.
 
 ## When to use
 Prepare time variables for panel or time-series models.
@@ -8,7 +8,7 @@ Prepare time variables for panel or time-series models.
 String date variables.
 
 ## Outputs
-Stata date variables with proper formats.
+statistical software date variables with proper formats.
 
 ## Options
 - Use date() for YMD strings.
@@ -16,7 +16,7 @@ Stata date variables with proper formats.
 - Use monthly() or quarterly() for period dates.
 
 ## Script
-```stata
+```do
 * Parse dates
 
 * Example: YYYY-MM-DD

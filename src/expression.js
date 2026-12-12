@@ -44,7 +44,7 @@ export function tokenize(source) {
         throw new StataError(
           "Extended missing values (.a–.z) are not supported here.",
           198,
-          "Use Stata for extended missing values; ordinary numeric missing (.) is supported.",
+          "Extended missing values require a full desktop setup; ordinary numeric missing (.) is supported here.",
         );
       tokens.push({ type: "number", value: null });
       i++;
@@ -93,7 +93,7 @@ const ascii = (s) => {
       throw new StataError(
         "This string function is limited to unaccented (ASCII) text in browser practice.",
         198,
-        "Stata counts bytes here and offers ustr functions for other text. Export your work to Stata for those.",
+        "These position functions count bytes and support unaccented ASCII text. Use a full desktop setup for other text functions.",
       );
   return s;
 };
@@ -482,7 +482,7 @@ export function compileExpression(source, columns, { returnCode = 0 } = {}) {
           if (op === "+" && typeof a === "string" && typeof b === "string") {
             if (a.length + b.length > RESOURCE_LIMITS.fieldCharacters)
               throw new StataError(
-                "This concatenation would exceed 10,000 characters in a string value. Use a shorter expression or continue in Stata.",
+                "This concatenation would exceed 10,000 characters in a string value. Use a shorter expression or continue in a full desktop setup.",
                 901,
               );
             return a + b;

@@ -79,7 +79,7 @@ test("a mistyped command suggests the nearest command that runs here", async ({
   await hint.getByRole("button", { name: /^Try summarize score/ }).click();
   await expect(page.locator("#console-command")).toHaveValue("summarize score");
   await expect(page.locator("#console-command")).toBeFocused();
-  // help opens the command's entry in the Commands list, with Stata's help.
+  // Help opens the command's entry in the Commands list and local reference.
   await hint.getByRole("button", { name: "help summarize" }).click();
   await expect(page.locator("#drawer-commands")).toHaveAttribute("open", "");
   const entry = page.locator("#console-commands li:visible");
@@ -89,7 +89,7 @@ test("a mistyped command suggests the nearest command that runs here", async ({
   );
   await expect(entry.getByRole("link")).toHaveAttribute(
     "href",
-    "https://www.stata.com/help.cgi?summarize",
+    "../ScriptLibrary/",
   );
   await expect(entry.getByRole("button")).toBeFocused();
 
@@ -103,7 +103,9 @@ test("a mistyped command suggests the nearest command that runs here", async ({
   );
   // The fox's tip that help works is now true.
   await type(page, "help regress");
-  await expect(lastRecord(page).locator(".console-lines")).toHaveCount(0);
+  await expect(lastRecord(page).locator(".console-lines")).toContainText(
+    "Open the Econometrics Kit reference library for command guides and worked examples.",
+  );
   await expect(lastRecord(page).locator(".console-help-card")).toContainText(
     "regress y x1 x2",
   );
@@ -158,7 +160,7 @@ test("common mistakes carry a plain hint: names, =, options, taken names", async
   );
   await type(page, "sysuse auto");
   await expect(lastRecord(page).locator(".console-hint")).toContainText(
-    "belong to StataCorp",
+    "external example datasets, such as auto, are not included",
   );
   // The Commands list finds a command by what it does.
   await drawer(page, "commands");
@@ -264,8 +266,9 @@ test("browse and edit open a data browser that sorts, finds and changes values",
   await type(page, "browse");
   const browser = page.locator("#drawer-browse");
   await expect(browser).toHaveAttribute("open", "");
-  // Stata's browse prints nothing; the runtime's note is not shown.
-  await expect(lastRecord(page).locator(".console-lines")).toHaveCount(0);
+  await expect(lastRecord(page).locator(".console-lines")).toContainText(
+    "Use the interactive data table above, or run list to inspect the data.",
+  );
   const body = page.locator("#browse-table tbody tr");
   await expect(body).toHaveCount(24);
   await expect(page.locator("#browse-range")).toHaveText("Rows 1–24 of 24");
@@ -441,7 +444,7 @@ test("a long run shows how far it has got, and Ctrl or ⌘ + . stops it", async 
   await expect(page.locator("#console-output")).toContainText("--Break--");
   await expect(progress).toBeHidden();
   await expect(page.locator("#console-status")).toContainText(
-    "as they do after Break in Stata",
+    "Commands that finished before you pressed Stop remain in effect.",
     { timeout: 30000 },
   );
   // A short run does not flash the progress line.

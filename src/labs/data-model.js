@@ -706,7 +706,7 @@ export const reshapeCommand = (options) =>
   `reshape ${options.direction} ${options.stubs.join(" ")}, i(${options.i.join(" ")}) j(${options.j})`;
 export function dataProject(mode, sources, result) {
   const lines = [
-    "* STATAverse data preparation lab — synthetic data",
+    "* Econometrics Kit data preparation lab — synthetic data",
     "* Work in the extracted project folder. Original CSVs remain unchanged.",
     "clear all",
     "set more off",
@@ -731,13 +731,13 @@ export function dataProject(mode, sources, result) {
   }
   lines.push('export delimited using "native-result.csv", replace', "");
   files["analysis.do"] = lines.join("\n");
-  files["browser-result.csv"] = toCSV(result.data);
+  files["workspace-result.csv"] = toCSV(result.data);
   files["settings.json"] = JSON.stringify(
     { mode, options: result.options, source: "Synthetic teaching data" },
     null,
     2,
   );
   files["README.txt"] =
-    "STATAverse data preparation lab\n\nExtract this folder, set it as Stata's working directory and run analysis.do. Source CSVs are synthetic. browser-result.csv contains the browser's displayed result; Stata writes native-result.csv.\n\nMerge results retain an explicit _merge indicator. Row order can differ; compare using the stated keys and source variables. Missing keys can match each other in Stata, which does not establish a real-world identity. update/replace decisions apply to overlapping non-key variables.\n\nThe browser implements a bounded subset, with double-precision numeric values, ordinary missing values and numeric reshape suffixes 1–999. Full native CSV import depends on the installed Stata runtime. Verification here substitutes native input for Java-dependent CSV import and checks the remaining exported commands.\n";
+    "Econometrics Kit data preparation lab\n\nOpen the analysis script in a full desktop setup and run it from this folder. The source CSVs are synthetic. workspace-result.csv contains the result shown in the interactive workspace; the script writes native-result.csv.\n\nMerge results retain an explicit _merge indicator. Row order can differ, so compare using the stated keys and source variables. Missing keys can match each other; that does not establish real-world identity. Update/replace decisions apply to overlapping non-key variables.\n\nThe interactive workspace implements a bounded subset, with double-precision numeric values, ordinary missing values, and numeric reshape suffixes 1–999. Its import limits and the checks used for this export are documented in the lab.\n";
   return files;
 }

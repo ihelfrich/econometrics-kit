@@ -223,7 +223,7 @@ function renderSummary() {
     `regress y x${parameters.robust ? ", vce(robust)" : ""}`,
     `ivregress 2sls y (x = z), small${parameters.robust ? " vce(robust)" : ""} level(${parameters.confidence * 100})`,
     "",
-    "* Stata 19+",
+    "* Requires version 19 or later",
     `estat weakrobust, ar ci level(${parameters.confidence * 100})`,
   ].join("\n");
 }
@@ -470,13 +470,13 @@ $("#export-iv").addEventListener("click", () => {
         {
           parameters,
           candidate,
-          source: "STATAverse synthetic IV lab",
+          source: "Econometrics Kit synthetic IV lab",
           schema: 1,
         },
         null,
         2,
       ) + "\n",
-    "README.txt": `STATAverse instrumental-variables experiment\n\nSynthetic data; no student or uploaded records. All calculations ran in your browser.\nOpen Stata in this folder and run analysis.do. The CSV preserves the exact browser draws; the seed does not reproduce them in Stata's different generator.\n\nPopulation: x = pi*z + v; y = 2 + beta*x + delta*z + u; u = sigma*(rho*v + sqrt(1-rho^2)*e). z, v and e are independent standard normals.\nIV requires pi != 0 and delta = 0 in this population. The first stage does not test exclusion.\n\n${parameters.confidence * 100}% Anderson-Rubin set: ${setText(sample.ar)}\n${parameters.robust ? "HC1 with approximate F reference." : "Conventional F reference under the valid normal homoskedastic model."}\nFinite endpoints in this README are rounded; recompute with the provided data.\nThe official confidence-set command in analysis.do requires Stata 19+ and is commented for compatibility. The transformed-outcome test runs directly.\n`,
+    "README.txt": `Econometrics Kit instrumental-variables experiment\n\nSynthetic data; no student or uploaded records. The interactive workspace produced the displayed calculations.\nOpen the analysis script in a full desktop setup and run it from this folder. The CSV preserves the exact draws used in the interactive workspace; the random-number generators differ, so equal seeds do not produce equal samples.\n\nPopulation: x = pi*z + v; y = 2 + beta*x + delta*z + u; u = sigma*(rho*v + sqrt(1-rho^2)*e). z, v, and e are independent standard normals.\nIV requires pi != 0 and delta = 0 in this population. The first stage does not test exclusion.\n\n${parameters.confidence * 100}% Anderson-Rubin set: ${setText(sample.ar)}\n${parameters.robust ? "HC1 with approximate F reference." : "Conventional F reference under the valid normal homoskedastic model."}\nFinite endpoints in this README are rounded; recompute with the provided data.\nThe confidence-set command in the analysis script requires version 19 or later and is commented for compatibility. The transformed-outcome test runs directly.\n`,
   };
   const investigation = investigations?.record();
   if (investigation)
@@ -491,11 +491,11 @@ $("#export-iv").addEventListener("click", () => {
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download = `stataverse-iv-${parameters.seed}.zip`;
+  a.download = `econometrics-kit-iv-${parameters.seed}.zip`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
   $("#iv-status").textContent =
-    "Export prepared: exact sample, Stata do-file, settings and notes.";
+    "Export prepared: exact sample, analysis script, settings, and notes.";
 });
 function render() {
   renderSummary();

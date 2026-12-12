@@ -675,7 +675,7 @@ test("options Stata draws differently are refused by name", () => {
     [
       "twoway area wt yr, cmissing(n)",
       198,
-      /area with cmissing\(n\) is not drawn/,
+      /area with cmissing\(n\) is not supported in this workspace/,
     ],
     ["line wt yr, cmissing(q)", 101, /cmissing\(q\) not allowed/],
     ["line wt yr, cmis(n)", 198, /option cmis\(\) not allowed/],

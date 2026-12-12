@@ -45,7 +45,7 @@ test("the hub lists the five labs and each link opens its lab", async ({
       "You work with",
       "Time",
       "Before you start",
-      "In Stata",
+      "In your analysis script",
     ]);
     await card.locator("h2 a").click();
     await expect(page).toHaveURL(new RegExp(`/Labs/${dir}/$`));

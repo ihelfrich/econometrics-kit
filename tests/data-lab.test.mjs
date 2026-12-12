@@ -146,7 +146,7 @@ test("unselected varying attributes fail rather than being discarded and export 
     /reshape wide score hours group, i\(id\) j\(term\)/,
   );
   assert.match(files["source.csv"], /group/);
-  assert.match(files["browser-result.csv"], /group1,group2/);
+  assert.match(files["workspace-result.csv"], /group1,group2/);
 });
 test("invalid types, names and oversized reshape layouts fail before producing output", () => {
   const source = reshapeScenario();

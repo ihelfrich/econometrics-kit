@@ -1,4 +1,4 @@
-# STATAverse: World-Class Econometrics Learning System
+# Econometrics Kit: World-Class Econometrics Learning System
 ## Architecture Document v2.0
 **Date**: January 15, 2026
 **Standard**: Publication-ready mastery for top management journals
@@ -7,7 +7,7 @@
 
 ## Mission Statement
 
-Build the **world's foremost STATA resource** for applied econometrics--nuanced, novel, meaningful, and real. After completing this system, students should be able to:
+Build the **world's foremost econometrics resource** for applied econometrics--nuanced, novel, meaningful, and real. After completing this system, students should be able to:
 
 1. **Publish** in top journals (AMJ, SMJ, ASQ, MS, SMJ)
 2. **Answer** every methodological question in advanced applied econometrics
@@ -28,7 +28,7 @@ Build the **world's foremost STATA resource** for applied econometrics--nuanced,
 
 **Level 2: Technical Mastery** (Graduate-Level Rigor)
 - Mathematical foundations from Kennedy, Cameron & Trivedi, Angrist & Pischke
-- Stata implementation with publication-quality code
+- statistical software implementation with publication-quality code
 - Comprehensive diagnostic workflows
 - Assumption testing and violation handling
 
@@ -43,7 +43,7 @@ Build the **world's foremost STATA resource** for applied econometrics--nuanced,
 
 Every module maps to graduate econometrics curriculum sessions:
 
-| Module | Topic | STATAverse Modules | Books Referenced |
+| Module | Topic | Econometrics Kit Modules | Books Referenced |
 |---------|-------|-------------------|------------------|
 | 1 | Intro, Trends, Replication | `00_foundations.md` | Angrist & Pischke Ch 1 |
 | 2 | DGP, Regression, Causality | `01_regression_deep_dive.do` | Kennedy Ch 1-3, Cameron Ch 3 |
@@ -108,7 +108,7 @@ Each mistake gets:
 ### 6. Publication-Ready Code
 
 Every script includes:
-```stata
+```do
 * Section 1: Setup and Data Generation
 * Section 2: Descriptive Statistics (for Table 1)
 * Section 3: Correlation Matrix (for Table 2)
@@ -128,7 +128,7 @@ All tables match **AMJ/SMJ formatting standards**.
 
 Every `.do` file follows this structure:
 
-```stata
+```do
 *******************************************************************************
 * MODULE [XX]: [TITLE]
 * Course Alignment: graduate econometrics curriculum Module [X]
@@ -161,7 +161,7 @@ display "-----------------------------------------------------------"
 *==============================================================================
 
 * [Kennedy mathematical foundation]
-* [Cameron & Trivedi Stata implementation]
+* [Cameron & Trivedi statistical software implementation]
 * [Diagnostic workflows]
 * [Assumption testing]
 
@@ -309,7 +309,7 @@ display "-----------------------------------------------------------"
 **File**: `assignment_03_toolkit_builder.do`
 - Spreadsheet generator
 - Method decision tree
-- Stata code library
+- statistical software code library
 - Citation manager
 
 ---
@@ -339,7 +339,7 @@ display "-----------------------------------------------------------"
 ## Quality Standards
 
 ### Code Testing Protocol
-1. Yes Runs without errors in Stata 18 MP
+1. Yes Runs without errors in statistical software 18 MP
 2. Yes Generates expected output (verified)
 3. Yes Creates publication-quality visualizations
 4. Yes Exports tables in LaTeX and Word formats
@@ -362,7 +362,7 @@ display "-----------------------------------------------------------"
 
 ## Success Metrics
 
-After completing STATAverse, students should be able to:
+After completing Econometrics Kit, students should be able to:
 
 ### Knowledge Metrics
 - [ ] Explain every method to a non-technical audience
@@ -388,7 +388,7 @@ After completing STATAverse, students should be able to:
 
 ### Primary Textbooks
 1. **Kennedy (2008)**: Intuition and "General Notes" (not Technical Notes initially)
-2. **Cameron & Trivedi (2022)**: Stata implementation and advanced topics
+2. **Cameron & Trivedi (2022)**: statistical software implementation and advanced topics
 3. **Angrist & Pischke (2009)**: Causal inference and identification strategies
 
 ### Key Methodological Papers (by Topic)
@@ -456,7 +456,7 @@ After completing STATAverse, students should be able to:
 ## Contact & Contribution
 
 **Creator**: Dr. Ian Helfrich
-**Website**: https://ihelfrich.github.io/STATAverse/
+**Website**: https://ihelfrich.github.io/Econometrics Kit/
 **Purpose**: Rigorous applied econometrics education
 
 **Philosophy**:

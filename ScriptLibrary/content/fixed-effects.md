@@ -16,7 +16,7 @@ Fixed effects estimates.
 - Use xtreg, fe or reghdfe if installed.
 
 ## Script
-```stata
+```do
 * Fixed effects model
 
 xtset store_id week

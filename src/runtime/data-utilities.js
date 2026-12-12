@@ -2079,8 +2079,8 @@ function performRenames(session, toren, option, ctx) {
           ? [`${bad[1][0]} to ${bad[1][1]}${n === 2 ? "." : ", ..."}`]
           : []),
         n === 1
-          ? "That is an invalid Stata variable name."
-          : "Those are invalid Stata variable names.",
+          ? "That is not a valid variable name."
+          : "Those are not valid variable names.",
       ],
     );
   }

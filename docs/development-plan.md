@@ -1,4 +1,4 @@
-# STATAverse development plan
+# Econometrics Kit development plan
 
 Written 12 November 2026 as a handoff. It is for a new Claude session (Opus 5.5,
 with ultracode on) that takes over the project from the session that built the
@@ -34,7 +34,7 @@ Two things follow. The public site at https://ihelfrich.github.io/learn/stata/
 keeps working exactly as it does: every address, every saved session, every
 lesson check. And the Console, the page that runs do-files on the new runtime,
 is developed until a student's ordinary do-file runs there and prints what
-Stata prints, at which point Dr. Helfrich decides whether to link it.
+statistical software prints, at which point Dr. Helfrich decides whether to link it.
 
 ## 2. Where it stands
 
@@ -93,7 +93,7 @@ plan; see `tests/runtime-cluster.test.mjs`): `logit`, `probit`, `poisson` and
 `ivregress` printed conventional standard errors under `vce(cluster v)`;
 `xtreg, re` printed conventional ones under a Robust heading; `xtreg` ignored
 the variable named; `regress` with a string cluster variable reported "no
-observations". Clustering now matches Stata where it is computed and is
+observations". Clustering now matches statistical software where it is computed and is
 refused elsewhere. The same pattern, a `vce()` that is read loosely, is the
 first thing to look for in any estimator added later.
 
@@ -125,7 +125,7 @@ list comes from a sample; expect more of the same kind.
 These are fixed. A change that touches one needs Dr. Helfrich's explicit word.
 
 1. No route under `/learn/stata/` is removed or renamed, and the legacy
-   `/STATAverse/` bridge keeps working. Lesson deep links (`Learn/#<lesson id>`
+   `/Econometrics Kit/` bridge keeps working. Lesson deep links (`Learn/#<lesson id>`
    and `?course=`) keep working.
 2. Lesson IDs and step positions in `src/lessons.js` never change.
 3. Storage keys keep their meaning: `stataverse:practice:v2` (schema 3),
@@ -152,14 +152,14 @@ These are fixed. A change that touches one needs Dr. Helfrich's explicit word.
    are refused by name, not accepted with a printed note (Dr. Helfrich, 12
    November 2026). The list is `NOT_DRAWN` in `src/runtime/graph-looks.js`;
    an option is taken off it only by drawing it.
-8. A number that differs from Stata beyond the stated tolerance is either
+8. A number that differs from statistical software beyond the stated tolerance is either
    fixed or written down in `docs/numerical-contract.md`. Compatibility is
    described only as measured coverage plus the list of commands, never as a
    bare percentage.
 9. `float` storage in the new runtime differs from the old engine on purpose,
-   and several statistics repeat Stata's single-precision intermediate
+   and several statistics repeat statistical software's single-precision intermediate
    arithmetic on purpose. Neither is to be "improved".
-10. No Stata log (`*.log`, `*.smcl`), StataCorp dataset or other licensed
+10. No statistical software log (`*.log`, `*.smcl`), the software publisher dataset or other licensed
     material enters the repository. Logs from native runs stay in a private
     temporary directory. `sysuse auto` stays unavailable unless he decides
     otherwise.
@@ -220,7 +220,7 @@ Things that have cost time before:
 - `src/console.js` runs on import (top-level `await`) and exports nothing, so
   Console page behaviour is tested only in `tests/browser/console.spec.js`.
 
-**Checking against Stata.** Stata 19 MP is installed; the recorders call it by
+**Checking against statistical software.** statistical software 19 MP is installed; the recorders call it by
 its application path. The recorders that belong to the new runtime are:
 
 | Recorder                                  | Cases come from                                                 | Fixture                                         |
@@ -238,7 +238,7 @@ post-estimation probe lacks that line; add it when B7 touches it.) The other
 `check-*-native.mjs` files, including `check-functions-native.mjs`, belong to
 the frozen engine. Do not add runtime cases to them.
 
-A recorder takes no arguments, reruns every case in Stata and rewrites its
+A recorder takes no arguments, reruns every case in statistical software and rewrites its
 whole fixture. After running one, read `git diff tests/fixtures`: a change to
 an existing case is a finding to explain, not noise to commit. To add cases,
 write them into the case file and add a seeded generator function beside the
@@ -249,7 +249,7 @@ some 900 hand-written cases had missed. Tolerances are in
 
 Native `import delimited` and graph export do not work here (no Java), so data
 enters native runs by `input` or `insheet`, and graphs are compared by the
-numbers they are drawn from. `runiform()` and `rnormal()` follow Stata's
+numbers they are drawn from. `runiform()` and `rnormal()` follow statistical software's
 random stream; anything using the other generators is compared through data
 entered by `input`, or distributionally.
 
@@ -295,7 +295,7 @@ browser tests in a worktree.
 ## 6. The work, in order
 
 Sizes: S is under a day of one session, M one to two, L more. "Recorded" means
-compared with a native Stata fixture as in section 4. Do the phases in order;
+compared with a installed reference runtime fixture as in section 4. Do the phases in order;
 within Phase B the order given is by how soon a student meets the gap.
 
 ### Phase A. Make wrong answers impossible to miss
@@ -348,7 +348,7 @@ uses an option, implement it rather than refuse it.
 - Exporting a dataset that holds a `strL` variable throws a `RangeError` in
   the writer of `src/console-dta.js`. Refuse or write it.
 - `nbreg` reports r(430) when the data are equi- or underdispersed and alpha
-  goes to zero, where Stata converges and prints alpha near 1e-20 with a
+  goes to zero, where statistical software converges and prints alpha near 1e-20 with a
   missing standard error. This stops
   `ZeroToHero/projects/project-02/analysis.do`. Record that boundary case.
 - In the Console, a worker that dies mid-run appears to leave the next Run
@@ -405,7 +405,7 @@ expressions; base levels `ib2.x`, `b2.x`, `ib(last).x`, `ibn.x`, `i(2 3).x`,
 (`timeSeriesOperator`, which today reaches expressions only). The risk is
 shared: the design matrix names its columns, and `test`, `lincom`, `margins`,
 `predict` and `estimates table` read those names; B1's names must not move.
-Sample loss from lags must match Stata's. Recorded, with a generator over
+Sample loss from lags must match statistical software's. Recorded, with a generator over
 operators crossed with commands.
 
 **B3. One covariance module (L).** The sandwich calculation exists in four
@@ -426,7 +426,7 @@ and the largest internal change in the plan.
 `offset()` on `poisson`; fweights on `logit` and `probit`; `[pweight]` on
 `mean`; replay (`regress` alone, `regress, level(90)`, `, coeflegend`, `logit`
 alone); `by:` and `bysort:` before estimators, `correlate`, `pwcorr` and
-`ttest` (the last group's results stay in `e()`; headers as Stata prints
+`ttest` (the last group's results stay in `e()`; headers as statistical software prints
 them); `xi:` as a prefix; `ivreg` pointing to `ivregress`; the `||` separator
 after a bare plot command (`scatter y x || lfit y x`).
 
@@ -471,7 +471,7 @@ subscripts (`A[1,1..2]`) and element assignment (element reads already work),
 joins with `,` and `\` of named matrices, `matrix rownames`/`colnames`,
 `mkmat`, `svmat`, `matrix accum`, the extended macro functions `colnames` and
 `rownames`. `ml-matrix` is already a dependency. Conformability errors use
-Stata's code 503. Mata stays out; say so in the refusal.
+statistical software's code 503. Mata stays out; say so in the refusal.
 
 **B10. Files and data (M).** `use varlist using`, `use … if`, `use … in`;
 `describe using`; `creturn list`; `webuse` with the same explanation `sysuse`
@@ -716,7 +716,7 @@ R1's cost and the order of B15 and the courses can wait until M3.
 ## 6b. Progress on 12 November (evening)
 
 All of this is in open pull requests; nothing below is merged or deployed.
-Each package was checked against Stata 19 with a recorded output case, and
+Each package was checked against statistical software 19 with a recorded output case, and
 each red-team finding was fixed on the branch it concerned.
 
 | PR          | What                                                      | Base |
@@ -727,7 +727,7 @@ each red-team finding was fixed on the branch it concerned.
 | #34         | A2: silent wrong results, graph options                   | #32  |
 | #35         | A4: coverage matrix                                       | main |
 | #37         | Large datasets in graphs; by() and tick faults            | #34  |
-| #38         | error # prints Stata's message                            | main |
+| #38         | error # prints statistical software's message                            | main |
 | #39         | B1: coefficient references in test and lincom             | main |
 | #40         | tobit, ologit, nbreg tables by term; tobit's log preamble | #33  |
 | #41         | Coefficient-table width for regress                       | main |
@@ -750,7 +750,7 @@ rerun `node tools/wide-probe.mjs --write` and
 `node tools/coverage-matrix.mjs --write` on `main`.
 
 A recorded case that changes a setting must restore it at its end. The
-output recorder runs every case in one Stata session, so a case that ends at
+output recorder runs every case in one statistical software session, so a case that ends at
 `set linesize 80` records every later case at 80. The width cases all end
 with `set linesize 200`.
 
@@ -770,43 +770,43 @@ seconds. Before #37 the graphs crashed at this size. This answers, for
 these commands, the question in section 9 of how the runtime performs on
 large data.
 
-Found and not yet fixed, each measured against Stata:
+Found and not yet fixed, each measured against statistical software:
 
 - The coefficient-table width (#41, #42, #48: names, interaction pieces,
   factor-level labels, the beta table) is not yet used by the likelihood
   family or margins; lincom abbreviates its dependent variable (#48). For example, after
   regress y household_income_k i.g, margins, dydx(household_income_k) prints
-  the whole name where Stata, at linesize 80, prints household_i~k in a
+  the whole name where statistical software, at linesize 80, prints household_i~k in a
   thirteen-character column.
-- For c.x#i.f Stata orders the factor first and names the coefficient
+- For c.x#i.f statistical software orders the factor first and names the coefficient
   1.f#c.x; the runtime keeps the typed order. This renames design-matrix
   columns and belongs with B2.
-- robvar on a by() variable with very many values runs where Stata stops
+- robvar on a by() variable with very many values runs where statistical software stops
   with r(134) "too many values".
 
 ## 7. Releasing, as it is done today
 
 The only release input is `commit` in `config/stataverse.json` of
 `ihelfrich/ihelfrich.github.io`. When a change to that file reaches the
-website's `main`, its deploy workflow checks out that STATAverse commit on
+website's `main`, its deploy workflow checks out that Econometrics Kit commit on
 GitHub Actions, runs `npm ci && npm run package:site`, refuses a dirty or
 mismatched package, builds and publishes. Steps 2 to 4 below are a local
 rehearsal of what the workflow will do. Each step that publishes needs his
 go-ahead.
 
-1. `gh pr merge <n> --merge` in STATAverse; `git checkout main && git pull`.
+1. `gh pr merge <n> --merge` in Econometrics Kit; `git checkout main && git pull`.
 2. `npm run package:site`, then check that `dist/site-package.json` says
    `"dirty": false` and that `git status` is empty.
 3. In a fresh checkout of the website repository (the one at
    `/Users/ian/Developer/agent-playground/stataverse-pin-a611179` is behind
    `origin/main`; fetch first), branch `claude/stataverse-pin-<sha7>` from
-   `origin/main` and set `commit` to the full SHA of STATAverse `main`. The
+   `origin/main` and set `commit` to the full SHA of Econometrics Kit `main`. The
    commit must exist on the remote.
-4. `STATAVERSE_PACKAGE_DIR=/Users/ian/Developer/STATAverse/dist node scripts/prepare-stataverse.mjs`,
+4. `STATAVERSE_PACKAGE_DIR=/Users/ian/Developer/Econometrics Kit/dist node scripts/prepare-stataverse.mjs`,
    then `npx astro build`, `npm run pagefind`,
    `node scripts/check-public-discovery.mjs`, `npm run check:stataverse`.
-   "STATAverse package does not match the pinned release" means the package's
-   commit differs from the pin. "The public site requires a clean STATAverse
+   "Econometrics Kit package does not match the pinned release" means the package's
+   commit differs from the pin. "The public site requires a clean Econometrics Kit
    source package" means the package was built from a dirty tree.
 5. Commit, push, open the pull request, merge it on his word. The "Build and
    deploy hub" workflow publishes. A daily run at 07:30 UTC redeploys whatever
@@ -838,19 +838,19 @@ does not depend on the answer continues meanwhile.
 
 ## 9. Known and not yet known
 
-Known differences from Stata that remain are listed in
+Known differences from statistical software that remain are listed in
 `docs/numerical-contract.md` under "Limits of that evidence" and in the dated
 notes of `docs/runtime-and-courses-spec.md`. Not established anywhere: how the
 site behaves in Safari, Firefox, on Windows or with a screen reader; how the
 runtime performs on tens of thousands of rows; the cause of the intermittent
 public navigation and search failures seen on 7 November and not since;
-whether the legacy `/STATAverse/` address is still deployed from this
+whether the legacy `/Econometrics Kit/` address is still deployed from this
 repository's `main`; how many more accepted-and-ignored options exist beyond
 those the probe sampled.
 
 ## 10. Starting prompt for the new session
 
-> Read `docs/development-plan.md` in `/Users/ian/Developer/STATAverse` in
+> Read `docs/development-plan.md` in `/Users/ian/Developer/Econometrics Kit` in
 > full, then `docs/numerical-contract.md` and the progress notes at the end of
 > `docs/runtime-and-courses-spec.md`. Check the Agent Log and claim the work.
 > Then begin milestone M1 of section 6a: A0, A1, A3, A2, A4, E2, E3. For each

@@ -1,12 +1,22 @@
 (function () {
   "use strict";
-  var oldBase = "/STATAverse/";
-  if (!location.pathname.startsWith(oldBase)) return;
-  // Both paths share an origin, so existing notes and practice stay in place.
-  // Keep the original query and fragment, including deep lesson links.
+  var legacyBases = ["/STATAverse/", "/learn/stata/"];
+  var oldBase = legacyBases.find(function (base) {
+    return location.pathname.startsWith(base);
+  });
+  if (!oldBase) return;
+  var destination = location.pathname
+    .slice(oldBase.length)
+    .replace(/^STATAForBusiness(?=\/|$)/, "Business")
+    .replace(
+      /ZeroToHero\/modules\/01-stata-foundations(?=\.html|$)/,
+      "ZeroToHero/modules/01-analysis-foundations",
+    );
+  // The old and new paths share an origin, so saved notes remain available.
+  // Preserve query strings and fragments, including deep lesson links.
   location.replace(
-    "/learn/stata/" +
-      location.pathname.slice(oldBase.length) +
+    "/learn/econometrics-kit/" +
+      destination +
       location.search +
       location.hash,
   );

@@ -211,14 +211,14 @@ test("G46: log using writes a text log laid out as Stata 19 writes it", () => {
   assert.deepEqual(ran.output.at(-1).lines, ["no log file open", "r(606);"]);
   assert.equal(ran.output.at(-2).rc, 0);
   const opened = ran.output.find((r) => r.command.startsWith("log using"));
-  assert.equal(opened.lines[0], "(file /stataverse/mylog.log not found)");
+  assert.equal(opened.lines[0], "(file /econometrics-kit/mylog.log not found)");
   assert.equal(opened.lines[1], "-".repeat(79));
   const text = s.readFile("mylog.log").text.split("\n");
   const when = /^\d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d:\d\d$/;
   const expected = [
     "-".repeat(79),
     "      name:  <unnamed>",
-    "       log:  /stataverse/mylog.log",
+    "       log:  /econometrics-kit/mylog.log",
     "  log type:  text",
     / opened on:  /,
     "",
@@ -233,13 +233,13 @@ test("G46: log using writes a text log laid out as Stata 19 writes it", () => {
     "",
     ". log off",
     "      name:  <unnamed>",
-    "       log:  /stataverse/mylog.log",
+    "       log:  /econometrics-kit/mylog.log",
     "  log type:  text",
     / paused on:  /,
     "-".repeat(79),
     "-".repeat(79),
     "      name:  <unnamed>",
-    "       log:  /stataverse/mylog.log",
+    "       log:  /econometrics-kit/mylog.log",
     "  log type:  text",
     /^resumed on:  /,
     "",
@@ -248,12 +248,12 @@ test("G46: log using writes a text log laid out as Stata 19 writes it", () => {
     "",
     ". log query",
     "      name:  <unnamed>",
-    "       log:  /stataverse/mylog.log, on",
+    "       log:  /econometrics-kit/mylog.log, on",
     "  log type:  text",
     "",
     ". log close",
     "      name:  <unnamed>",
-    "       log:  /stataverse/mylog.log",
+    "       log:  /econometrics-kit/mylog.log",
     "  log type:  text",
     / closed on:  /,
     "-".repeat(79),
@@ -271,7 +271,7 @@ test("G46: log using writes a text log laid out as Stata 19 writes it", () => {
   // to write over it without replace (Stata: file ... already exists, r(602)).
   assert.match(s.run("dir").output[0].lines.join("\n"), /mylog\.log/);
   assert.deepEqual(s.run("log using mylog.log, text").output[0].lines, [
-    "file /stataverse/mylog.log already exists",
+    "file /econometrics-kit/mylog.log already exists",
     "r(602);",
   ]);
 });
@@ -528,7 +528,7 @@ test("G46: a log opened and closed in a loop, and one in a do-file run by do, ho
   assert.deepEqual(first.slice(0, 4), [
     "-".repeat(79),
     "      name:  <unnamed>",
-    "       log:  /stataverse/b4_1.log",
+    "       log:  /econometrics-kit/b4_1.log",
     "  log type:  text",
   ]);
   assert.match(first[4], /^ opened on:  /);
@@ -573,7 +573,7 @@ test("G46: log options and states as Stata 19 has them", () => {
   assert.deepEqual(lines("log query _all"), [
     "(closed)",
     "      name:  n1",
-    "       log:  /stataverse/b2n.log, on",
+    "       log:  /econometrics-kit/b2n.log, on",
     "  log type:  text",
   ]);
   // log close is about the unnamed log.
@@ -581,11 +581,11 @@ test("G46: log options and states as Stata 19 has them", () => {
   s.run("log using b2u.log, replace text");
   assert.deepEqual(lines("log query _all"), [
     "      name:  <unnamed>",
-    "       log:  /stataverse/b2u.log, on",
+    "       log:  /econometrics-kit/b2u.log, on",
     "  log type:  text",
     "",
     "      name:  n1",
-    "       log:  /stataverse/b2n.log, on",
+    "       log:  /econometrics-kit/b2n.log, on",
     "  log type:  text",
   ]);
   assert.equal(lines("log off").at(-1), "-".repeat(79));
@@ -595,12 +595,12 @@ test("G46: log options and states as Stata 19 has them", () => {
   s.run("log close _all");
   assert.deepEqual(
     lines("log using b2a.log, append text")[0],
-    "(file /stataverse/b2a.log not found)",
+    "(file /econometrics-kit/b2a.log not found)",
   );
   s.run("log close");
   // nomsg: no header and no closing lines, in Results or in the file.
   assert.deepEqual(lines("log using b2m.log, replace text nomsg"), [
-    "(file /stataverse/b2m.log not found)",
+    "(file /econometrics-kit/b2m.log not found)",
   ]);
   s.run('display "nomsg"');
   assert.deepEqual(lines("log close"), []);

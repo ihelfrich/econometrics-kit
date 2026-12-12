@@ -1,12 +1,12 @@
 *******************************************************************************
 * Assumption Checker: Comprehensive Diagnostic Workflows
 * Purpose: Test all key assumptions for major econometric methods
-* Author: STATAverse
+* Author: Econometrics Kit
 * Last updated: 2026-01-15
 *
 * For each method, we provide:
 * 1. List of key assumptions
-* 2. How to test each assumption in Stata
+* 2. How to test each assumption
 * 3. What to do if assumptions are violated
 * 4. How to report findings transparently
 *******************************************************************************
@@ -54,7 +54,7 @@ scatter resid fitted, yline(0) ///
     subtitle("Check for non-linear patterns") ///
     note("Horizontal band = good; curved pattern = non-linearity")
 capture noisily graph export "ols_resid_fitted.png", replace
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 display _n `"{result}* Component-plus-residual plots"'
 display `"{result}acprplot mpg"'
@@ -112,7 +112,7 @@ display `"{result}qnorm resid"'
 qnorm resid, title("Q-Q Plot") ///
     note("Points should fall on diagonal line")
 capture noisily graph export "ols_qqplot.png", replace
-if _rc display as error "Graph export failed; inspect the graph in Stata and check the graphics/Java installation."
+if _rc display as error "Graph export failed; open the graph in your full desktop setup and check the graphics/Java installation."
 
 display _n `"{result}* Shapiro-Wilk test (use with caution for large samples)"'
 display `"{result}swilk resid"'

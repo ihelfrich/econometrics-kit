@@ -740,23 +740,23 @@ generate str3 s = "ab"`);
   for (const [command, first] of [
     [
       'export excel id using t.xlsx, sheet("bad/name") replace',
-      "         _xlbkaddsheet():  9901  Stata returned error",
+      "         _xlbkaddsheet():  9901  The command workspace returned an error",
     ],
     [
       `export excel id using t.xlsx, sheet("'quoted'") replace`,
-      "         _xlbkaddsheet():  9901  Stata returned error",
+      "         _xlbkaddsheet():  9901  The command workspace returned an error",
     ],
     [
       'export excel id using t.xlsx, sheet("abcdefghijklmnopqrstuvwxyz123456") replace',
-      "      _xlshwritenumcol():  9901  Stata returned error",
+      "      _xlshwritenumcol():  9901  The command workspace returned an error",
     ],
     [
       'export excel s id using t.xlsx, sheet("abcdefghijklmnopqrstuvwxyz123456") replace',
-      "      _xlshwritestrcol():  9901  Stata returned error",
+      "      _xlshwritestrcol():  9901  The command workspace returned an error",
     ],
     [
       'export excel id using t.xlsx, sheet("abcdefghijklmnopqrstuvwxyz123456") firstrow(variables) replace',
-      "         _xlshwritestr():  9901  Stata returned error",
+      "         _xlshwritestr():  9901  The command workspace returned an error",
     ],
   ]) {
     const result = session.run(command);

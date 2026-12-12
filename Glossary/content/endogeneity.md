@@ -26,7 +26,7 @@ Because \(X\) is generally random, taking an unconditional expectation does not 
 
 A residual plot can reveal curvature or changing spread. It cannot certify exogeneity: OLS residuals are mechanically orthogonal to included regressors in the estimation sample, even when structural errors are related to those regressors.
 
-After an IV model, Stata's `estat endogenous` tests an exogeneity restriction under the maintained IV assumptions. Its interpretation depends on the validity and relevance of the instruments and the test's sampling assumptions. Rejection is evidence against that restriction within the maintained model; nonrejection does not prove exogeneity.
+After an IV model, statistical software's `estat endogenous` tests an exogeneity restriction under the maintained IV assumptions. Its interpretation depends on the validity and relevance of the instruments and the test's sampling assumptions. Rejection is evidence against that restriction within the maintained model; nonrejection does not prove exogeneity.
 
 A conventional Hausman comparison of fixed-effects and random-effects estimators tests restrictions that make the estimators agree under its assumptions. It does not diagnose every form of endogeneity. Both estimators can be invalid when time-varying regressors respond to time-varying unobserved shocks. Conventional `hausman` also requires an appropriate covariance comparison; it should not be applied mechanically to estimates with arbitrary robust or clustered covariance specifications.
 
@@ -39,6 +39,6 @@ A conventional Hausman comparison of fixed-effects and random-effects estimators
 
 Practice the distinction between association and identification in [the regression workspace](../Learn/#regression). See [omitted-variable bias](concept.html?id=omitted-variable-bias), [fixed effects](concept.html?id=fixed-effects) and [instrumental variables](concept.html?id=instrumental-variable).
 
-## Stata reference
+## statistical software reference
 
-The official manuals describe [Hausman comparisons](https://www.stata.com/manuals/rhausman.pdf) and [IV postestimation tests](https://www.stata.com/manuals/rivregresspostestimation.pdf), including their supported estimation settings.
+The [instrumental variables example](../ScriptLibrary/script.html?id=instrumental-variables-2sls) walks through the first stage, the structural equation, and the checks that depend on the maintained design.

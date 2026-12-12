@@ -547,7 +547,7 @@ const ASSESS = {
       ok: zero(f.vice) && zero(f.blank) && zero(f.lost),
       why: () =>
         f.vice
-          ? `${rows(f.vice)} with a vice chair in the title still ${f.vice === 1 ? "has" : "have"} a value. Set them to missing, which Stata writes as a period.`
+          ? `${rows(f.vice)} with a vice chair in the title still ${f.vice === 1 ? "has" : "have"} a value. Set them to missing, written as a period.`
           : f.blank
             ? `${rows(f.blank)} with a blank title ${f.blank === 1 ? "has" : "have"} a value. The <code>if title != ""</code> on the <code>gen</code> line leaves them missing.`
             : `${rows(f.lost)} with a usable title ${f.lost === 1 ? "is" : "are"} missing.`,
@@ -574,7 +574,7 @@ const ASSESS = {
       needs: ["positive_cfo", "oancf"],
       ok: zero(f.cashMissing),
       why: () =>
-        `<code>positive_cfo</code> has a value in ${rows(f.cashMissing)} where <code>oancf</code> is missing. Stata counts a missing value as larger than any number, so <code>oancf > 0</code> is true there and those rows were given a 1. End the line with <code>if oancf &lt; .</code>`,
+        `<code>positive_cfo</code> has a value in ${rows(f.cashMissing)} where <code>oancf</code> is missing. Numeric missing sorts above any number, so <code>oancf > 0</code> is true there and those rows were given a 1. End the line with <code>if oancf &lt; .</code>`,
     });
     c.add("Elsewhere it is 1 for a positive cash flow and 0 otherwise", {
       needs: ["positive_cfo", "oancf"],

@@ -87,7 +87,7 @@ export function compareMethods(value) {
     notices.push({
       kind: "unresolved",
       title: "Repeated records require a dependence check",
-      text: "Repeated observations can share unit-level shocks. Independent-observation covariance is not supplied for the pooled templates. The fixed-effects examples use Stata's panel-level robust covariance; justify independence between panels or choose a defensible higher-level cluster.",
+      text: "Repeated observations can share unit-level shocks. Independent-observation covariance is not supplied for the pooled templates. The fixed-effects examples use panel-level robust covariance; justify independence between panels or choose a defensible higher-level cluster.",
     });
   else
     notices.push({
@@ -98,7 +98,7 @@ export function compareMethods(value) {
 
   const methods = ids.map((id) => {
     const method = structuredClone(catalog.methods[id]);
-    let code = method.stata;
+    let code = method.analysis;
     const isPanelEstimator = id === "panel" || id === "panelCount";
     if (id === "panelCount" && dependence === "clustered") {
       code =
@@ -146,7 +146,7 @@ export function methodPlanText(comparison, url = "") {
   if (comparison.missing.length)
     throw new Error("Complete the comparison first.");
   const lines = [
-    "STATAverse · Method comparison",
+    "Econometrics Kit · Method comparison",
     "",
     "Candidate specifications, not a validated analysis plan.",
   ];
@@ -167,7 +167,7 @@ export function methodPlanText(comparison, url = "") {
       method.scope,
       "Assumptions:",
       ...method.assumptions.map((a) => "- " + a),
-      "Stata template (replace variable names; full Stata required):",
+      "Analysis template (replace variable names; full desktop installation required):",
       method.code,
       "Checks: " + method.diagnostic,
       "Limit: " + method.pitfall,

@@ -2,7 +2,7 @@
   {
     "type": "module",
     "title": "Analysis lab: Regression and adjustment",
-    "summary": "Simulate omitted-variable bias, trace partial regression and investigate influential observations with exact Stata exports.",
+    "summary": "Simulate omitted-variable bias, trace partial regression and investigate influential observations with exact reproducible analysis scripts.",
     "tags": [
       "interactive",
       "regression",
@@ -19,7 +19,7 @@
   {
     "type": "module",
     "title": "Analysis lab: Uncertainty and repeated samples",
-    "summary": "Compare conventional, HC1 and clustered confidence intervals, simulate coverage with Monte Carlo uncertainty, and export the exact sample and Stata commands.",
+    "summary": "Compare conventional, HC1 and clustered confidence intervals, simulate coverage with Monte Carlo uncertainty, and export the exact sample and analysis commands.",
     "tags": [
       "interactive",
       "inference",
@@ -36,7 +36,7 @@
   {
     "type": "module",
     "title": "Analysis lab: Merge and reshape",
-    "summary": "Trace source records and cells through merges and reshapes. Inspect duplicate keys, missing matches, conflicting values and retained samples; export a complete Stata project.",
+    "summary": "Trace source records and cells through merges and reshapes. Inspect duplicate keys, missing matches, conflicting values and retained samples; export a complete reproducible project.",
     "tags": [
       "interactive",
       "merge",
@@ -54,7 +54,7 @@
   {
     "type": "module",
     "title": "Analysis lab: Instrumental variables",
-    "summary": "Trace first stages and 2SLS, distinguish weak instruments from exclusion failures, inspect Anderson\u2013Rubin confidence sets and export exact Stata commands.",
+    "summary": "Trace first stages and 2SLS, distinguish weak instruments from exclusion failures, inspect Anderson–Rubin confidence sets and export exact Econometrics Kit commands.",
     "tags": [
       "interactive",
       "IV",
@@ -71,7 +71,7 @@
   {
     "type": "module",
     "title": "Project lab: a firm-year panel from merged file to results table",
-    "summary": "Build a panel analysis in Stata step by step on a simulated firm-year file or your own: lags, sample rules, winsorizing, clustered regression, firm fixed effects, Poisson with zeros and a side-by-side results table.",
+    "summary": "Build a panel analysis in Econometrics Kit step by step on a simulated firm-year file or your own: lags, sample rules, winsorizing, clustered regression, firm fixed effects, Poisson with zeros and a side-by-side results table.",
     "tags": [
       "interactive",
       "panel",
@@ -91,12 +91,12 @@
   },
   {
     "type": "module",
-    "title": "Browser practice: Your first Stata commands",
+    "title": "Browser practice: Your first commands",
     "summary": "Read a dataset, run commands and understand the Results window.",
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Start here",
     "path": "Learn/#first-commands"
@@ -104,11 +104,11 @@
   {
     "type": "module",
     "title": "Browser practice: Samples and missing values",
-    "summary": "Understand if, observation counts and Stata\u2019s numeric missing values.",
+    "summary": "Understand if, observation counts and numeric missing values.",
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Foundations",
     "path": "Learn/#missing-values"
@@ -120,7 +120,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Foundations",
     "path": "Learn/#transformations"
@@ -132,7 +132,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Foundations",
     "path": "Learn/#graphs"
@@ -144,7 +144,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Core analysis",
     "path": "Learn/#regression"
@@ -156,7 +156,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Core analysis",
     "path": "Learn/#inference"
@@ -164,11 +164,11 @@
   {
     "type": "module",
     "title": "Browser practice: Observation order and identifiers",
-    "summary": "Distinguish a row\u2019s position from its identifier, and make ordering explicit.",
+    "summary": "Distinguish a row’s position from its identifier, and make ordering explicit.",
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Data work",
     "path": "Learn/#observation-order"
@@ -180,7 +180,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Data work",
     "path": "Learn/#do-files"
@@ -192,7 +192,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Do-files",
     "path": "Learn/#macros-loops"
@@ -204,7 +204,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Data work",
     "path": "Learn/#temporary-samples"
@@ -216,7 +216,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Data preparation",
     "path": "Learn/#data-quality"
@@ -228,7 +228,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Data work",
     "path": "Learn/#group-statistics"
@@ -240,7 +240,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Data work",
     "path": "Learn/#collapse-samples"
@@ -252,7 +252,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Model specification",
     "path": "Learn/#group-comparisons"
@@ -264,7 +264,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Model specification",
     "path": "Learn/#sample-accounting"
@@ -276,7 +276,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Model specification",
     "path": "Learn/#functional-forms"
@@ -288,7 +288,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Model specification",
     "path": "Learn/#interactions"
@@ -300,7 +300,7 @@
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Independent practice",
     "path": "Learn/#debugging"
@@ -308,11 +308,11 @@
   {
     "type": "module",
     "title": "Browser practice: An independent analysis",
-    "summary": "Explore a second dataset and prepare a reproducible Stata handoff.",
+    "summary": "Explore a second dataset and prepare a reproducible analysis handoff.",
     "tags": [
       "practice",
       "interactive",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Apply your skills",
     "path": "Learn/#independent-analysis"
@@ -406,7 +406,7 @@
     "title": "Worked example: Reading a regression",
     "summary": "Construct a coffee-sales dataset and read coefficients, fitted values and uncertainty in their stated units.",
     "tags": [
-      "Stata",
+      "Econometrics Kit",
       "do-file",
       "worked example",
       "regression"
@@ -419,7 +419,7 @@
     "title": "Worked example: Confounding and an instrument",
     "summary": "Compare a misleading association with an explicitly constructed instrument in a training example.",
     "tags": [
-      "Stata",
+      "Econometrics Kit",
       "do-file",
       "worked example",
       "confounding"
@@ -432,7 +432,7 @@
     "title": "Worked example: Endogeneity simulation",
     "summary": "Examine OLS and IV in one known process, then change the strength of confounding.",
     "tags": [
-      "Stata",
+      "Econometrics Kit",
       "do-file",
       "worked example",
       "iv-simulation"
@@ -445,7 +445,7 @@
     "title": "Worked example: Specification and interpretation",
     "summary": "Inspect probability scales, control timing, ratio outcomes, pooled comparisons and instrument relevance.",
     "tags": [
-      "Stata",
+      "Econometrics Kit",
       "do-file",
       "worked example",
       "specification"
@@ -458,7 +458,7 @@
     "title": "Worked example: Model-specific diagnostics",
     "summary": "Inspect OLS, panel and IV postestimation commands, their maintained assumptions and their limits.",
     "tags": [
-      "Stata",
+      "Econometrics Kit",
       "do-file",
       "worked example",
       "diagnostics"
@@ -471,7 +471,7 @@
     "title": "Worked example: Interactions and conditional predictions",
     "summary": "Use factor variables, marginal effects and prediction grids to examine two- and three-way interactions.",
     "tags": [
-      "Stata",
+      "Econometrics Kit",
       "do-file",
       "worked example",
       "interactions"
@@ -484,7 +484,7 @@
     "title": "Worked example: Panel-data comparisons",
     "summary": "Separate within- and between-firm variation, compare covariance assumptions and inspect a distinct dynamic-panel example.",
     "tags": [
-      "Stata",
+      "Econometrics Kit",
       "do-file",
       "worked example",
       "panel"
@@ -500,7 +500,7 @@
       "panel",
       "fixed effects",
       "within-between",
-      "Stata"
+      "Econometrics Kit"
     ],
     "level": "Advanced",
     "path": "CodeLibrary/?example=panel&section=section-1"
@@ -513,7 +513,7 @@
       "panel",
       "fixed effects",
       "within-between",
-      "Stata"
+      "Econometrics Kit"
     ],
     "level": "Advanced",
     "path": "CodeLibrary/?example=panel&section=section-2"
@@ -526,7 +526,7 @@
       "panel",
       "fixed effects",
       "within-between",
-      "Stata"
+      "Econometrics Kit"
     ],
     "level": "Advanced",
     "path": "CodeLibrary/?example=panel&section=section-3"
@@ -539,7 +539,7 @@
       "panel",
       "fixed effects",
       "within-between",
-      "Stata"
+      "Econometrics Kit"
     ],
     "level": "Advanced",
     "path": "CodeLibrary/?example=panel&section=section-4"
@@ -552,7 +552,7 @@
       "panel",
       "fixed effects",
       "within-between",
-      "Stata"
+      "Econometrics Kit"
     ],
     "level": "Advanced",
     "path": "CodeLibrary/?example=panel&section=section-5"
@@ -565,7 +565,7 @@
       "panel",
       "fixed effects",
       "within-between",
-      "Stata"
+      "Econometrics Kit"
     ],
     "level": "Advanced",
     "path": "CodeLibrary/?example=panel&section=section-6"
@@ -578,7 +578,7 @@
       "panel",
       "fixed effects",
       "within-between",
-      "Stata"
+      "Econometrics Kit"
     ],
     "level": "Advanced",
     "path": "CodeLibrary/?example=panel&section=section-7"
@@ -591,7 +591,7 @@
       "panel",
       "fixed effects",
       "within-between",
-      "Stata"
+      "Econometrics Kit"
     ],
     "level": "Advanced",
     "path": "CodeLibrary/?example=panel&section=section-8"
@@ -599,7 +599,7 @@
   {
     "type": "script",
     "title": "Project setup and logging",
-    "summary": "Initialize a clean Stata session, create folders, and start a log.",
+    "summary": "Initialize a clean analysis session, create folders, and start a log.",
     "tags": [
       "workflow",
       "logging",
@@ -789,7 +789,7 @@
   {
     "type": "script",
     "title": "Parse dates from strings",
-    "summary": "Convert string date columns into Stata date formats.",
+    "summary": "Convert string date columns into analysis-ready date formats.",
     "tags": [
       "cleaning",
       "transform"
@@ -900,14 +900,14 @@
   },
   {
     "type": "module",
-    "title": "Zero-to-Hero: Stata foundations",
+    "title": "Zero-to-Hero: Analysis foundations",
     "summary": "Graduate-ready module in the Zero-to-Hero path.",
     "tags": [
       "workflow",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Graduate",
-    "path": "ZeroToHero/modules/01-stata-foundations.html"
+    "path": "ZeroToHero/modules/01-analysis-foundations.html"
   },
   {
     "type": "module",
@@ -970,7 +970,7 @@
   {
     "type": "project",
     "title": "Project 01: Promo impact + staffing",
-    "summary": "Applied project with deliverables and Stata workflows.",
+    "summary": "Applied project with deliverables and econometric workflows.",
     "tags": [
       "project",
       "ols"
@@ -981,7 +981,7 @@
   {
     "type": "project",
     "title": "Project 02: Delay risk + delay days",
-    "summary": "Applied project with deliverables and Stata workflows.",
+    "summary": "Applied project with deliverables and econometric workflows.",
     "tags": [
       "project",
       "logit",
@@ -992,28 +992,28 @@
   },
   {
     "type": "module",
-    "title": "Stata for Business: Foundations and workflow",
+    "title": "Econometrics for Business: Foundations and workflow",
     "summary": "Graduate methods aligned module.",
     "tags": [
       "workflow",
-      "stata"
+      "econometrics-kit"
     ],
     "level": "Graduate",
-    "path": "STATAForBusiness/modules/00-foundations.html"
+    "path": "Business/modules/00-foundations.html"
   },
   {
     "type": "module",
-    "title": "Stata for Business: Linear regression basics",
+    "title": "Econometrics for Business: Linear regression basics",
     "summary": "Graduate methods aligned module.",
     "tags": [
       "ols"
     ],
     "level": "Graduate",
-    "path": "STATAForBusiness/modules/01-linear-regression.html"
+    "path": "Business/modules/01-linear-regression.html"
   },
   {
     "type": "page",
-    "title": "STATAverse Home",
+    "title": "Econometrics Kit home",
     "summary": "Primary navigation page.",
     "tags": [
       "home"
@@ -1043,7 +1043,7 @@
   },
   {
     "type": "page",
-    "title": "Worked Stata examples",
+    "title": "Worked data-analysis examples",
     "summary": "Primary navigation page.",
     "tags": [
       "code",

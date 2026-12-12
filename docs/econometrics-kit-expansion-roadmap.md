@@ -1,0 +1,99 @@
+# Econometrics Kit: teaching and engine roadmap
+
+## Purpose
+
+Econometrics Kit should help a student follow an empirical argument from the question that matters to the claim the evidence can support. They should be able to change a design choice, inspect the resulting data and graph, run the supplied analysis, and see why the answer moves. A worksheet should give them room to think first; a separate worked key should then show the mathematics, the evidence, and the limits of the conclusion.
+
+The long-term ambition is a broad, dependable econometric workspace that students can use for serious applied work. We will reach it through tested capabilities and reusable research lessons. Each release will say exactly what it computes, which assumptions it uses, and where a student should turn when a requested procedure is not available.
+
+## Four connected parts
+
+### 1. A curriculum with several ways in
+
+The short practice sets form a sequence, and each set can also stand on its own. The shared route is:
+
+**Question → estimand → source of variation → model → evidence → inference → claim.**
+
+Students meet the same research problem at three levels. Undergraduates draw the comparison, calculate the contrast, and explain the coefficient in the units of the problem. Graduate students derive the estimating equation, connect it to the estimand, and examine the sampling and covariance structure. Doctoral students audit identification and inference, probe the design with counterexamples or sensitivity analysis, and defend the scope of the claim. Each level should add real reasoning while keeping the central question recognizable.
+
+### 2. A research case library
+
+The library brings together known-truth simulations, source-led adaptations, paper replications, and original analyses. It identifies each category honestly. A close coefficient is useful evidence about an implementation; it does not validate every identifying assumption. An adaptation can teach a paper's central design without claiming to reproduce every table.
+
+The present 22-set sequence covers omitted-variable bias, randomized assignment and noncompliance, difference-in-differences, regression discontinuity, reverse causality, bad controls, measurement error, attrition, staggered adoption, policy comparisons, design-specific inference, synthetic controls, matching, instrumental variables, sensitivity analysis, and two original data investigations. Add future sets when they fill a named instructional gap and pass the same data and design review.
+
+### 3. A live analysis workspace
+
+The website connects each exercise to the corresponding rows and analysis script. Students can load the current sample, run the supplied commands, inspect results, and change the data or specification. The interactive and the downloadable script must use the same observations and model choices. Windows and macOS shortcuts should be visible wherever a keyboard action is taught.
+
+The workspace grows through an explicit capability catalog. Each entry records the command family, accepted syntax, implemented estimators, covariance choices, post-estimation results, data limits, examples, and tests. The interface reports unsupported procedures plainly and never silently changes a student's requested model.
+
+### 4. A reproducible public data shelf
+
+Every hosted dataset travels with a source citation, population and unit definitions, a codebook, transformation steps, reuse terms, a stable version, and a checksum. Where practical, the shelf also includes extraction code, a CSV, a DTA file, and the exact analysis script used in the set. Restricted source files remain at their authorized location; the website can instead link to them or provide code that students can run after access is granted.
+
+## Method sequence
+
+The catalog should let instructors teach a method strand or follow a threat across methods.
+
+1. **Regression and confounding:** OLS interpretation, omitted variables, functional form, bad controls, selection, measurement error, and leverage.
+2. **Experiments and treatment receipt:** random assignment, intention-to-treat, incomplete take-up, instrumental-variable ratios, attrition, clustering, and multiple testing.
+3. **Difference-in-differences:** two-period contrasts, parallel-trend reasoning, event studies, staggered adoption, inference, comparison-group choice, and sensitivity to trend departures.
+4. **Threshold designs:** sharp and fuzzy discontinuities, local estimands, bandwidth and polynomial choices, sorting, continuity, and inference near the cutoff.
+5. **Instrumental variables and simultaneity:** relevance, exclusion, weak identification, reverse causality, LATE, overidentification, and sensitivity to instrument choice.
+6. **Other counterfactual designs:** synthetic controls, matching, panel fixed effects, encouragement designs, and transparent limits on extrapolation.
+7. **Inference and model criticism:** heteroskedasticity, cluster dependence, few clusters, randomization inference, bootstrap methods, specification searches, and uncertainty after selection.
+
+No course path should teach a method as a button. Students should be able to say what variation identifies the target, which population the estimate describes, and what observation or design change would make the interpretation fail.
+
+## A complete practice-set contract
+
+Each set should include:
+
+- A short research question, named estimand, units, population, treatment, outcome, and timing.
+- A causal graph or design diagram, an estimating equation, the identifying assumptions, and a plain-language interpretation.
+- A graph or animation that responds to a meaningful change in the data or design.
+- Undergraduate, graduate, and PhD prompts, with one student worksheet and a separate worked key.
+- Hosted data and a machine-readable manifest, with source, reuse terms, transformation, checksums, and known limits.
+- A matching analysis script that runs in the Econometrics Kit workspace, plus an exact Console handoff from the interactive.
+- Independent numerical checks, keyboard and screen-reader access, mobile layout, and a build and release check.
+
+The lesson should make the reasoning visible. A student changes one defensible assumption or parameter, predicts what will move, then compares that prediction with the coefficient, graph, or interval the workspace recomputes.
+
+## Growing the computation engine
+
+The current engine is a modular JavaScript implementation with a worker-based execution path, a data editor, DTA import and export, graphics, and a growing command and estimator catalog. Existing guided lessons also rely on an earlier engine and saved command histories. That installed base matters: changes to command meaning can affect old lessons and saved student work.
+
+The expansion should therefore proceed in measured steps:
+
+1. **Take a current inventory.** Generate a capability catalog from the code, document the syntax and boundaries students encounter, and compare it with the lessons, scripts, and hosted practice sets.
+2. **Set a correctness bar.** Keep small independent numerical references, edge-case fixtures, and browser checks for every capability. Refuse unsupported options explicitly. Preserve a fixture whenever a real application reveals a new edge case.
+3. **Expand by research workflow.** Prioritize data cleaning and panel setup, regression and post-estimation, causal designs, inference, graphics, tables, and file exchange according to the course roadmap and students' actual scripts.
+4. **Measure before choosing a language rewrite.** Profile representative data sizes and the slowest real workflows. Optimize the existing modules when that solves the observed problem. Consider Rust compiled to WebAssembly for a bounded numerical or parsing component only when benchmarks show a material gain and a stable interface can isolate it.
+5. **Keep one source of truth for results.** A new module must match the agreed numerical contract, work in the worker and fallback paths, respect memory limits, preserve saved work, and pass the same independent fixtures before it replaces an existing implementation.
+6. **Release capability in slices.** Publish a new method when its syntax, estimates, uncertainty, plots, documentation, and tests are ready together. Maintain a visible list of what runs, what is partial, and what remains unavailable.
+
+The long-term aim is breadth. A succession of verified, understandable additions will get students there without putting two diverging engines in charge of the same lesson.
+
+## Data and research standards
+
+Real data should add context, reproduce a documented result, or answer an original question worth asking. Each project states which of those jobs it does. Before release, check the data source, the target population, the definition of every analysis variable, the design's identifying variation, the inference procedure, reuse rights, and whether the workspace can run the intended analysis. For original research, preserve the research question and specification before examining the final comparison, and report sensitivity and limits alongside the headline estimate.
+
+Do not redistribute data whose terms do not permit it. Do not describe a synthetic sample as real, an adaptation as a replication, or a fitted association as a causal effect. When the source does not specify a license, say so and avoid an open-license claim.
+
+## Product name and public copy
+
+Econometrics Kit is the working product name. Public pages should describe the exercises, data, and analysis capabilities in direct language, without presenting the workspace as another company's product. Existing links to retired routes may remain as quiet redirects so saved bookmarks continue to reach the current page. DTA compatibility can be named where it helps students choose or move a file.
+
+Before a public release, check page titles, navigation, search text, PDFs, download names, metadata, generated assets, and old-route behavior. A new name is a practical way to reduce source confusion; it is not a legal clearance opinion. Search similar names, common-law uses, and relevant domains before treating a product name as cleared.
+
+## Release gates
+
+The initiative moves through four gates:
+
+1. **Identity and route:** one working name, one canonical route, clear metadata, Windows and macOS shortcuts, and redirects for old bookmarks.
+2. **Teaching and evidence:** the practice sequence, three-level prompts, accessible interactives, student worksheets, separate keys, and source-qualified papers.
+3. **Data and computation:** rights-reviewed data, reproducible manifests, a tested handoff, and independently checked results for every claim the lesson makes.
+4. **Engineering and publication:** measured performance, saved-work compatibility, site-wide copy and route audits, successful builds, and a release that can be rolled back.
+
+The public curriculum roadmap records the numbered practice sets and their evidence. This document owns the relationship between that curriculum and the computation engine; it does not maintain a second copy of every set's results.

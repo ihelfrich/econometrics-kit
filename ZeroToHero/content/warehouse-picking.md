@@ -25,8 +25,8 @@ automation, and quality outcomes.
 | pick_time_minutes | numeric | Average pick time |
 | errors | numeric | Count of picking errors |
 
-## Stata starter code
-```stata
+## statistical software starter code
+```do
 import delimited using "data/warehouse_picking.csv", clear
 summarize pick_time_minutes errors batch_size automation_level
 regress pick_time_minutes automation_level batch_size training worker_experience_months

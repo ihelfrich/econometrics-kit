@@ -1,6 +1,6 @@
 * Panel-data comparisons: constructed firms observed over time
-* STATAverse | revised 5 November 2026
-* Full Stata 16 or later. No user-written packages are required.
+* Econometrics Kit | revised 5 November 2026
+* Use a full desktop installation with panel-data support. No user-written packages are required.
 * Save your current data first: this example clears data in memory.
 * Run the complete file. Sections share data, local macros and stored estimates.
 * The known data-generating process supports the stated comparisons only.
@@ -166,6 +166,6 @@ display as text "The dynamic example uses a separate sample and should not enter
 display as text "The original constructed panel is again in memory; all stored fits remain available."
 
 * Official command references:
-* https://www.stata.com/manuals/xtxtreg.pdf
-* https://www.stata.com/manuals/xtxtgee.pdf
-* https://www.stata.com/manuals/xtxtabond.pdf
+
+
+

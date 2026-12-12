@@ -271,7 +271,7 @@ function variables(
       throw new StataError(
         `Variable ${name} not found.`,
         111,
-        "Check spelling and capitalization in the data browser. Factor-variable notation is supported in regress; time-series operators require installed Stata.",
+        "Check spelling and capitalization in the data browser. Factor-variable notation is supported in regress; time-series operators are not supported here.",
       );
     if (numeric && col.type !== "numeric")
       throw new StataError(
@@ -286,13 +286,13 @@ const noOptions = (options) => {
     throw new StataError(
       `Option ${options} is not supported for this command in browser practice.`,
       198,
-      "See Command help for the exact supported syntax, or export your work to Stata.",
+      "See Command help for the exact supported syntax, or export your work to continue elsewhere.",
     );
 };
 function newVariable(name, data) {
   if (!cleanName(name))
     throw new StataError(
-      "Use a valid Stata variable name: letters, digits and underscores; begin with a letter or underscore; at most 32 characters.",
+      "Use a valid variable name: letters, digits, and underscores; begin with a letter or underscore; at most 32 characters.",
     );
   if (data.columns.some((c) => c.name === name))
     throw new StataError(
@@ -630,7 +630,7 @@ export class PracticeSession {
         );
       if (number > 19)
         throw new StataError(
-          `Version ${body} is later than the Stata releases this practice environment follows.`,
+          `Version ${body} is later than the command syntax this practice environment follows.`,
           9,
         );
       return {
@@ -642,7 +642,7 @@ export class PracticeSession {
       return {
         kind: "help",
         message:
-          "Open Command help for the browser-supported subset. In Stata, help command opens the full reference.",
+          "Open Command help for the syntax supported here. A full installation includes the complete command reference.",
       };
     if (verb === "preserve") {
       noOptions(options);
@@ -710,7 +710,7 @@ export class PracticeSession {
         throw new StataError(
           "These import options do not match the supported local dataset schema.",
           198,
-          "Use the clear option to reload the agreed local import, or the exact import command supplied in its Stata export. Change column decisions in the import preview.",
+          "Use the clear option to reload the agreed local import, or the exact import command supplied in your export. Change column decisions in the import preview.",
         );
       this.data = original;
       this.model = null;
@@ -765,7 +765,7 @@ export class PracticeSession {
         n: data.rows.length,
         columns: data.columns.filter((c) => names.includes(c.name)),
         message:
-          "Numeric values use double precision in this browser. Stata chooses storage types when importing a CSV.",
+          "Numeric values use double precision here. A full installation may choose storage types when importing a CSV.",
       };
     }
     if (verb === "codebook") {
@@ -1030,7 +1030,7 @@ export class PracticeSession {
     if (verb === "generate" || verb === "replace") {
       if (verb === "generate" && data.columns.length >= 100)
         throw new StataError(
-          "Browser practice supports at most 100 variables. Export your work to continue in Stata.",
+          "Practice supports at most 100 variables. Export your work to continue in a full desktop installation.",
         );
       noOptions(options);
       const m = q.main.match(
@@ -1321,7 +1321,7 @@ export class PracticeSession {
         throw new StataError(
           `${verb} is available in browser practice after a regress on plain variables.`,
           198,
-          "This model contains factor-variable or interaction terms. Generate those columns explicitly, rerun regress, or export your work to Stata.",
+          "This model contains factor-variable or interaction terms. Generate those columns explicitly, rerun regress, or export your work to continue elsewhere.",
         );
       const columns = names.map((name) => ({ name, type: "numeric" }));
       // Reads weights and the constant from an expression in coefficient
@@ -1441,7 +1441,7 @@ export class PracticeSession {
         throw new StataError(
           "These hypotheses are redundant or contradictory, so a joint test is not defined.",
           198,
-          "Stata drops a redundant constraint and reports the rest. Remove the repeated hypothesis here.",
+          "The full desktop command environment drops a redundant constraint and reports the rest. Remove the repeated hypothesis here.",
         );
       return {
         kind: "test",
@@ -1555,7 +1555,7 @@ export class PracticeSession {
         throw new StataError(
           "Use histogram variable, frequency in browser practice.",
           198,
-          "Stata defaults to density; this workspace currently supports frequency histograms only.",
+          "The usual default is a density histogram; this workspace currently supports frequency histograms only.",
         );
       if (verb === "scatter") {
         const [y, x] = names,
@@ -1582,14 +1582,14 @@ export class PracticeSession {
         graph: this.graph,
         message:
           verb === "histogram"
-            ? "Frequency histogram. Browser bin boundaries are illustrative and may differ from Stata’s automatic bins."
+            ? "Frequency histogram. The bin boundaries are illustrative and may differ from a full desktop setup's automatic choice."
             : "Each point represents one observation with both variables observed.",
       };
     }
     throw new StataError(
-      `Command ${match[1]} is not supported in browser practice.`,
+      `Command ${match[1]} is not supported in the command workspace.`,
       199,
-      "Open Command help for the supported subset. No command was executed; export your work to use the full Stata language.",
+      "Open Command help for the supported subset. No command was executed; export your project to continue in a full desktop setup.",
     );
   }
 }

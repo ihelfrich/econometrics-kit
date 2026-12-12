@@ -1,7 +1,7 @@
 *******************************************************************************
 * Understanding Regression: A Plain English Guide
 * Purpose: Build intuition for what regression ACTUALLY tells you
-* Author: STATAverse
+* Author: Econometrics Kit
 * Last updated: 2026-01-15
 *
 * Target audience: Complete beginners, no statistics background assumed

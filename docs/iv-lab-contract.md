@@ -6,7 +6,7 @@ The lab studies one endogenous regressor, one excluded instrument and an interce
 
 Draw independent standard-normal z, v and e. Set x = πz + v, u = σ(ρv + √(1−ρ²)e), and y = 2 + βx + δz + u. Thus z is independent of u. Exclusion holds when δ = 0, and relevance holds when π ≠ 0. The structural coefficient is β. For π ≠ 0 the population IV ratio is β + δ/π; the population OLS slope is β + (δπ + σρ)/(π²+1). At π = 0 the population IV ratio is undefined, even if the sample covariance happens to be nonzero.
 
-The generator preserves latent draws when parameters change. Transcendental functions can differ in their final floating-point bits between JavaScript engines; exports retain the exact browser values instead of regenerating them in Stata. Supported inputs are n = 30–2,000, unsigned nonzero 32-bit integer seeds, β ∈ [−5,5], π ∈ [0,2], ρ ∈ [−.95,.95], δ ∈ [−2,2], σ ∈ [.1,5], and confidence levels .90, .95 or .99. These limits are interface/resource limits, not identification assumptions.
+The generator preserves latent draws when parameters change. Transcendental functions can differ in their final floating-point bits between JavaScript engines; exports retain the exact browser values instead of regenerating them in statistical software. Supported inputs are n = 30–2,000, unsigned nonzero 32-bit integer seeds, β ∈ [−5,5], π ∈ [0,2], ρ ∈ [−.95,.95], δ ∈ [−2,2], σ ∈ [.1,5], and confidence levels .90, .95 or .99. These limits are interface/resource limits, not identification assumptions.
 
 ## Estimation and covariance
 
@@ -34,6 +34,6 @@ The investigation UI loads only when a guide is selected. A failed module load e
 
 ## Verification and limits
 
-Independent R matrix calculations and native Stata checks must cover conventional/HC1 covariance, valid/weak/irrelevant/invalid instruments, small samples, negative endogeneity, confidence levels and Anderson–Rubin tests/inversion. Invariance checks cover row ordering and transformations of instrument units. Algebraic boundary fixtures exercise all quadratic set shapes. Browser checks cover keyboard use, validation, export, mobile layout, offline operation and the main-site mount. Passing bounded fixtures does not establish full Stata equivalence.
+Independent R matrix calculations and installed reference runtime checks must cover conventional/HC1 covariance, valid/weak/irrelevant/invalid instruments, small samples, negative endogeneity, confidence levels and Anderson–Rubin tests/inversion. Invariance checks cover row ordering and transformations of instrument units. Algebraic boundary fixtures exercise all quadratic set shapes. Browser checks cover keyboard use, validation, export, mobile layout, offline operation and the main-site mount. Passing bounded fixtures does not establish full statistical software equivalence.
 
-Primary references: [Stata ivregress manual](https://www.stata.com/manuals/rivregress.pdf), covariance definitions and `small`; [ivregress postestimation manual](https://www.stata.com/manuals/rivregresspostestimation.pdf), Anderson–Rubin tests, finite-sample scaling, `estat weakrobust` and confidence sets. Source text was checked through Spider on November 5, 2026.
+Primary references: [statistical software ivregress manual](https://www.stata.com/manuals/rivregress.pdf), covariance definitions and `small`; [ivregress postestimation manual](https://www.stata.com/manuals/rivregresspostestimation.pdf), Anderson–Rubin tests, finite-sample scaling, `estat weakrobust` and confidence sets. Source text was checked through Spider on November 5, 2026.

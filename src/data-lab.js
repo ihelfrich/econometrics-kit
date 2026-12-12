@@ -187,7 +187,7 @@ function renderMerge() {
   const cautions = [];
   if (result.missingKeyMatches)
     cautions.push(
-      `${plural(result.missingKeyMatches, "matched row")} ${result.missingKeyMatches === 1 ? "has" : "have"} a missing key. Stata matches identical missing keys; this does not establish that the records describe the same person or entity.`,
+      `${plural(result.missingKeyMatches, "matched row")} ${result.missingKeyMatches === 1 ? "has" : "have"} a missing key. Identical missing keys match, but that does not establish that the records describe the same person or entity.`,
     );
   if (result.overlapping.length)
     cautions.push(
@@ -230,7 +230,7 @@ function renderReshape() {
 function renderMethod() {
   $("#method-content").innerHTML =
     mode === "merge"
-      ? `<h3>Keys and the unit of observation</h3><p><code>master</code> is the table in memory; <code>using</code> is the table loaded by the merge command. The key can contain several variables. In <code>m:1</code>, the using key must be unique; several master rows can link to the same using record. <code>1:m</code> reverses that requirement. <code>1:1</code> requires uniqueness in both.</p><p>A key declaration is a check on these tables, not evidence that the match is substantively correct. Missing keys match identical missing keys. Review unmatched rows and overlapping values before choosing a retained sample.</p><h3>Overlapping values and _merge</h3><p>Stata normally keeps the master value of a non-key variable found in both sources. <code>update</code> fills missing master values; <code>update replace</code> also replaces conflicting observed values. Codes 1 and 2 identify unmatched rows. With update, code 4 indicates a fill without a conflict, and code 5 indicates at least one conflict, whether or not another value was filled. A retained matched sample includes codes 3, 4 and 5.</p><p>Identifying duplicates does not justify deleting them. A repeated customer ID among orders is expected; the same repeated key in a customer register requires investigation. Many-to-many merges are outside this lab.</p>`
+      ? `<h3>Keys and the unit of observation</h3><p><code>master</code> is the table in memory; <code>using</code> is the table loaded by the merge command. The key can contain several variables. In <code>m:1</code>, the using key must be unique; several master rows can link to the same using record. <code>1:m</code> reverses that requirement. <code>1:1</code> requires uniqueness in both.</p><p>A key declaration is a check on these tables, not evidence that the match is substantively correct. Missing keys match identical missing keys. Review unmatched rows and overlapping values before choosing a retained sample.</p><h3>Overlapping values and _merge</h3><p>The merge keeps the master value of a non-key variable found in both sources. <code>update</code> fills missing master values; <code>update replace</code> also replaces conflicting observed values. Codes 1 and 2 identify unmatched rows. With update, code 4 indicates a fill without a conflict, and code 5 indicates at least one conflict, whether or not another value was filled. A retained matched sample includes codes 3, 4 and 5.</p><p>Identifying duplicates does not justify deleting them. A repeated customer ID among orders is expected; the same repeated key in a customer register requires investigation. Many-to-many merges are outside this lab.</p>`
       : `<h3>Identifiers, indexes and stubs</h3><p><code>i(id)</code> identifies the student; <code>j(term)</code> identifies the repeated measurement. In a wide table, score1 and score2 belong to the <code>score</code> stub. Reshaping long separates the suffix into term and puts both measurements in score.</p><p>Reshaping wide needs a unique student–term pair and constant values within a student for variables outside the stubs. If group changes over time, including it as a stub preserves that change in group1 and group2. Decide whether the change is valid before using this as a repair.</p><p>A larger row count after reshaping long does not mean more independent students. A missing source column or absent student–term record creates missing result cells; an observed missing value is also preserved. Select the cell to distinguish these cases.</p>`;
 }
 function render() {
@@ -456,11 +456,11 @@ $("#export-data").addEventListener("click", () => {
     ),
     a = document.createElement("a");
   a.href = url;
-  a.download = `stataverse-${mode}-project.zip`;
+  a.download = `econometrics-kit-${mode}-project.zip`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   $("#data-announcement").textContent =
-    "Project exported with source CSVs, browser result, settings and Stata do-file.";
+    "Project exported with source CSVs, the displayed result, settings, and an analysis script.";
 });
 $$("[data-jump]").forEach((button) =>
   button.addEventListener("click", () => {

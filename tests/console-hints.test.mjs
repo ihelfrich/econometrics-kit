@@ -82,7 +82,10 @@ test("the common mistakes of a first session have particular hints", () => {
     "regress score hours, robust",
   );
   assert.match(on("generate score = 1").text, /replace score/);
-  assert.match(on("sysuse auto").text, /StataCorp/);
+  assert.match(
+    on("sysuse auto").text,
+    /external example datasets.*not included/,
+  );
 });
 
 test("a string variable in a model is named, with destring to fix it", () => {
@@ -285,7 +288,7 @@ test("commandParts and resolveCommand read a line as the session does", () => {
   );
 });
 
-test("every help entry is a registered command, with Stata's help linked", () => {
+test("every help entry is a registered command, with local guidance linked", () => {
   for (const [name, [summary, syntax]] of Object.entries(HELP)) {
     assert.ok(
       names.includes(name) || LANGUAGE.some((word) => word.name === name),
@@ -294,8 +297,8 @@ test("every help entry is a registered command, with Stata's help linked", () =>
     assert.ok(summary.endsWith("."), name);
     assert.ok(syntax.length, name);
   }
-  assert.equal(helpUrl("regress"), "https://www.stata.com/help.cgi?regress");
-  assert.equal(helpUrl("if"), "https://www.stata.com/help.cgi?ifcmd");
+  assert.equal(helpUrl("regress"), "../ScriptLibrary/");
+  assert.equal(helpUrl("if"), "../ScriptLibrary/");
 });
 
 test("the browser's view sorts, finds and shows value labels", () => {

@@ -1,12 +1,12 @@
 import fs from "node:fs/promises";
 import catalog from "../assets/data/method-lab.json" with { type: "json" };
 
-// The browser reference and downloadable Stata guides share one set of claims.
+// The browser reference and downloadable analysis guides share one set of claims.
 // These guides print templates; they never clear data or fit the placeholder models.
 const line = (text, result = false) => {
   if (/[`$\r\n]/.test(text) || text.includes("\"'"))
     throw new Error(
-      "A guide string would expand a macro or close a Stata quote.",
+      "A guide string would expand a macro or close a command-language quote.",
     );
   return `    display as ${result ? "result" : "text"} \`"${text}"'`;
 };
@@ -26,7 +26,7 @@ const prose = (text) => {
 };
 export function methodGuide({ compact = false } = {}) {
   const rows = [
-    "* STATAverse: method reference",
+    "* Econometrics Kit: method reference",
     "* Generated from assets/data/method-lab.json by tools/build-method-guides.mjs.",
     "* Revised 5 November 2026. The legacy filename remains for existing links.",
     "* This file prints guidance and template commands. It does not change your data.",
@@ -36,12 +36,12 @@ export function methodGuide({ compact = false } = {}) {
     "args topic",
     'if "`topic\'" == "" local topic "all"',
     "local found = 0",
-    'display as text "STATAverse: method reference"',
+    'display as text "Econometrics Kit: method reference"',
     ...prose(
       "An outcome model, a research design and an inference method are distinct choices. These templates do not select a validated estimator or establish a causal interpretation.",
     ),
     ...prose(
-      "For a comparison that records outcome, observation structure, design and dependence, use https://ihelfrich.github.io/learn/stata/MethodLab/.",
+      "For a comparison that records outcome, observation structure, design and dependence, use https://ihelfrich.github.io/learn/econometrics-kit/MethodLab/.",
     ),
     ...prose(
       "Replace placeholder variable names and justify the covariance before running any printed command. The robust templates below require independent observations. For xtreg, fe and xtpoisson, fe, vce(robust) instead allows dependence within each panel and requires independent panels. Complex survey designs require estimator-specific support.",
@@ -62,10 +62,10 @@ export function methodGuide({ compact = false } = {}) {
     if (!compact) {
       rows.push(
         ...prose("Checks: " + method.diagnostic),
-        line("Stata template (printed, not executed):"),
+        line("Analysis script template (printed, not executed):"),
       );
       rows.push(
-        ...method.stata
+        ...method.analysis
           .replaceAll("{vce}", "vce(robust)")
           .split("\n")
           .map((code) => line(code, true)),
@@ -77,7 +77,7 @@ export function methodGuide({ compact = false } = {}) {
               ": " +
               new URL(
                 link.href,
-                "https://ihelfrich.github.io/learn/stata/MethodLab/",
+                "https://ihelfrich.github.io/learn/econometrics-kit/MethodLab/",
               ).href,
           ),
         );

@@ -1,16 +1,16 @@
 // Generated from the downloadable source bytes by tools/build-worked-examples.mjs.
 export const WORKED_EXAMPLE_HASHES = {
   regression:
-    "e1075b28ca4dd8e1b8eadf38e4d5eba77802bc262b45aeeef12962ba33f45737",
+    "110028584e2eeaa0850f54f823ab15787e7cbdec80994109c840b331501937b4",
   confounding:
-    "ccb050c501a524cf4e4291f27d3e0212c54368af0cbb38f1edab468a64319972",
+    "826f207f4b4a6c82a95f3ce39ac978a4d201015b17873597ef74d39d69f4b184",
   "iv-simulation":
-    "f7221028d3721b34c2335fda74b584fdccc5c54b809b5888ddfd499d8efa918e",
+    "ab274291ecdf5af1f9f202f3cd0ec62394cce781889b5ffb7811ae2dbb886d74",
   specification:
-    "d32563c0ae71185d15b0190d45b42483313d499586a467df9ec36193ff65ac33",
+    "188af9731e0d9ab0e3bd9d569558d4c57ff7cb2e0e5a6dd51f1de6417b43fd30",
   diagnostics:
-    "49128a86e105af4cb21cb46be4386c975eeaad93b0dd274366e3c2e522285e69",
+    "ae919d6820811f5cda89c58ee87117e942a96756defd29e565f4a74b81343b00",
   interactions:
-    "3556a3edf5427d0eab9ec38ca1d2b36cf90db44c7362b9e3ab5e053216a7b1e6",
-  panel: "3ae0b8db16c4da5186b35b39d61494cf7611adad1259e7883903881a75df6493",
+    "66004e6db57158e4f1f7bf4dd0822348d9010563fc97bd41bbcbdddbf61d68a4",
+  panel: "3da529a4ed4aa42be9c31f1c028a6c3af44537db8e649dda2aae056f1ffc2452",
 };

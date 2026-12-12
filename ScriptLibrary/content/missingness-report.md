@@ -16,7 +16,7 @@ Missingness tables and a row-level indicator.
 - Report missingness by group using bysort.
 
 ## Script
-```stata
+```do
 * Missingness report
 
 misstable summarize

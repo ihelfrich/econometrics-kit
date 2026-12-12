@@ -1,5 +1,5 @@
 ## Overview
-Build the core habits that make Stata work reproducible: do-files, logs, clear data steps, and quick data checks.
+Build the habits that make an analysis reproducible: clear scripts, useful logs, careful data steps, and quick checks.
 
 ## Learning goals
 - Start every project with a clean, repeatable do-file.
@@ -8,19 +8,19 @@ Build the core habits that make Stata work reproducible: do-files, logs, clear d
 - Produce a quick descriptive check and a basic graph.
 
 ## Prereqs
-- Stata installed (Stata 16-18)
+- A full desktop installation that includes the bundled automobile teaching data.
 
 ## Data
-- Source: Stata built-in sample data
+- Source: bundled automobile teaching data
 - Load:
-```stata
+```do
 sysuse auto, clear
 ```
 
 ## Step 1: Start a clean session
 [TRY]
 - [ ] Run:
-```stata
+```do
 clear all
 set more off
 ```
@@ -29,7 +29,7 @@ set more off
 - [ ] What does each command change about your session?
 
 [CHECK]
-- Expected: Stata should be cleared, and output should not pause.
+- Expected: the workspace should be clear, and output should not pause.
 
 [REFLECT]
 - Write 1-2 sentences on why this matters for reproducibility.
@@ -37,7 +37,7 @@ set more off
 ## Step 2: Load data and inspect structure
 [TRY]
 - [ ] Run:
-```stata
+```do
 sysuse auto, clear
 describe
 summarize
@@ -55,7 +55,7 @@ summarize
 ## Step 3: Check missingness and categorical values
 [TRY]
 - [ ] Run:
-```stata
+```do
 codebook rep78
 misstable summarize
 ```
@@ -72,7 +72,7 @@ misstable summarize
 ## Step 4: Create and label a new variable
 [TRY]
 - [ ] Run:
-```stata
+```do
 generate price_k = price / 1000
 label variable price_k "Price (thousands)"
 order price_k, after(price)
@@ -90,7 +90,7 @@ order price_k, after(price)
 ## Step 5: Quick visuals
 [TRY]
 - [ ] Run:
-```stata
+```do
 histogram price, width(1000)
 scatter price mpg
 ```
@@ -107,7 +107,7 @@ scatter price mpg
 ## Step 6: Save a working copy
 [TRY]
 - [ ] Run:
-```stata
+```do
 save auto_working.dta, replace
 ```
 

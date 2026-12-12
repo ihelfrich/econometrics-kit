@@ -185,7 +185,7 @@
     ],
     "guides": [
       {
-        "explanation": "The complete do-file starts a reproducible simulation and clears the active dataset. Save existing Stata data first. Running isolated selections can also lose local macros used by later sections."
+        "explanation": "The complete analysis script starts a reproducible simulation and clears the active dataset. Save your current data first. Running isolated selections can also lose local macros used by later sections."
       },
       {
         "explanation": "Firm quality is deliberately visible to the simulation author and omitted from the fitted models. Experience depends on that quality. Errors share shocks within firms, while different firms remain independent. The known coefficients describe the constructed process; one fitted sample will not reproduce them exactly.",

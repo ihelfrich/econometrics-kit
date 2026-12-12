@@ -115,7 +115,7 @@ test("variable names are safe, unique and explicit, with original labels retaine
   );
   assert.throws(
     () => previewCSV("a\n1", { columns: [{ name: "__proto__" }] }),
-    /valid Stata name/,
+    /valid variable name/,
   );
   const d = materializeCSV(p, "local_test");
   assert.equal(Object.getPrototypeOf(d.rows[0]), Object.prototype);

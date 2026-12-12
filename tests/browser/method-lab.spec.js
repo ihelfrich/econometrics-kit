@@ -70,7 +70,9 @@ test("comparison download and blocked clipboard fallback retain assumptions and 
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#method-download").click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("stataverse-method-comparison.txt");
+  expect(download.suggestedFilename()).toBe(
+    "econometrics-kit-method-comparison.txt",
+  );
   const text = await fs.readFile(await download.path(), "utf8");
   expect(text).toContain("The causal interpretation is unresolved");
   expect(text).toContain("Strict exogeneity");
@@ -188,7 +190,7 @@ test("without JavaScript the reference download and reading links remain availab
   ).toBeVisible();
   await expect(page.locator("#method-loading")).toBeHidden();
   await expect(
-    page.getByRole("link", { name: "Stata method reference (.do)" }),
+    page.getByRole("link", { name: "Method analysis scripts (.do)" }),
   ).toBeVisible();
   await expect(page.locator("#method-copy")).toBeDisabled();
   await context.close();

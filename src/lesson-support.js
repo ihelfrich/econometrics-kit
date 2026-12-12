@@ -60,7 +60,7 @@ const help = {
       "Use histogram score, frequency. The option sets the vertical scale to counts.",
     ],
     [
-      "Stata lists the vertical variable before the horizontal variable.",
+      "The command lists the vertical variable before the horizontal variable.",
       "Use scatter score hours. Then select a plotted observation to inspect it.",
     ],
     [
@@ -168,7 +168,7 @@ const feedback = {
       "The same non-destructive behavior applies to numeric and string conditions.",
     ],
     [
-      "Numeric missing is ordered above finite values in Stata, so this comparison is true for a missing hours value.",
+      "Numeric missing is ordered above finite values, so this comparison is true for a missing hours value.",
       null,
       "The ordering rule applies even when many other rows have observed hours.",
     ],

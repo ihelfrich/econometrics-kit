@@ -8,27 +8,27 @@ assets_data.mkdir(parents=True, exist_ok=True)
 
 entries = [{
     "type": "module", "title": "Analysis lab: Regression and adjustment",
-    "summary": "Simulate omitted-variable bias, trace partial regression and investigate influential observations with exact Stata exports.",
+    "summary": "Simulate omitted-variable bias, trace partial regression and investigate influential observations with exact Econometrics Kit exports.",
     "tags": ["interactive", "regression", "OLS", "FWL", "omitted variable bias", "influence", "leverage", "Cook"],
     "level": "Intermediate and advanced", "path": "Labs/Regression/",
 }, {
     "type": "module", "title": "Analysis lab: Uncertainty and repeated samples",
-    "summary": "Compare conventional, HC1 and clustered confidence intervals, simulate coverage with Monte Carlo uncertainty, and export the exact sample and Stata commands.",
+    "summary": "Compare conventional, HC1 and clustered confidence intervals, simulate coverage with Monte Carlo uncertainty, and export the exact sample and Econometrics Kit commands.",
     "tags": ["interactive", "inference", "confidence intervals", "Monte Carlo", "heteroskedasticity", "clustering", "standard errors", "power"],
     "level": "Intermediate and advanced", "path": "Labs/Inference/",
 }, {
     "type": "module", "title": "Analysis lab: Merge and reshape",
-    "summary": "Trace source records and cells through merges and reshapes. Inspect duplicate keys, missing matches, conflicting values and retained samples; export a complete Stata project.",
+    "summary": "Trace source records and cells through merges and reshapes. Inspect duplicate keys, missing matches, conflicting values and retained samples; export a complete Econometrics Kit project.",
     "tags": ["interactive", "merge", "reshape", "keys", "duplicates", "data preparation", "panel", "wide", "long"],
     "level": "Beginner to advanced", "path": "Labs/Data/",
 }, {
     "type": "module", "title": "Analysis lab: Instrumental variables",
-    "summary": "Trace first stages and 2SLS, distinguish weak instruments from exclusion failures, inspect Anderson–Rubin confidence sets and export exact Stata commands.",
+    "summary": "Trace first stages and 2SLS, distinguish weak instruments from exclusion failures, inspect Anderson–Rubin confidence sets and export exact Econometrics Kit commands.",
     "tags": ["interactive", "IV", "2SLS", "instruments", "weak instruments", "Anderson Rubin", "endogeneity", "exclusion"],
     "level": "Advanced", "path": "Labs/IV/",
 }, {
     "type": "module", "title": "Project lab: a firm-year panel from merged file to results table",
-    "summary": "Build a panel analysis in Stata step by step on a simulated firm-year file or your own: lags, sample rules, winsorizing, clustered regression, firm fixed effects, Poisson with zeros and a side-by-side results table.",
+    "summary": "Build a panel analysis in Econometrics Kit step by step on a simulated firm-year file or your own: lags, sample rules, winsorizing, clustered regression, firm fixed effects, Poisson with zeros and a side-by-side results table.",
     "tags": ["interactive", "panel", "xtset", "fixed effects", "areg", "cluster", "winsorize", "poisson", "margins", "estimates table", "own data", "project"],
     "level": "Intermediate and advanced", "path": "Labs/Project/",
 }]
@@ -38,7 +38,7 @@ if practice_path.exists():
     for item in json.loads(practice_path.read_text()):
         entries.append({
             "type": "module", "title": f"Browser practice: {item['title']}",
-            "summary": item["summary"], "tags": ["practice", "interactive", "stata"],
+            "summary": item["summary"], "tags": ["practice", "interactive", "econometrics"],
             "level": item["level"], "path": f"Learn/#{item['id']}",
         })
 
@@ -57,7 +57,7 @@ if worked_path.exists():
     for item in json.loads(worked_path.read_text()):
         entries.append({
             "type": "script", "title": f"Worked example: {item['title']}",
-            "summary": item["summary"], "tags": ["Stata", "do-file", "worked example", item["id"]],
+            "summary": item["summary"], "tags": ["Econometrics Kit", "do-file", "worked example", item["id"]],
             "level": item["level"], "path": f"CodeLibrary/?example={item['id']}",
         })
         for index, guide in enumerate(item.get("guides", [])):
@@ -65,7 +65,7 @@ if worked_path.exists():
                 continue
             entries.append({
                 "type": "script", "title": f"Panel example: {item['sections'][index]}",
-                "summary": guide["explanation"], "tags": ["panel", "fixed effects", "within-between", "Stata"],
+                "summary": guide["explanation"], "tags": ["panel", "fixed effects", "within-between", "Econometrics Kit"],
                 "level": item["level"], "path": f"CodeLibrary/?example={item['id']}&section=section-{index}",
             })
 if scripts_path.exists():
@@ -82,7 +82,7 @@ if scripts_path.exists():
 
 zt_modules = [
     ("Econometric mindset", "ZeroToHero/modules/00-econometric-mindset.html", ["concepts", "design"], "module"),
-    ("Stata foundations", "ZeroToHero/modules/01-stata-foundations.html", ["workflow", "stata"], "module"),
+    ("Analysis foundations", "ZeroToHero/modules/01-analysis-foundations.html", ["workflow", "analysis"], "module"),
     ("OLS intuition", "ZeroToHero/modules/02-ols-intuition.html", ["ols", "math"], "module"),
     ("Limited outcomes", "ZeroToHero/modules/03-limited-outcomes.html", ["binary", "count"], "module"),
 ]
@@ -117,20 +117,20 @@ for title, path, tags in [
     entries.append({
         "type": "project",
         "title": title,
-        "summary": "Applied project with deliverables and Stata workflows.",
+        "summary": "Applied project with deliverables and Econometrics Kit workflows.",
         "tags": tags,
         "level": "Graduate",
         "path": path,
     })
 
 biz_modules = [
-    ("Foundations and workflow", "STATAForBusiness/modules/00-foundations.html", ["workflow", "stata"], "module"),
-    ("Linear regression basics", "STATAForBusiness/modules/01-linear-regression.html", ["ols"], "module"),
+    ("Foundations and workflow", "Business/modules/00-foundations.html", ["workflow", "analysis"], "module"),
+    ("Linear regression basics", "Business/modules/01-linear-regression.html", ["ols"], "module"),
 ]
 for title, path, tags, typ in biz_modules:
     entries.append({
         "type": typ,
-        "title": f"Stata for Business: {title}",
+        "title": f"Econometrics Kit for Business: {title}",
         "summary": "Graduate methods aligned module.",
         "tags": tags,
         "level": "Graduate",
@@ -138,10 +138,10 @@ for title, path, tags, typ in biz_modules:
     })
 
 pages = [
-    ("STATAverse Home", "index.html", ["home"]),
+    ("Econometrics Kit Home", "index.html", ["home"]),
     ("Zero-to-Hero Overview", "ZeroToHero/index.html", ["overview"]),
     ("Script Library", "ScriptLibrary/index.html", ["scripts"]),
-    ("Worked Stata examples", "CodeLibrary/index.html", ["code", "library", "scripts", "panel"]),
+    ("Worked Econometrics Kit examples", "CodeLibrary/index.html", ["code", "library", "scripts", "panel"]),
     ("Code Library Architecture", "CodeLibrary/architecture.html", ["code", "library", "docs"]),
     ("Code Library Innovation", "CodeLibrary/innovation.html", ["code", "library", "docs"]),
     ("Code Library Transformation", "CodeLibrary/transformation.html", ["code", "library", "docs"]),

@@ -70,7 +70,7 @@ capture noisily save \`f'`);
   assert.equal(session.data.n, 2);
 });
 
-test("use of a file that is not a dataset gives Stata's message and leaves no data", () => {
+test("use of a file that is not a dataset is explained and leaves no data", () => {
   // Stata 19: use extra.csv, clear -> "file extra.csv not Stata format"
   // r(610), and _N is 0 afterwards; use nosuch, clear keeps the data.
   const { session, result } = run(`clear
@@ -83,7 +83,7 @@ capture noisily use rf.csv, clear
 display _rc " " _N`);
   assert.equal(result.rc, 0);
   assert.deepEqual(printed(result, "capture noisily use rf.csv, clear"), [
-    "file rf.csv not Stata format",
+    "file rf.csv is not a supported dataset format",
   ]);
   const shown = result.output
     .filter((o) => o.command.startsWith("display"))
@@ -92,7 +92,7 @@ display _rc " " _N`);
   // The advice is the Console's hint, beside Stata's message.
   session.run("set obs 2\ngenerate id = _n");
   const error = thrown(session, "merge 1:1 id using rf.csv");
-  assert.equal(error.message, "file rf.csv not Stata format");
+  assert.equal(error.message, "file rf.csv is not a supported dataset format");
   assert.equal(error.code, 610);
   assert.match(error.hint, /import delimited using rf\.csv/);
   // append.ado reports any file it cannot describe as not found.
@@ -111,8 +111,8 @@ capture noisily cd "/Users/student/Dropbox/ECON400"
 display _rc
 capture noisily cd a b
 display _rc`);
-  assert.deepEqual(printed(result, "cd ."), ["/stataverse"]);
-  assert.deepEqual(printed(result, "cd ./"), ["/stataverse"]);
+  assert.deepEqual(printed(result, "cd ."), ["/econometrics-kit"]);
+  assert.deepEqual(printed(result, "cd ./"), ["/econometrics-kit"]);
   assert.deepEqual(
     printed(result, 'capture noisily cd "/Users/student/Dropbox/ECON400"'),
     ["unable to change to /Users/student/Dropbox/ECON400"],
@@ -123,7 +123,7 @@ display _rc`);
       .map((o) => o.lines.join()),
     ["170", "198"],
   );
-  assert.match(thrown(session, 'cd "C:\\data"').hint, /one folder/);
+  assert.match(thrown(session, 'cd "C:\\data"').hint, /working folder/);
 });
 
 test("import delimited reads a Stata dataset as the bytes of its file", () => {
@@ -314,17 +314,17 @@ pwd`);
     "693",
     "could not create directory _nope/_in",
     "693",
-    "/stataverse/_s1",
-    "/stataverse/_s1",
-    "/stataverse/_s1/_in",
-    "/stataverse/_s1/_in",
+    "/econometrics-kit/_s1",
+    "/econometrics-kit/_s1",
+    "/econometrics-kit/_s1/_in",
+    "/econometrics-kit/_s1/_in",
     "unable to change to _s1",
     "170",
-    "/stataverse",
+    "/econometrics-kit",
     "unable to change to ..",
     "170",
-    "/stataverse/_s1",
-    "/stataverse",
-    "/stataverse",
+    "/econometrics-kit/_s1",
+    "/econometrics-kit",
+    "/econometrics-kit",
   ]);
 });

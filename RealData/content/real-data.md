@@ -29,8 +29,8 @@
 
 ## Quick start
 
-1) Unzip and `cd` into `STATAverse/RealData`.  
-2) Open `base_lab.do` in Stata. Uncomment one dataset block.  
+1) Unzip and `cd` into `Econometrics Kit/RealData`.
+2) Open `base_lab.do` in the command workspace. Uncomment one dataset block.
 3) Run the file. Logs go to `output/logs/realdata_lab.log`; figures and exports go to `output/`.
 
 Everything is already referenced with relative paths. No manual edits needed unless you move folders.
@@ -55,7 +55,7 @@ Everything is already referenced with relative paths. No manual edits needed unl
 
 **Starter code** (baseline FE; then add year FE)
 
-```stata
+```do
 import delimited using "./data/worldbank_panel.csv", clear
 
 * Basic panel setup
@@ -68,7 +68,7 @@ gen ln_gdp_pc = ln(gdp_pc_const2015)
 xtreg ln_gdp_pc gross_capital_formation_pct_gdp life_expectancy, fe vce(cluster country_iso3)
 ```
 
-```stata
+```do
 xtreg ln_gdp_pc gross_capital_formation_pct_gdp life_expectancy i.year, fe vce(cluster country_iso3)
 ```
 
@@ -91,7 +91,7 @@ xtreg ln_gdp_pc gross_capital_formation_pct_gdp life_expectancy i.year, fe vce(c
 
 **Starter code** (plot + correlations + AR(1))
 
-```stata
+```do
 import delimited using "./data/fred_macro_monthly.csv", clear
 
 gen mdate = monthly(date, "YMD")
@@ -109,7 +109,7 @@ corr unemployment_rate fed_funds_rate cpi industrial_production
 arima unemployment_rate, arima(1,0,0)
 ```
 
-```stata
+```do
 corrgram unemployment_rate
 ```
 
@@ -131,7 +131,7 @@ corrgram unemployment_rate
 
 **Starter code** (monthly counts + Poisson)
 
-```stata
+```do
 import delimited using "./data/usgs_earthquakes_us_2019_2023.csv", clear
 
 * Parse timestamp
@@ -152,7 +152,7 @@ line quake_count mdate
 poisson quake_count i.month
 ```
 
-```stata
+```do
 tsline quake_count, lcolor(navy)
 ```
 
@@ -176,7 +176,7 @@ tsline quake_count, lcolor(navy)
 
 **Starter code** (daily returns + rates/VIX)
 
-```stata
+```do
 import delimited using "./data/fred_markets_rates_daily.csv", clear
 
 gen mdate = daily(date, "YMD")

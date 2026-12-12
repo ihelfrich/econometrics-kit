@@ -1017,7 +1017,7 @@ function removeImport() {
   }
   if (
     !confirm(
-      `Remove ${dataset.title} and its saved open-practice commands and notes from this browser? Export its complete Stata project first if you want to keep a copy.`,
+      `Remove ${dataset.title} and its saved open-practice commands and notes from this browser? Export the complete analysis project first if you want to keep a copy.`,
     )
   )
     return;
@@ -1089,11 +1089,11 @@ function doFile() {
       : command;
   });
   return [
-    "* STATAverse browser practice",
+    "* Econometrics Kit practice project",
     "* study.csv, wages.csv and clinic.csv are synthetic teaching data.",
     "* Any local_*.csv files contain your supplied data with reviewed import decisions.",
     "* Put this do-file beside the downloaded original CSV files.",
-    "* In Stata, cd to that folder before running this file.",
+    "* Set the working directory to this folder before running the file.",
     "* Browser practice is a subset; output formatting may differ.",
     "* Local references and loops are expanded below; captured errors retain their scope.",
     "* The complete ZIP preserves your original editor text in editor-draft.do.",
@@ -1115,7 +1115,7 @@ function doFile() {
 }
 function notesText() {
   return [
-    "STATAverse practice",
+    "Econometrics Kit practice",
     mode === "guided" ? lesson.title : "Open practice",
     `Dataset: ${catalog()[initialDataset].title}`,
     "",
@@ -1152,15 +1152,15 @@ $("#download-current").addEventListener("click", () =>
   download("current-data.csv", toCSV(session.data), "text/csv;charset=utf-8"),
 );
 $("#download-do").addEventListener("click", () =>
-  download("stataverse-analysis.do", doFile()),
+  download("econometrics-kit-analysis.do", doFile()),
 );
 $("#download-notes").addEventListener("click", () =>
-  download("stataverse-notes.txt", notesText()),
+  download("econometrics-kit-notes.txt", notesText()),
 );
 const zipButton = document.createElement("button");
 zipButton.type = "button";
 zipButton.className = "primary-button";
-zipButton.textContent = "Download complete Stata project (.zip)";
+zipButton.textContent = "Download complete analysis project (.zip)";
 zipButton.style.gridColumn = "1 / -1";
 $(".export-grid").prepend(zipButton);
 zipButton.addEventListener("click", () => {
@@ -1170,7 +1170,7 @@ zipButton.addEventListener("click", () => {
     "current-data.csv": strToU8(toCSV(session.data)),
     "editor-draft.do": strToU8(editor.getValue()),
     "README.txt": strToU8(
-      "STATAverse practice project\n\nExtract this ZIP. In Stata, change the working directory to this folder and run analysis.do.\nThe study.csv, wages.csv and clinic.csv files are synthetic teaching datasets. Any local_*.csv files are your supplied data after the recorded import decisions; they have not been independently verified. current-data.csv contains the final working data.\nFor each imported source used by this session, a -source.txt file retains its untouched UTF-8 text and a -import.json file records the original filename, delimiter, headings, missing-value markers, variable names and types. The normalized starting CSV is used by analysis.do. Other imported datasets in your library are excluded.\nThe do-file repeats the executed history, including captured errors, with explicit numeric/string import columns. Uncaptured failures are recorded in notes.txt. editor-draft.do preserves the current editor text, including comments and commands that may not have run. If a preserved copy is active, the do-file discards that temporary copy at completion to retain the working data.\nStata CSV import depends on its installed runtime; browser preview does not establish native import success on every installation. Original header labels are recorded in the import metadata and source, rather than injected as executable Stata code.\n",
+      "Econometrics Kit analysis project\n\nExtract this ZIP, set the working directory to this folder, and run analysis.do.\nThe study.csv, wages.csv, and clinic.csv files are synthetic teaching datasets. Any local_*.csv files contain your supplied data after the recorded import decisions; they have not been independently verified. current-data.csv contains the final working data.\nFor each imported source used by this session, a -source.txt file retains its untouched UTF-8 text, and a -import.json file records the original filename, delimiter, headings, missing-value markers, variable names, and types. The normalized starting CSV is used by analysis.do. Other imported datasets in your library are excluded.\nThe analysis script repeats the executed history, including captured errors, with explicit numeric and string import columns. Uncaptured failures are recorded in notes.txt. editor-draft.do preserves the current editor text, including comments and commands that may not have run. If a preserved copy is active, the script discards that temporary copy at completion to retain the working data.\nCSV import depends on the full installation. This workspace's preview does not guarantee that every local installation will import the same file. Original header labels are recorded in the import metadata and source, rather than inserted as executable code.\n",
     ),
   };
   for (const dataset of Object.values(DATASETS))
@@ -1184,7 +1184,7 @@ zipButton.addEventListener("click", () => {
     );
   }
   download(
-    "stataverse-project.zip",
+    "econometrics-kit-project.zip",
     zipSync(files, { level: 6 }),
     "application/zip",
   );

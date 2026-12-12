@@ -78,7 +78,7 @@ We model the probability of delay as a function of operations variables.
 
 [TRY]
 - [ ] Run:
-```stata
+```do
 import delimited using "data/fulfillment_delays.csv", clear
 * The supplied supplier tiers are strings; factor variables need numeric codes.
 encode supplier_tier, generate(supplier_id)
@@ -122,7 +122,7 @@ The Poisson distribution equates the conditional mean and variance. Poisson quas
 
 [TRY]
 - [ ] Run:
-```stata
+```do
 poisson delay_days i.expedited distance_km backlog_index weather_disruption i.supplier_id
 estat gof
 nbreg delay_days i.expedited distance_km backlog_index weather_disruption i.supplier_id

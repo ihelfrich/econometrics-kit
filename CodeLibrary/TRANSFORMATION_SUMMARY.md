@@ -1,7 +1,7 @@
-# STATAverse Transformation: From Good to World-Class
+# Econometrics Kit Transformation: From Good to World-Class
 
 **Date**: January 15, 2026
-**Goal**: Build the world's foremost STATA resource for applied econometrics
+**Goal**: Build the world's foremost econometrics resource for applied econometrics
 
 ---
 
@@ -11,14 +11,14 @@
 The original modules were:
 - Yes Technically correct
 - Yes Well-commented
-- Yes Stata code worked
+- Yes statistical software code worked
 - No **Too technical** for beginners
 - No **Jargon-first** approach (assumed knowledge)
 - No **Not aligned** with course structure
 - No **Limited pedagogical scaffolding**
 
 Example from original:
-```stata
+```do
 * Q1: What is your dependent variable type?
 local dv_type = 1  // 1=continuous, 2=binary...
 ```
@@ -34,7 +34,7 @@ The new modules are:
 - Yes **PhD-rigorous**: Scales to publication mastery
 
 Example from new version:
-```stata
+```do
 display "Think of choosing an econometric method like choosing a tool:"
 display "   Using a hammer to drive a screw -> It might work, but it's not right"
 display "  Yes  Using the right tool -> Clean, credible, publishable results"
@@ -54,7 +54,7 @@ display "  Yes  Using the right tool -> Clean, credible, publishable results"
 
 **Level 2: Technical Mastery**
 - Mathematical foundations (Kennedy)
-- Stata implementation (Cameron & Trivedi)
+- statistical software implementation (Cameron & Trivedi)
 - Diagnostic workflows
 - Assumption testing
 
@@ -100,7 +100,7 @@ Content builds systematically:
 1. **Common sense** ("Does advertising increase sales?")
 2. **Pattern recognition** (Outcome type + Data structure -> Method)
 3. **Technical precision** (Mathematical specifications)
-4. **Implementation** (Working Stata code)
+4. **Implementation** (Working statistical software code)
 5. **Publication** (How to report in top journals)
 
 ### 5. **Real Research Scenarios**
@@ -158,7 +158,7 @@ Prepares students for real publication process:
 ### **OLS Recommendation**
 
 **BEFORE (Original)**:
-```stata
+```do
 display "Recommended method: OLS REGRESSION with robust SEs"
 display "Why this works:"
 display "  - Continuous outcome -> OLS appropriate"
@@ -166,7 +166,7 @@ regress y x1 x2 control1 control2, vce(robust)
 ```
 
 **AFTER (World-Class)**:
-```stata
+```do
 display "-------------------------------------------------------"
 display "  RECOMMENDED METHOD: OLS REGRESSION WITH ROBUST SEs"
 display "-------------------------------------------------------"
@@ -190,13 +190,13 @@ display "  with a β₁-unit change in Y, holding all other Xs constant'"
 ### **Binary DV Recommendation**
 
 **BEFORE**:
-```stata
+```do
 logit y x1 x2 controls, vce(robust)
 margins, dydx(x1) atmeans
 ```
 
 **AFTER**:
-```stata
+```do
 display "INTUITION: Why NOT Use OLS for Binary Outcomes?"
 display "Imagine studying: 'Does firm size affect IPO probability?'"
 display "Problem with OLS: Can predict P(IPO) < 0% or > 100%!"
@@ -322,7 +322,7 @@ display "  - Bowen (2012, JOM)"
 ## Success Metrics
 
 ### **Knowledge Assessment**
-After completing STATAverse, students should be able to:
+After completing Econometrics Kit, students should be able to:
 - [ ] Explain any method to a non-technical audience
 - [ ] Choose the correct method for any research design
 - [ ] Implement methods with publication-quality code
@@ -387,7 +387,7 @@ Students should feel confident:
 - Yes **Executable code** (textbooks have limited examples)
 - Yes **Publication standards** (textbooks don't cover this)
 
-### **vs. Stata Manuals**
+### **vs. statistical software Manuals**
 - Yes **Conceptual understanding** (manuals are command-focused)
 - Yes **Method selection** (manuals assume you know what method)
 - Yes **Integration** (manuals are siloed by command)
@@ -409,7 +409,7 @@ Students should feel confident:
 
 ## Testimonial (Anticipated)
 
-> "Before STATAverse, I was terrified of methods sections. I could run code,
+> "Before Econometrics Kit, I was terrified of methods sections. I could run code,
 > but I didn't understand *why* we used different methods or *how* to explain
 > my choices to reviewers.
 >
@@ -425,7 +425,7 @@ Students should feel confident:
 
 ## Bottom Line
 
-**STATAverse is now:**
+**Econometrics Kit is now:**
 - The **most accessible** advanced econometrics resource (intuition-first)
 - The **most rigorous** applied methods platform (PhD-level)
 - The **most practical** publication guide (AMJ/SMJ standards)

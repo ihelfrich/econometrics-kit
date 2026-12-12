@@ -16,7 +16,7 @@ Duplicate flags and optional cleaned data.
 - Drop duplicates only after review.
 
 ## Script
-```stata
+```do
 * Duplicates audit
 
 * Example: check uniqueness of id

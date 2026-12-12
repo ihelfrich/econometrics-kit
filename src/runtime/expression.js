@@ -1259,7 +1259,7 @@ export function compileExpression(source, scope = {}) {
     const definition = FUNCTIONS[name];
     if (!definition)
       throw new StataError(
-        `${name}() is a Stata function that is not available in the browser yet`,
+        `${name}() is not supported by the command workspace yet`,
         198,
       );
     const variadic = !Array.isArray(definition.args),

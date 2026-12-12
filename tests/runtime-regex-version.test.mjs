@@ -72,14 +72,14 @@ test("a pattern Stata cannot read matches nothing, silently, in every row", () =
   );
 });
 
-test("what the browser cannot read as Stata does is refused, not answered", () => {
+test("patterns outside the supported regular-expression syntax are refused", () => {
   const session = createConsoleSession();
   for (const pattern of ["a++", "(?>a)b", "\\p{L}", "a(?i)b", "\\h"]) {
     const out = session.run(`display regexm("aab", "${pattern}")`);
     assert.equal(out.rc, 198, pattern);
     assert.match(
       out.output.at(-1).lines.join(" "),
-      /cannot read as Stata does/,
+      /this workspace does not support/,
     );
   }
 });

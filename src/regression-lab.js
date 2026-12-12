@@ -13,7 +13,7 @@ import { zipSync, strToU8 } from "fflate";
 import { registerOffline } from "./offline.js";
 
 const $ = (selector) => document.querySelector(selector);
-const viewNames = ["overview", "partial", "influence", "stata"];
+const viewNames = ["overview", "partial", "influence", "commands"];
 let parameters = { ...REGRESSION_DEFAULTS },
   analysis,
   selected = 1,
@@ -215,7 +215,7 @@ function renderInfluence() {
     $(`#value-modify-${name}`).textContent = fmt(value, 1);
   }
 }
-function renderStata() {
+function renderCommands() {
   $("#lab-code").textContent = regressionDoFile(analysis);
   $("#lab-data-table").innerHTML = table(
     ["id", "x", "z", "y"],
@@ -262,7 +262,7 @@ function update() {
     drawPlots();
     renderOverview();
     selectObservation(selected);
-    if (activeView === "stata") renderStata();
+    if (activeView === "commands") renderCommands();
   } catch (error) {
     $("#lab-error").hidden = false;
     $("#lab-error").textContent =
@@ -278,7 +278,7 @@ function setView(name, focus = false) {
   }
   if (name === "partial") renderPartial();
   if (name === "influence") renderInfluence();
-  if (name === "stata") renderStata();
+  if (name === "commands") renderCommands();
   if (focus) $(`#lab-tab-${name}`).focus();
 }
 for (const name of viewNames) {
@@ -389,7 +389,8 @@ $("#export-lab").addEventListener("click", () => {
       JSON.stringify(
         {
           version: 1,
-          generator: "STATAverse regression lab / mulberry32 + Box–Muller",
+          generator:
+            "Econometrics Kit regression lab / mulberry32 + Box–Muller",
           parameters,
           perturbation,
         },
@@ -398,11 +399,11 @@ $("#export-lab").addEventListener("click", () => {
       ),
     ),
     "README.txt": strToU8(
-      "STATAverse regression lab\n\nAll data are synthetic. Extract the ZIP, change Stata's working directory to this folder and run analysis.do. The CSV contains the exact displayed observations. The browser seed is not a Stata seed.\n\nThe do-file includes commands that require installed Stata (avplot, estimates, influence diagnostics). The browser practice engine implements a smaller subset.\n\nFull and unadjusted models use the same observations. Partial-regression slopes equal the full-model x coefficient, while default standard errors from a residual regression need not agree. Use the full model for inference. Classical Cook's distance and standardized residuals use conventional residual variance. A diagnostic does not justify automatic deletion.\n",
+      "Econometrics Kit regression lab\n\nAll data are synthetic. Extract the ZIP, open the analysis script in your full desktop setup, and run it from this folder. The CSV contains the exact displayed observations. The random seed belongs to the browser generator and does not carry across tools.\n\nSome commands in the downloaded script require a full desktop installation (avplot, stored estimates, and influence diagnostics). The browser workspace implements a smaller subset.\n\nFull and unadjusted models use the same observations. Partial-regression slopes equal the full-model x coefficient, while default standard errors from a residual regression need not agree. Use the full model for inference. Classical Cook's distance and standardized residuals use conventional residual variance. A diagnostic does not justify automatic deletion.\n",
     ),
   };
   download(
-    "stataverse-regression-experiment.zip",
+    "econometrics-kit-regression-experiment.zip",
     zipSync(files, { level: 6 }),
     "application/zip",
   );

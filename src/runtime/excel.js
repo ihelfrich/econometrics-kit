@@ -1424,7 +1424,7 @@ const XLS_REFUSAL = (name) =>
   new StataError(
     `${name}: writing the older .xls format is not available in the browser`,
     198,
-    "Name the file with .xlsx; Stata and Excel both read .xlsx workbooks.",
+    "Name the file with .xlsx; the workspace and Excel both read .xlsx workbooks.",
   );
 
 /** The workbook to change, and the file name: new, or read from the folder. */
@@ -1658,9 +1658,15 @@ function checkSheetName(name, writer) {
     `${fn.padStart(24)}:  ${code.padStart(4)}  ${what}`;
   const lines =
     fault === "add"
-      ? [line("_xlbkaddsheet()", "9901", "Stata returned error")]
+      ? [
+          line(
+            "_xlbkaddsheet()",
+            "9901",
+            "The command workspace returned an error",
+          ),
+        ]
       : [
-          line(writer, "9901", "Stata returned error"),
+          line(writer, "9901", "The command workspace returned an error"),
           line("export_excel_write()", "-", "function returned error"),
         ];
   for (const fn of [

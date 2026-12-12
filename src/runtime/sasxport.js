@@ -494,7 +494,7 @@ export function importSasxport(session, text, ctx, version) {
       } else {
         if (format && format !== "$")
           throw new StataError(
-            `${name} has string variable ${varName} with format (value label) ${format.toLowerCase()}; value labels for string variables are not allowed in Stata`,
+            `${name} has string variable ${varName} with format (value label) ${format.toLowerCase()}; this export format does not support value labels on string variables`,
             610,
           );
         data.generate(varName, member.columns[k], {
@@ -711,7 +711,7 @@ export function exportSasxport(session, text, ctx, version) {
     throw new StataError(
       "export sasxport8 is not available in the browser yet",
       198,
-      "Use export sasxport5, which SAS and Stata both read.",
+      "Use export sasxport5, which SAS and this workspace both read.",
     );
   const [head, optionText] = splitAtCommaSimple(text),
     options = readOptions(optionText, EXPORT5),

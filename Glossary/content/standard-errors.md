@@ -6,9 +6,9 @@ For conventional OLS with an intercept and k estimated coefficients, the residua
 
 ## Which covariance specification?
 
-In installed Stata, these commands retain the same OLS point estimates on the same sample but use different covariance assumptions:
+In installed reference runtime, these commands retain the same OLS point estimates on the same sample but use different covariance assumptions:
 
-```stata
+```do
 regress outcome x1 x2
 regress outcome x1 x2, vce(robust)
 regress outcome x1 x2, vce(cluster cluster_id)
@@ -22,7 +22,7 @@ Robust standard errors may be larger or smaller than conventional ones. They do 
 
 ## Confidence intervals and tests
 
-For a single OLS coefficient, Stata typically reports a t statistic formed by dividing the estimate by its standard error when testing a zero null. A confidence interval combines the estimate, standard error and a critical value appropriate to the estimator and covariance specification. Different estimators may use different reference distributions or degrees of freedom.
+For a single OLS coefficient, statistical software typically reports a t statistic formed by dividing the estimate by its standard error when testing a zero null. A confidence interval combines the estimate, standard error and a critical value appropriate to the estimator and covariance specification. Different estimators may use different reference distributions or degrees of freedom.
 
 A confidence procedure's coverage statement concerns repeated samples under its assumptions. A realized 95% interval does not assign a 95% frequentist probability to the fixed parameter lying in that particular interval. Wide intervals describe limited precision; an interval crossing zero does not demonstrate a zero effect.
 
@@ -30,4 +30,4 @@ A confidence procedure's coverage statement concerns repeated samples under its 
 
 In [the inference workspace](../Learn/#inference), fit the same model with conventional and HC1 robust standard errors. The coefficients remain fixed while the uncertainty calculation changes. The browser implements those two covariance options for OLS. It rejects clustered inference rather than substituting a different calculation.
 
-Read [heteroskedasticity](concept.html?id=heteroskedasticity) and [p-values](concept.html?id=p-value) alongside the official [regress documentation](https://www.stata.com/manuals/rregress.pdf).
+Read [heteroskedasticity](concept.html?id=heteroskedasticity) and [p-values](concept.html?id=p-value) alongside the [regression diagnostics example](../ScriptLibrary/script.html?id=ols-robust-diagnostics).

@@ -12,7 +12,7 @@ test("all seven examples expose their real sections and return to the library", 
   await page.goto("/CodeLibrary/");
   await expect(page.locator(".example-list-row")).toHaveCount(7);
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.locator("h1")).toHaveText("Worked Stata examples");
+  await expect(page.locator("h1")).toHaveText("Worked analysis examples");
   for (const example of WORKED_EXAMPLES) {
     await page.locator(`#example-${example.id} h2 a`).click();
     await expect(page.locator("#example-title")).toHaveText(example.title);
@@ -30,7 +30,7 @@ test("all seven examples expose their real sections and return to the library", 
     await page.locator("#example-back").click();
     await expect(page.locator("#library-title")).toBeFocused();
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toHaveText("Worked Stata examples");
+    await expect(page.locator("h1")).toHaveText("Worked analysis examples");
   }
   expect(errors).toEqual([]);
 });

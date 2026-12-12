@@ -265,7 +265,7 @@ test("graph export writes files to download and to carry in the project", async 
     await (await (await waiting).createReadStream()).toArray(),
   ).toString("latin1");
   for (const name of Object.keys(signatures))
-    expect(text).toContain(`stata-project/${name}`);
+    expect(text).toContain(`analysis-project/${name}`);
 });
 
 test("a kept file that cannot be read back is reported once and taken off the shelf", async ({

@@ -4,14 +4,14 @@ while accounting for store operations like staffing and traffic.
 
 ## Deliverables
 - A cleaned dataset (`coffee_chain_working.dta`)
-- A Stata do-file with your full workflow
+- A analysis script with your full workflow
 - A short memo (5-8 sentences) interpreting the promo effect
 
 ## Step 1: Load and clean
 [TRY]
 - [ ] Place the dataset in a `data/` folder.
 - [ ] Run:
-```stata
+```do
 import delimited using "data/coffee_chain_weekly.csv", clear
 label variable promo "Promotion indicator"
 label variable sales "Weekly unit sales"
@@ -31,7 +31,7 @@ save "data/coffee_chain_working.dta", replace
 ## Step 2: Baseline model
 [TRY]
 - [ ] Run:
-```stata
+```do
 regress sales promo price
 ```
 
@@ -47,7 +47,7 @@ regress sales promo price
 ## Step 3: Operational controls
 [TRY]
 - [ ] Run:
-```stata
+```do
 regress sales promo price foot_traffic labor_hours avg_wait_time
 ```
 
@@ -63,7 +63,7 @@ regress sales promo price foot_traffic labor_hours avg_wait_time
 ## Step 4: Robust inference
 [TRY]
 - [ ] Run:
-```stata
+```do
 regress sales promo price foot_traffic labor_hours avg_wait_time, vce(robust)
 ```
 

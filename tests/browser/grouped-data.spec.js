@@ -106,7 +106,7 @@ test("collapse changes the displayed unit, survives reload and exports the actua
   await page.locator("#export-open").click();
   const downloaded = page.waitForEvent("download");
   await page
-    .getByRole("button", { name: "Download complete Stata project (.zip)" })
+    .getByRole("button", { name: "Download complete analysis project (.zip)" })
     .click();
   const download = await downloaded,
     files = unzipSync(await fs.readFile(await download.path()));

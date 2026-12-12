@@ -1443,7 +1443,7 @@ export const EVERYDAY_COMMANDS = [
     minimum: 5,
     run: (_session, text, ctx) =>
       ctx.out(
-        `(${text.trim().split(/\s+/)[0] || "that command"}: which reports where Stata keeps a command's file; there are no such files here)`,
+        `(${text.trim().split(/\s+/)[0] || "that command"}: installed command files are not available in this workspace)`,
       ),
   },
   {
@@ -1479,50 +1479,48 @@ export const EVERYDAY_COMMANDS = [
     name: "browse",
     minimum: 2,
     run: opensEditor(
-      "(browse opens Stata's Data Editor; here, use list to see the data)",
+      "(Use the interactive data table above, or run list to inspect the data.)",
     ),
   },
   {
     name: "edit",
     minimum: 2,
     run: opensEditor(
-      "(edit opens Stata's Data Editor; here, use replace to change values)",
+      "(Use replace to change values in the command workspace.)",
     ),
   },
   {
     name: "help",
     minimum: 1,
     run: note(
-      "(Stata's help files are not included; see stata.com/help.cgi for a command's help)",
+      "(Open the Econometrics Kit reference library for command guides and worked examples.)",
     ),
   },
   {
     name: "search",
     minimum: 3,
     run: note(
-      "(search looks through Stata's own documentation, which is not included)",
+      "(Package search is unavailable here; open the reference library for curated material.)",
     ),
   },
   {
     name: "findit",
     minimum: 6,
     run: note(
-      "(findit looks through Stata's own documentation, which is not included)",
+      "(Package search is unavailable here; open the reference library for curated material.)",
     ),
   },
   {
     name: "ssc",
     minimum: 3,
     run: note(
-      "(community-contributed packages cannot be installed in the browser; commands such as esttab, outreg2 and reghdfe are not available here)",
+      "(Add-on packages cannot be installed in this workspace; use supported commands or export your project.)",
     ),
   },
   {
     name: "net",
     minimum: 3,
-    run: note(
-      "(community-contributed packages cannot be installed in the browser)",
-    ),
+    run: note("(Add-on packages cannot be installed in this workspace.)"),
   },
   { name: "cls", minimum: 3, run: quiet },
   { name: "sleep", minimum: 5, run: quiet },
@@ -1531,7 +1529,7 @@ export const EVERYDAY_COMMANDS = [
     name: "about",
     minimum: 5,
     run: note(
-      "STATAverse runtime: a browser implementation of part of Stata's language, checked against Stata 17. It is not Stata.",
+      "Econometrics Kit: an interactive econometrics workspace with guided lessons, visual labs, and a focused command set.",
     ),
   },
 ];

@@ -16,7 +16,7 @@ Merged dataset with merge diagnostics.
 - Validate keys with isid in the lookup table.
 
 ## Script
-```stata
+```do
 * Merge many-to-one
 
 use "data/transactions.dta", clear

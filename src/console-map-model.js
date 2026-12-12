@@ -269,12 +269,12 @@ export const KINDS = {
   command: {
     title: "Any commands",
     group: "Organise",
-    hint: "Type any Stata commands yourself",
+    hint: "Type any supported command yourself",
     changes: true,
     fields: [
       {
         id: "text",
-        label: "Stata commands",
+        label: "Analysis commands",
         placeholder: "tabulate region, summarize(wage)",
         type: "lines",
         required: true,

@@ -4,10 +4,10 @@
     <script src="../../assets/js/legacy-location.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Regression and adjustment · STATAverse Analysis Labs</title>
+    <title>Regression and adjustment · Econometrics Kit Analysis Labs</title>
     <meta
       name="description"
-      content="Change a simulated regression, inspect partial regression and influential observations, and export the exact data and Stata commands."
+      content="Change a simulated regression, inspect partial regression and influential observations, and export the exact data and supported commands."
     />
     <link rel="stylesheet" href="../../assets/css/labs.css" />
   </head>
@@ -15,9 +15,11 @@
     <a class="skip-link" href="#lab-main">Skip to analysis lab</a>
     <header class="app-header">
       <a href="../../" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="../../assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="../../Learn/">Practice</a
@@ -212,13 +214,13 @@
           </button>
           <button
             type="button"
-            id="lab-tab-stata"
+            id="lab-tab-commands"
             role="tab"
             aria-selected="false"
-            aria-controls="lab-panel-stata"
+            aria-controls="lab-panel-commands"
             tabindex="-1"
           >
-            Stata & data
+            Commands and data
           </button>
         </div>
         <div id="modified-warning" class="modified-warning" hidden>
@@ -406,9 +408,9 @@
           </p>
         </section>
         <section
-          id="lab-panel-stata"
+          id="lab-panel-commands"
           role="tabpanel"
-          aria-labelledby="lab-tab-stata"
+          aria-labelledby="lab-tab-commands"
           tabindex="0"
           hidden
         >
@@ -418,11 +420,12 @@
               Export the CSV and do-file together. The file imports the
               displayed observations, estimates both models, constructs the
               partial-regression plot and computes influence diagnostics in
-              Stata.
+              statistical software.
             </p>
             <p>
               The seed belongs to the browser generator. Using the same number
-              with Stata’s random-number generator would produce different data.
+              with statistical software’s random-number generator would produce
+              different data.
             </p>
           </div>
           <div class="code-actions">
@@ -437,7 +440,7 @@
             class="lab-code"
             tabindex="0"
             role="region"
-            aria-label="Stata do-file"
+            aria-label="analysis script"
           ></pre>
           <details>
             <summary>Inspect the current data</summary>
@@ -453,24 +456,15 @@
         <p id="lab-status" class="lab-status" role="status"></p>
         <footer class="lab-sources">
           Methods:
-          <a
-            href="https://www.stata.com/manuals/rregress.pdf"
-            target="_blank"
-            rel="noopener"
+          <a href="../../ScriptLibrary/script.html?id=ols-robust-diagnostics"
             >regress</a
           >
           ·
-          <a
-            href="https://www.stata.com/manuals/rregresspostestimationdiagnosticplots.pdf"
-            target="_blank"
-            rel="noopener"
+          <a href="../../ScriptLibrary/script.html?id=ols-robust-diagnostics"
             >added-variable plots</a
           >
           ·
-          <a
-            href="https://www.stata.com/manuals/rregresspostestimation.pdf"
-            target="_blank"
-            rel="noopener"
+          <a href="../../ScriptLibrary/script.html?id=ols-robust-diagnostics"
             >influence diagnostics</a
           >. Numerical comparisons use independent R calculations.
         </footer>
@@ -494,8 +488,8 @@
     <noscript
       ><p class="notice">
         This lab needs JavaScript. The
-        <a href="../../CodeLibrary/">Stata scripts</a> remain available to
-        download.
+        <a href="../../CodeLibrary/">statistical software scripts</a> remain
+        available to download.
       </p></noscript
     >
     <script type="module" src="../../assets/js/regression-lab.js"></script>

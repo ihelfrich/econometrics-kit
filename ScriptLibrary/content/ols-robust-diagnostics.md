@@ -16,7 +16,7 @@ Regression output and diagnostic tests.
 - Use ovtest for functional form check.
 
 ## Script
-```stata
+```do
 * OLS with robust SEs and diagnostics
 
 * Run conventional postestimation diagnostics after a conventional OLS fit.

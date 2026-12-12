@@ -469,7 +469,7 @@ test("runiform() gives Stata's doubles to the last bit", () => {
   }
 });
 
-test("functions Stata has and the browser lacks are refused as not available", () => {
+test("functions outside the command workspace are refused as unavailable", () => {
   for (const name of [
     "rgamma(2,1)",
     "rchi2(3)",
@@ -481,7 +481,7 @@ test("functions Stata has and the browser lacks are refused as not available", (
     assert.equal(result.rc, 198, name);
     assert.match(
       result.output[0].lines[0],
-      /is a Stata function that is not available in the browser yet/,
+      /is not supported by the command workspace yet/,
     );
   }
   const unknown = new Session().run("display nosuchfn(1)");
@@ -778,8 +778,8 @@ quietly ivreg y w (x = z)`);
   assert.match(nocons.output[0].lines[0], /not available in the browser/);
 });
 
-// ----- commands Stata has that the browser does not run (G71) -----
-test("a real Stata command the browser lacks is not called unrecognized", () => {
+// ----- commands outside the implemented workspace -----
+test("recognized commands outside the workspace are not called unrecognized", () => {
   for (const name of [
     "etable",
     "sureg (y x) (x y)",
@@ -796,7 +796,7 @@ test("a real Stata command the browser lacks is not called unrecognized", () => 
     assert.equal(result.rc, 199, name);
     assert.equal(
       result.output[0].lines[0],
-      `${word} is a Stata command that the browser does not run yet`,
+      `${word} is not supported by the command workspace yet`,
     );
   }
   assert.equal(
@@ -1137,7 +1137,7 @@ test("old names of estat's tests and official commands the browser lacks", () =>
     assert.equal(result.rc, 199, name);
     assert.match(
       result.output.at(-1).lines[0],
-      /is a Stata command that the browser does not run yet/,
+      /is not supported by the command workspace yet/,
       name,
     );
   }

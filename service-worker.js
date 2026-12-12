@@ -1,8 +1,11 @@
 const CACHE_PREFIX =
   "stataverse:" + new URL(self.registration.scope).pathname + ":";
-const LEGACY_SCOPE =
-  new URL(self.registration.scope).pathname === "/STATAverse/";
-const CACHE_NAME = CACHE_PREFIX + "v34";
+const REGISTERED_PATH = new URL(self.registration.scope).pathname;
+const LEGACY_BASE = ["/STATAverse/", "/learn/stata/"].find(
+  (base) => base === REGISTERED_PATH,
+);
+const LEGACY_SCOPE = Boolean(LEGACY_BASE);
+const CACHE_NAME = CACHE_PREFIX + "v36";
 const CORE_ASSETS = [
   "index.html",
   "Learn/",
@@ -41,7 +44,7 @@ const CORE_ASSETS = [
   "assets/js/site.js",
   "assets/js/legacy-location.js",
   "assets/data/site-index.json",
-  "assets/js/practice-shared-RRPS27SV.js",
+  "assets/js/practice-shared-EDDDMKQP.js",
 ];
 const CORE_URLS = new Set(
   CORE_ASSETS.map((file) => new URL(file, self.registration.scope).href),
@@ -64,7 +67,8 @@ self.addEventListener("activate", (event) => {
             .filter(
               (key) =>
                 (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) ||
-                (LEGACY_SCOPE && /^stataverse-v\d+$/.test(key)),
+                (LEGACY_BASE === "/STATAverse/" &&
+                  /^stataverse-v\d+$/.test(key)),
             )
             .map((key) => caches.delete(key)),
         ),
@@ -85,7 +89,7 @@ self.addEventListener("fetch", (event) => {
     // The old worker served cache-first pages. Replace it without clearing
     // another app's caches or touching the browser's saved student work.
     const destination = new URL(
-      "/learn/stata/" + url.pathname.slice("/STATAverse/".length),
+      "/learn/econometrics-kit/" + url.pathname.slice(LEGACY_BASE.length),
       url.origin,
     );
     destination.search = url.search;

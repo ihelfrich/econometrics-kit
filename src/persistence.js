@@ -114,7 +114,7 @@ export function validateBackup(value) {
   for (const [key, text] of Object.entries(value.progress ?? {})) {
     if (!key.startsWith("stataverse:progress:"))
       throw new Error(
-        "This file contains a storage key outside the STATAverse lesson namespace.",
+        "This file contains a storage key outside the Econometrics Kit lesson namespace.",
       );
     if (typeof text !== "string" || text.length > 200000)
       throw new Error("A lesson entry is invalid or too large.");

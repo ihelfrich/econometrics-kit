@@ -85,7 +85,11 @@ test("a refusal gets an honest hint, never the generic r(198) one", () => {
       "option notes is not available in the browser yet",
       /Leave out nonotes\b/,
     ],
-    ["egen m = mode(x)", "egen mode() is not available yet", /another way/],
+    [
+      "egen m = mode(x)",
+      "egen mode() is not available yet",
+      /another approach/,
+    ],
     [
       "tabulate region, plot",
       "option plot is not available in the browser yet",
@@ -104,17 +108,17 @@ test("a refusal gets an honest hint, never the generic r(198) one", () => {
     [
       "table a b, statistic(mean x) statistic(sd x)",
       "a two-way table of more than one statistic is not available in the browser yet",
-      /another way/,
+      /another approach/,
     ],
     [
       "local n : colnames e(b)",
       'extended macro function "colnames" is not supported',
-      /another way/,
+      /another approach/,
     ],
     [
       "matrix eigenvalues a b = c",
       "matrix eigenvalues is not available yet",
-      /another way/,
+      /another approach/,
     ],
     [
       "mat list b, noheader",
@@ -134,7 +138,7 @@ test("a refusal gets an honest hint, never the generic r(198) one", () => {
     [
       "streg x, dist(lognormal)",
       "streg, distribution(lognormal) is not available in the browser yet",
-      /another way/,
+      /another approach/,
     ],
     [
       "svy: tobit y x",
@@ -144,14 +148,14 @@ test("a refusal gets an honest hint, never the generic r(198) one", () => {
     [
       "set varabbrev off",
       "set varabbrev off is not available in the browser yet",
-      /another way/,
+      /another approach/,
     ],
   ];
   for (const [command, message, expected] of cases) {
     const advice = advise(record(command, message));
     assert.match(
       advice.text,
-      /^Stata runs this, but this browser version does not yet\./,
+      /^This command is not supported in this workspace yet\./,
       command,
     );
     assert.match(advice.text, expected, command);
@@ -177,7 +181,7 @@ test("the runtime's own hint reaches the record and the Console", () => {
   assert.match(dp.record.hint, /decimal point/);
   assert.match(
     dp.text,
-    /^Stata runs this, but this browser version does not yet\. The browser shows numbers with a decimal point/,
+    /^This command is not supported in this workspace yet\. The browser shows numbers with a decimal point/,
   );
   // A loop is recorded whole: the hint of the error that stopped it is
   // kept with the loop's record.
@@ -189,12 +193,12 @@ test("the runtime's own hint reaches the record and the Console", () => {
     advise(
       record(
         "xttab x",
-        "xttab is a Stata command that the browser does not run yet",
+        "xttab is not supported by the command workspace yet",
         199,
         { hint: "Use tabulate." },
       ),
     ).text,
-    /^xttab is part of Stata.*Use tabulate\.$/,
+    /^xttab is not supported in this workspace yet\. Use tabulate\.$/,
   );
 });
 
@@ -231,7 +235,10 @@ test("r(601) says whether the file is among the student's, never sysuse dir", ()
   assert.doesNotMatch(doFile.text, /sysuse/);
   // A dataset named without .dta may be one of the site's.
   assert.match(hint("use nosuch, clear").text, /sysuse opens it/);
-  assert.match(hint("sysuse auto").text, /StataCorp/);
+  assert.match(
+    hint("sysuse auto").text,
+    /external example datasets.*not included/,
+  );
   session.reset();
 });
 
@@ -302,10 +309,7 @@ test("hints after a refusal-like error do not claim Stata lacks the feature", ()
   const { hint } = console_(DATA);
   const option = hint("order x1, frobnicate");
   assert.match(option.text, /here takes no option frobnicate/);
-  assert.match(
-    option.text,
-    /if Stata's help for order lists it, this browser version does not have it yet/,
-  );
+  assert.match(option.text, /this workspace may not support it yet/);
   const fn = advise(
     record(
       'generate u = usubinstrr(g, "a", "b", .)',
@@ -314,7 +318,10 @@ test("hints after a refusal-like error do not claim Stata lacks the feature", ()
     ),
   );
   assert.match(fn.text, /^No function called usubinstrr\(\) runs here/);
-  assert.match(fn.text, /this browser version does not have it yet/);
+  assert.match(
+    fn.text,
+    /some functions are not supported in this workspace yet/,
+  );
   assert.doesNotMatch(fn.text, /does not exist/);
   const lag = advise(
     record(

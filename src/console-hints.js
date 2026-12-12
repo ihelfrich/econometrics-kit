@@ -19,7 +19,7 @@ export const RC_HINTS = {
   111: "No variable has that name. Check the spelling and the capitals against the Variables list.",
   119: "That command is out of place here; the message above says what it needs first.",
   132: "A bracket or a quote is opened and never closed.",
-  198: "Stata could not read that line. Look for a missing comma, a stray bracket or a misspelt option.",
+  198: "That line did not run. Check for a missing comma, an extra bracket, or a misspelt option.",
   199: "That is not a command here. Look it up in the Commands list.",
   301: "That needs a model first. Run regress, logit or another estimator, then try again.",
   321: "That needs a model first. Run an estimator, then try again.",
@@ -560,11 +560,11 @@ function refused(record, message, help) {
     said = record.hint?.trim();
   if (/^merge m:m\b/.test(first))
     return {
-      text: "Stata runs merge m:m, but this browser version does not. It pairs observations by their order within each key, which is rarely what is wanted: merge 1:m or m:1 matches on a key that is unique on one side, and joinby forms every pair.",
+      text: "This workspace does not support merge m:m. It pairs observations by their order within each key, which is rarely what you want: merge 1:m or m:1 matches on a key that is unique on one side, and joinby forms every pair.",
       help: "merge",
       suggest: ["joinby"],
     };
-  let text = "Stata runs this, but this browser version does not yet.";
+  let text = "This command is not supported in this workspace yet.";
   if (said) text += ` ${said}`;
   else if (option || given) {
     // nonotes is refused as option notes: the option as typed.
@@ -573,13 +573,13 @@ function refused(record, message, help) {
           record.command.slice(record.command.indexOf(",") + 1),
         )?.[0] ?? `${option[1]}${option[2] ?? ""}`)
       : given[1];
-    text += ` Leave out ${typed}${instead ? ", or do as the rest of the message says" : ""}, or run the command in Stata itself.`;
+    text += ` Leave out ${typed}${instead ? ", or do as the rest of the message says" : ""}, or run the command in a full desktop installation.`;
   } else if (instead)
     text +=
-      " The rest of the message says what runs here instead; use that, or run this step in Stata itself.";
+      " The rest of the message says what runs here instead; use that, or run this step in a full desktop installation.";
   else
     text +=
-      " Do this step another way, or run it in Stata itself; the Commands list shows what runs here.";
+      " Try another approach, or run this step in a full desktop installation; the Commands list shows what runs here.";
   return { text, help, suggest: [] };
 }
 
@@ -764,7 +764,7 @@ function ownTypo(record, message, name) {
   }
   const runs = meant && words.here.includes(meant);
   return {
-    text: `${kind} has no subcommand ${typed}.${meant ? ` Did you mean ${kind} ${meant}?` : ""}${meant && !runs ? ` ${kind} ${meant} is part of Stata but does not run in this browser version yet.` : ""} The ${kind} subcommands that run here are ${both(words.here)}.`,
+    text: `${kind} has no subcommand ${typed}.${meant ? ` Did you mean ${kind} ${meant}?` : ""}${meant && !runs ? ` ${kind} ${meant} is not supported in this workspace yet.` : ""} The ${kind} subcommands that run here are ${both(words.here)}.`,
     help: kind,
     suggest: [],
     fix:
@@ -1130,7 +1130,7 @@ function nameTaken(record, message, command, word, help, variableNames) {
     return {
       text:
         already === "long" && wide.length
-          ? `${it} is a variable already, and reshape long makes the variable that j() names. The data are still wide (${both(wide.slice(0, 3))}${wide.length > 3 ? " and others" : ""} are there), whatever Stata's message says: name another variable in j(), or drop or rename ${it} first.`
+          ? `${it} is a variable already, and reshape long makes the variable that j() names. The data are still wide (${both(wide.slice(0, 3))}${wide.length > 3 ? " and others" : ""} are there: name another variable in j(), or drop or rename ${it} first.`
           : already
             ? `The data are already ${already}: the reshape has been done. reshape alone shows how the data stand.`
             : `${it} is a variable already, and reshape makes the variable that j() names. Name another in j(), or drop or rename ${it} first.`,
@@ -1169,15 +1169,11 @@ function advise(record, context) {
     variableNames = variables.map((v) => v.name);
   // A real Stata command or function the browser lacks: no typo to hunt.
   const lacking =
-    /^(\S+) is a Stata command that the browser does not run yet/m.exec(
-      message,
-    ) ??
-    /^(\S+)\(\) is a Stata function that is not available in the browser yet/m.exec(
-      message,
-    );
+    /^(\S+) is not supported by the command workspace yet/m.exec(message) ??
+    /^(\S+)\(\) is not supported by the command workspace yet/m.exec(message);
   if (lacking)
     return {
-      text: `${lacking[1]} is part of Stata but not of this browser version yet.${record.hint ? ` ${record.hint}` : " The Commands list shows what runs here."}`,
+      text: `${lacking[1]} is not supported in this workspace yet.${record.hint ? ` ${record.hint}` : " The Commands list shows what runs here."}`,
       help: "",
       suggest: [],
     };
@@ -1499,7 +1495,7 @@ function advise(record, context) {
     return {
       text: close.length
         ? `${name} has no option ${option[1]}. Did you mean ${close[0]}?`
-        : `${name} here takes no option ${option[1]}. Check its spelling; if Stata's help for ${name} lists it, this browser version does not have it yet.`,
+        : `${name} here takes no option ${option[1]}. Check its spelling; this workspace may not support it yet.`,
       help,
       suggest: close,
       fix: close.length ? swap(record.command, option[1], close[0]) : "",
@@ -1540,7 +1536,7 @@ function advise(record, context) {
     !/^(local|global|tempvar|tempname|tempfile|scalar|matrix)$/.test(command)
   )
     return {
-      text: `${badName[1]} cannot be a variable name. A name begins with a letter or _, has only letters, digits and _, at most 32 of them, and is not one that Stata keeps for itself, such as _n, _N, in, if or using.`,
+      text: `${badName[1]} cannot be a variable name. A name begins with a letter or _, has only letters, digits and _, at most 32 of them, and is not a reserved word such as _n, _N, in, if or using.`,
       help: "generate",
       suggest: [],
     };
@@ -1549,7 +1545,7 @@ function advise(record, context) {
   if (rc === 198 && logical) {
     const symbol = logical[1] === "and" ? "&" : "|";
     return {
-      text: `Stata writes ${logical[1]} as ${symbol}, as in if x > 1 ${symbol} x < 3.`,
+      text: `Write ${logical[1]} as ${symbol}, as in if x > 1 ${symbol} x < 3.`,
       help: "operators",
       suggest: [],
       fix: /"/.test(record.command)
@@ -1565,7 +1561,7 @@ function advise(record, context) {
     /^force option required with duplicates drop/m.test(message)
   )
     return {
-      text: "duplicates drop with variables named drops observations that agree on those variables even where others differ, so Stata asks for force to show that is meant. duplicates report and duplicates list show what would go; add , force only if that is what you want.",
+      text: "duplicates drop with variables named drops observations that agree on those variables even where others differ, so the command asks for force to show that is meant. duplicates report and duplicates list show what would go; add , force only if that is what you want.",
       help: "duplicates",
       suggest: [],
     };
@@ -1588,7 +1584,7 @@ function advise(record, context) {
     };
   if (rc === 601 && command === "sysuse")
     return {
-      text: "Stata's own example datasets, such as auto, belong to StataCorp and are not here. sysuse dir lists this site's datasets.",
+      text: "The external example datasets, such as auto, are not included. sysuse dir lists this site's datasets.",
       help: "sysuse",
       suggest: [],
     };
@@ -1703,7 +1699,7 @@ function advise(record, context) {
       };
     }
     return {
-      text: `No function called ${fn[1]}() runs here. Check its spelling; if it is one of Stata's functions (help functions lists them), this browser version does not have it yet.`,
+      text: `No function called ${fn[1]}() runs here. Check its spelling; some functions are not supported in this workspace yet.`,
       help: "functions",
       suggest: [],
     };
@@ -1728,7 +1724,7 @@ function advise(record, context) {
   if (estat) {
     const fitted = estat[2] ?? record.model?.command;
     return {
-      text: `estat ${estat[1]} does not run after the last model${fitted ? ` (${fitted})` : ""}${estat[2] ? "" : " here"}. Stata's help for ${fitted ?? "the estimation command"} postestimation lists the estat commands that go with it.`,
+      text: `estat ${estat[1]} does not run after the last model${fitted ? ` (${fitted})` : ""}${estat[2] ? "" : " here"}. Check the postestimation reference for ${fitted ?? "the estimation command"} to find the estat commands that go with it.`,
       help: "estat",
       suggest: [],
     };
@@ -1866,7 +1862,7 @@ function note(record) {
   if (over) {
     const them = over.count === 1 ? "it" : "them";
     return {
-      text: `${over.name} has ${over.count} missing ${over.count === 1 ? "value" : "values"}, and Stata takes a missing value to be larger than any number, so ${over.condition} is true of ${them} too. Add & !missing(${over.name}) to the condition to leave ${them} out.`,
+      text: `${over.name} has ${over.count} missing ${over.count === 1 ? "value" : "values"}. Missing numeric values sort above ordinary numbers, so ${over.condition} is true of ${them} too. Add & !missing(${over.name}) to the condition to leave ${them} out.`,
       help: "missing",
       suggest: [],
     };

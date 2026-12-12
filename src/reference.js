@@ -126,15 +126,15 @@ export const REFERENCE = [
       ["sort hours", "Sort ascending; numeric missing values sort last."],
       [
         "bysort group (hours): generate double order = _n\nby group: generate double size = _N\nby group: generate double previous = hours[_n-1]",
-        "Repeat generate, replace or egen within each group; summarize and count report one line per group. bysort sorts first; plain by requires data already sorted by those variables and stops with error 5 otherwise. Variables in parentheses order observations inside a group without splitting it. Under by, _n, _N and subscripts count within the group. Stata leaves tied observations in an arbitrary order; the browser keeps their existing order. Other commands under by are not implemented.",
+        "Repeat generate, replace, or egen within each group; summarize and count report one line per group. bysort sorts first; plain by requires data already sorted by those variables and stops with error 5 otherwise. Variables in parentheses order observations inside a group without splitting it. Under by, _n, _N, and subscripts count within the group. Tied observations may appear in either order; this workspace keeps their existing order. Other commands under by are not implemented.",
       ],
       [
         "tabstat score hours, statistics(n mean sd median) by(group)",
-        "A table of chosen statistics, optionally by one grouping variable with a Total row. Statistics: n mean sum min max range sd variance cv semean median iqr and p1 p5 p10 p25 p50 p75 p90 p95 p99. Percentiles follow Stata's rule. Layout and format options are not implemented.",
+        "A table of chosen statistics, optionally by one grouping variable with a Total row. Statistics: n, mean, sum, min, max, range, sd, variance, cv, semean, median, iqr, and p1, p5, p10, p25, p50, p75, p90, p95, and p99. Percentiles follow the convention used by the full desktop setup. Layout and format options are not implemented.",
       ],
       [
         "bysort group: summarize score hours\nby group: count if missing(score)",
-        "Summary statistics and counts for every group, including a group with no selected observations. Stata prints one table per group; the browser prints one table with a row for each group and variable.",
+        "Summary statistics and counts for every group, including a group with no selected observations. A full desktop setup prints one table per group; the workspace prints one table with a row for each group and variable.",
       ],
       [
         "keep if !missing(score)",
@@ -143,7 +143,7 @@ export const REFERENCE = [
       ["drop minutes", "Remove a variable. Also supports drop if expression."],
       [
         'preserve\nkeep if group == "A"\nrestore',
-        "Keep one temporary copy of the data, change the sample, then recover the copy. Browser practice keeps that copy across Run actions; native Stata also restores automatically when its enclosing do-file or program ends.",
+        "Keep one temporary copy of the data, change the sample, then recover the copy. The workspace keeps that copy across Run actions; a full desktop setup also restores automatically when the enclosing script or program ends.",
       ],
       [
         "restore, preserve\nrestore, not",
@@ -169,11 +169,11 @@ export const REFERENCE = [
       ],
       [
         "histogram score, frequency",
-        "Frequency histogram with browser-selected bins. Density and Stata’s other bin options are not implemented.",
+        "Frequency histogram with workspace-selected bins. Density plots and other bin options are not implemented.",
       ],
       [
         "regress score hours attendance [, vce(robust)]\nregress hours c.attendance##c.score\nregress score i.attendance##c.hours",
-        "OLS with an intercept and optional HC1 covariance. Use c. for continuous predictors and i. for categories. # adds an interaction; ## also includes its component terms. Bare variables inside # or ## are categorical. ib2.group sets category 2 as the reference. Weights and clustered inference require installed Stata.",
+        "OLS with an intercept and optional HC1 covariance. Use c. for continuous predictors and i. for categories. # adds an interaction; ## also includes its component terms. Bare variables inside # or ## are categorical. ib2.group sets category 2 as the reference. Use a full desktop setup for weights and clustered inference.",
       ],
       [
         "test hours attendance\ntest hours = attendance\ntest (hours = 1) (attendance = 0.5)",
@@ -214,7 +214,7 @@ export const REFERENCE = [
       ],
       [
         'strlen(s)  upper(s)  lower(s)  strtrim(s)  itrim(s)  substr(s, start, length)  strpos(s, "text")  subinstr(s, "from", "to", .)  real(s)',
-        "String functions, with Stata's older and newer names (length/strlen, upper/strupper, trim/strtrim). substr() counts from 1; a negative start counts from the end and a missing length means the rest. real() converts text to a number or missing. Position functions accept unaccented (ASCII) text only, because Stata counts bytes.",
+        "String functions accept both common names (length/strlen, upper/strupper, and trim/strtrim). substr() counts from 1; a negative start counts from the end, and a missing length means the rest. real() converts text to a number or missing. Position functions accept unaccented (ASCII) text only because positions count bytes.",
       ],
       [
         "_n  _N  x[_n-1]  x[1]",
@@ -226,11 +226,11 @@ export const REFERENCE = [
       ],
       [
         "* comment\n// comment\n/* comment */\n/// continuation",
-        "Comments and line continuations are supported. A do-file stops at its first error.",
+        "Comments and line continuations are supported. An analysis script stops at its first error.",
       ],
       [
         "version 17",
-        "Accepted at the top of a do-file so that files written for Stata run here. It does not change how browser commands behave.",
+        "Accepted at the top of an analysis script so that compatible command files run here. It does not change how the workspace behaves.",
       ],
       [
         "display 2 + 3\nclear\nset more off",

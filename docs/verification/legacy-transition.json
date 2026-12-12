@@ -1,9 +1,13 @@
 {
-  "checkedAt": "2026-11-10T02:37:55.930Z",
-  "previousCommit": "c569c03aa41fafd633487906fe72dc78558d98fd",
+  "checkedAt": "2026-12-12T01:16:31.198Z",
+  "previousCommits": {
+    "/STATAverse/": "c569c03aa41fafd633487906fe72dc78558d98fd",
+    "/learn/stata/": "7f342244131c4d5f54834953e59dde8bf9bab70f"
+  },
   "checks": [
-    "fresh legacy links preserve the path, encoded query and lesson fragment",
+    "fresh links from both retired routes preserve paths, encoded queries and fragments",
     "v7 worker upgrade retires its cache and preserves other app caches and saved notes",
-    "returning navigation reaches the canonical lesson and runs under its own offline worker"
+    "returning navigation reaches the canonical lesson and runs under its own offline worker",
+    "the previous /learn/stata/ worker upgrades in place, retires only its scoped cache, preserves lesson notes and forwards to the new route"
   ]
 }

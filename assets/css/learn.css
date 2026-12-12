@@ -147,17 +147,12 @@ button svg {
   font-weight: 400;
 }
 .brand-symbol {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 35px;
   height: 35px;
-  color: white;
-  background: var(--green);
-  border-radius: 8px;
   margin-right: 11px;
-  font-family: Georgia, serif;
-  font-size: 29px;
-  line-height: 1;
+  flex: 0 0 auto;
+  background: transparent;
 }
 .app-header nav {
   display: flex;
@@ -1493,8 +1488,7 @@ dialog .reference-group {
   background: #fff;
 }
 .brand-symbol {
-  border-radius: 4px;
-  background: #182434;
+  background: transparent;
 }
 .app-header nav a {
   color: #526174;

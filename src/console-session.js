@@ -141,7 +141,7 @@ export function createConsoleSession() {
         if (before) session.files.set(name, before);
         else session.files.delete(name);
         throw new StataError(
-          `${name} is not a text file; open a Stata dataset with use, and save a spreadsheet as .csv before adding it`,
+          `${name} is not a text file; open a .dta dataset with use, and save a spreadsheet as .csv before adding it`,
           610,
         );
       }
@@ -169,7 +169,7 @@ export function createConsoleSession() {
         // An array too large to make: the dataset does not fit in memory.
         if (error instanceof RangeError)
           throw new Error(
-            "this dataset needs more memory than this browser tab has. In Stata, keep the variables and observations you need, save, and add that file",
+            "this dataset needs more memory than this workspace has available. Keep the variables and observations you need, save, and add that file",
           );
         throw error;
       }

@@ -1,4 +1,4 @@
-* STATAverse: method reference
+* Econometrics Kit: method reference
 * Generated from assets/data/method-lab.json by tools/build-method-guides.mjs.
 * Revised 5 November 2026. The legacy filename remains for existing links.
 * This file prints guidance and template commands. It does not change your data.
@@ -8,11 +8,11 @@ version 16.0
 args topic
 if "`topic'" == "" local topic "all"
 local found = 0
-display as text "STATAverse: method reference"
+display as text "Econometrics Kit: method reference"
     display as text `"An outcome model, a research design and an inference method are distinct choices. These"'
     display as text `"templates do not select a validated estimator or establish a causal interpretation."'
     display as text `"For a comparison that records outcome, observation structure, design and dependence, use"'
-    display as text `"https://ihelfrich.github.io/learn/stata/MethodLab/."'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/MethodLab/."'
     display as text `"Replace placeholder variable names and justify the covariance before running any printed"'
     display as text `"command. The robust templates below require independent observations. For xtreg, fe and"'
     display as text `"xtpoisson, fe, vce(robust) instead allows dependence within each panel and requires"'
@@ -30,12 +30,12 @@ if inlist("`topic'", "all", "ols") {
     display as text `"Limit: Ignoring nonlinearity or omitted variables."'
     display as text `"Checks: Inspect functional form, influential observations and the covariance structure."'
     display as text `"Residual plots cannot establish exogeneity."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"regress y x1 x2, vce(robust)"'
     display as text `"Explore regression and adjustment:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/Labs/Regression/"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/Labs/Regression/"'
     display as text `"Read the OLS lesson:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/ZeroToHero/modules/02-ols-intuition.html"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ZeroToHero/modules/02-ols-intuition.html"'
 }
 
 if inlist("`topic'", "all", "logit") {
@@ -50,13 +50,13 @@ if inlist("`topic'", "all", "logit") {
     display as text `"Limit: Reading log-odds coefficients as probability-point changes, or treating fitted"'
     display as text `"associations as causal."'
     display as text `"Checks: Report marginal effects and predicted probabilities."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"logit y x1 x2, vce(robust)"'
     display as result `"margins, dydx(*)"'
     display as text `"Limited outcomes module:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/ZeroToHero/modules/03-limited-outcomes.html"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ZeroToHero/modules/03-limited-outcomes.html"'
     display as text `"Logit script:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/ScriptLibrary/script.html?id=logit-margins"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ScriptLibrary/script.html?id=logit-margins"'
 }
 
 if inlist("`topic'", "all", "count") {
@@ -74,12 +74,12 @@ if inlist("`topic'", "all", "count") {
     display as text `"of a separate zero-generating process."'
     display as text `"Checks: Study conditional dispersion, exposure and the process generating zeros. Poisson"'
     display as text `"with robust inference does not require equal conditional mean and variance."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"poisson y x1 x2, vce(robust)"'
     display as result `"* A distinct dispersion specification for comparison:"'
     display as result `"nbreg y x1 x2, vce(robust)"'
     display as text `"Count model script:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/ScriptLibrary/script.html?id=poisson-nb-overdispersion"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ScriptLibrary/script.html?id=poisson-nb-overdispersion"'
 }
 
 if inlist("`topic'", "all", "fractional") {
@@ -95,10 +95,10 @@ if inlist("`topic'", "all", "fractional") {
     display as text `"Limit: Ignoring boundary values, the denominator or the sampling structure; a linear model"'
     display as text `"is not automatically invalid."'
     display as text `"Checks: Inspect fitted values for boundary issues."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"fracreg logit y x1 x2, vce(robust)"'
     display as result `"margins, dydx(*)"'
-    display as text `"Topics map: https://ihelfrich.github.io/learn/stata/Topics/"'
+    display as text `"Topics map: https://ihelfrich.github.io/learn/econometrics-kit/Topics/"'
 }
 
 if inlist("`topic'", "all", "hazard") {
@@ -113,10 +113,10 @@ if inlist("`topic'", "all", "hazard") {
     display as text `"conditional on the model."'
     display as text `"Limit: Ignoring censoring or duration dependence."'
     display as text `"Checks: Check proportional hazards assumptions."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"stset duration, failure(event)"'
     display as result `"stcox x1 x2, vce(robust)"'
-    display as text `"Topics map: https://ihelfrich.github.io/learn/stata/Topics/"'
+    display as text `"Topics map: https://ihelfrich.github.io/learn/econometrics-kit/Topics/"'
 }
 
 if inlist("`topic'", "all", "panel") {
@@ -135,14 +135,15 @@ if inlist("`topic'", "all", "panel") {
     display as text `"without considering the assignment and sampling design."'
     display as text `"Checks: Check within-unit variation, time effects, strict-exogeneity assumptions and"'
     display as text `"dependence. A nonrejection in a Hausman test does not validate RE."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"xtset id time"'
     display as result `"xtreg y x1 x2 i.time, fe vce(robust)"'
     display as text `"Inspect within-group transformations:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/Learn/#group-statistics"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/Learn/#group-statistics"'
     display as text `"Download the panel example:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/CodeLibrary/scripts/06_panel_data_toolkit.do"'
-    display as text `"Stata xtreg manual: https://www.stata.com/manuals/xtxtreg.pdf"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/CodeLibrary/scripts/06_panel_data_toolkit.do"'
+    display as text `"Panel setup and fixed effects example:"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ScriptLibrary/script.html?id=panel-setup"'
 }
 
 if inlist("`topic'", "all", "iv") {
@@ -160,12 +161,12 @@ if inlist("`topic'", "all", "iv") {
     display as text `"finite-sample unbiasedness for 2SLS."'
     display as text `"Checks: Report the first stage and assess weak identification using procedures appropriate"'
     display as text `"to the model and covariance. F > 10 is not a universal guarantee."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"ivregress 2sls y x2 (x1 = z1), small vce(robust)"'
     display as text `"Work through the IV investigations:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/Labs/IV/#investigation=iv-stages"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/Labs/IV/#investigation=iv-stages"'
     display as text `"Examine weak-instrument confidence sets:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/Labs/IV/#investigation=iv-weak"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/Labs/IV/#investigation=iv-weak"'
 }
 
 if inlist("`topic'", "all", "did") {
@@ -184,10 +185,10 @@ if inlist("`topic'", "all", "did") {
     display as text `"heterogeneous effects without checking the estimand."'
     display as text `"Checks: Study assignment, anticipation, spillovers and untreated trends. Pre-trend"'
     display as text `"nonrejection cannot establish parallel trends."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"regress y i.treated##i.post, vce(robust)"'
     display as text `"Review research-design concepts:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/ZeroToHero/modules/00-econometric-mindset.html"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ZeroToHero/modules/00-econometric-mindset.html"'
 }
 
 if inlist("`topic'", "all", "diagnostics") {
@@ -203,14 +204,14 @@ if inlist("`topic'", "all", "diagnostics") {
     display as text `"correct functional form."'
     display as text `"Checks: Use postestimation commands documented for the fitted estimator. These OLS"'
     display as text `"commands do not apply to every model above."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"* OLS illustration: hettest requires conventional VCE."'
     display as result `"regress y x1 x2"'
     display as result `"estat hettest"'
     display as result `"estat vif"'
     display as result `"rvfplot"'
     display as text `"Diagnostics script:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/ScriptLibrary/script.html?id=ols-robust-diagnostics"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ScriptLibrary/script.html?id=ols-robust-diagnostics"'
 }
 
 if inlist("`topic'", "all", "reporting") {
@@ -223,10 +224,10 @@ if inlist("`topic'", "all", "reporting") {
     display as text `"Limit: Only reporting p-values without effect size context."'
     display as text `"Checks: State units, sample restrictions, estimand, uncertainty, identification"'
     display as text `"assumptions and material limitations."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"estimates table, b(%9.3f) se(%9.3f) stats(N)"'
     display as text `"Export tables:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/ScriptLibrary/script.html?id=export-regression-table"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ScriptLibrary/script.html?id=export-regression-table"'
 }
 
 if inlist("`topic'", "all", "lpm") {
@@ -245,10 +246,10 @@ if inlist("`topic'", "all", "lpm") {
     display as text `"implausible extrapolation."'
     display as text `"Checks: Inspect fitted probabilities and whether a constant slope is a useful"'
     display as text `"approximation over the relevant support."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"regress y x1 x2, vce(robust)"'
     display as text `"Compare binary-outcome models:"'
-    display as text `"https://ihelfrich.github.io/learn/stata/ZeroToHero/modules/03-limited-outcomes.html"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ZeroToHero/modules/03-limited-outcomes.html"'
 }
 
 if inlist("`topic'", "all", "panelCount") {
@@ -266,11 +267,12 @@ if inlist("`topic'", "all", "panelCount") {
     display as text `"Limit: Treating a count-model fixed effect or a cluster adjustment as a general remedy for"'
     display as text `"endogeneity."'
     display as text `"Checks: Identify dropped units and the variation remaining within units."'
-    display as text `"Stata template (printed, not executed):"'
+    display as text `"Analysis script template (printed, not executed):"'
     display as result `"xtset id time"'
     display as result `"* vce(robust) here allows dependence within each panel."'
     display as result `"xtpoisson y x1 x2 i.time, fe vce(robust)"'
-    display as text `"Stata xtpoisson manual: https://www.stata.com/manuals/xtxtpoisson.pdf"'
+    display as text `"Count models and fixed effects example:"'
+    display as text `"https://ihelfrich.github.io/learn/econometrics-kit/ScriptLibrary/script.html?id=poisson-nb-overdispersion"'
 }
 
 if !`found' {

@@ -2316,7 +2316,7 @@ function dispersionOf(text) {
     throw new StataError(
       "option dispersion(constant) is not available in the browser yet",
       198,
-      "nbreg fits the mean-dispersion model, dispersion(mean), here; fit the constant-dispersion model in Stata.",
+      "nbreg fits the mean-dispersion model, dispersion(mean), here; use a full desktop setup for the constant-dispersion model.",
     );
   return "mean";
 }

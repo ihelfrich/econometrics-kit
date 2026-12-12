@@ -1735,7 +1735,7 @@ function connectOptions(session, kind, text) {
       );
     if (kind === "area" && cmissing.some((v) => /^n$/i.test(v)))
       throw new StataError(
-        "area with cmissing(n) is not drawn on this page: Stata breaks the area where a value is missing; leave out cmissing(n)",
+        "area with cmissing(n) is not supported in this workspace; leave out cmissing(n)",
         198,
       );
   }
@@ -1798,7 +1798,7 @@ function plot(session, kind, text, note = () => {}) {
   // this page does not draw.
   if (parsed.weight && (kind === "scatter" || kind === "connected"))
     throw new StataError(
-      `${kind} with [${parsed.weight.type}] is not drawn on this page: Stata sizes each marker by its weight; leave out the weight`,
+      `${kind} with [${parsed.weight.type}] is not drawn in this workspace; leave out the weight`,
       198,
     );
   // base() is an option of bar and area only, and barwidth() of bar, as
@@ -2820,7 +2820,7 @@ const memoryGraphs = {
     if (patterns.length > 1) throw new StataError("varlist not allowed", 101);
     if (parsed.options.detail)
       throw new StataError(
-        "graph dir, detail is not available here: it shows the command Stata keeps for each graph, which this page does not keep; graph dir lists the graphs' names",
+        "graph dir, detail is not available here: this workspace does not keep the graph commands; graph dir lists the graph names",
         198,
       );
     if (parsed.options.gph && !parsed.options.memory) return;

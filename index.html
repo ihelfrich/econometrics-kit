@@ -4,11 +4,16 @@
     <script src="assets/js/legacy-location.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="assets/img/econometrics-kit-mark.svg"
+    />
     <meta
       name="description"
-      content="Learn Stata by working with data. Guided commands, visible data changes, interactive regression and do-files you can run in Stata."
+      content="Practice applied econometrics with real data. Follow guided lessons, inspect each observation, and see how models change as you revise your analysis."
     />
-    <title>STATAverse · Learn Stata by working with data</title>
+    <title>Econometrics Kit · Practice applied econometrics</title>
     <link rel="stylesheet" href="assets/css/learn.css" />
     <link rel="stylesheet" href="assets/css/home.css" />
   </head>
@@ -16,13 +21,15 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="app-header">
       <a href="./" class="wordmark"
-        ><span class="brand-symbol" aria-hidden="true">s.</span>STATA<span
-          >verse</span
-        ></a
+        ><img
+          class="brand-symbol"
+          src="assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
         <a href="Learn/">Practice</a
-        ><a href="ScriptLibrary/builder.html">Do-file builder</a
+        ><a href="ScriptLibrary/builder.html">Analysis script builder</a
         ><a href="Labs/">Analysis labs</a><a href="ScriptLibrary/">Reference</a
         ><a href="Workspace/">Saved work</a><a href="Search/">Search</a>
       </nav>
@@ -31,20 +38,24 @@
     <main id="main">
       <section class="home-hero">
         <div class="hero-text">
-          <p class="eyebrow">Browser practice and Stata code</p>
-          <h1>Stata practice<br />and applied analysis.</h1>
+          <p class="eyebrow">Interactive econometrics practice</p>
+          <h1>Work through the data.<br />See what changes.</h1>
           <p class="hero-description">
-            The practice workspace shows the observations behind each result.
-            Guided lessons cover data preparation, models and interpretation;
-            the do-file builder turns an analysis plan into Stata code.
+            Bring a question, or start with a guided lesson. Inspect each
+            observation, build a model, and watch the results respond as you
+            revise the specification. The script builder turns an analysis plan
+            into clear, reusable code.
           </p>
           <div class="home-actions">
             <a class="primary-button" href="Learn/"
-              >Start with your first command →</a
-            ><a class="text-link" href="Learn/#regression">Go to regression</a>
+              >Start with a guided lesson →</a
+            ><a class="text-link" href="Learn/#regression"
+              >Explore regression</a
+            >
           </div>
           <p class="hero-detail">
-            No installation needed for practice. Export your work to Stata.
+            No setup for the lessons. Bring a DTA file when you want to work
+            with your own data.
           </p>
           <div class="hero-facts">
             <span
@@ -53,12 +64,12 @@
             ><span
               ><strong data-curriculum="steps">86</strong> checked
               exercises</span
-            ><span><strong>.do</strong> file export</span>
+            ><span>Reusable analysis scripts</span>
           </div>
         </div>
         <div
           class="live-preview"
-          aria-label="Interactive Stata practice preview"
+          aria-label="Interactive econometrics practice preview"
         >
           <div class="preview-top">
             <span class="preview-dot" aria-hidden="true"></span
@@ -130,7 +141,7 @@
           <a href="Learn/#observation-order" class="path-row"
             ><span class="path-index">07—12</span>
             <div>
-              <span class="path-tag">Data and do-files</span>
+              <span class="path-tag">Data and reproducible workflows</span>
               <h3>Samples, group summaries and reproducible data work</h3>
               <p>
                 Inspect what contributes to a group statistic, change the level
@@ -172,7 +183,7 @@
               <h3>Data checks and a complete analysis</h3>
               <p>
                 Investigate quality problems, work with a second dataset and
-                prepare a reproducible Stata project.
+                prepare a reproducible analysis project.
               </p>
             </div>
             <span class="path-arrow" aria-hidden="true">↗</span></a
@@ -248,28 +259,29 @@
           >
         </div>
         <div class="understanding-example">
-          <span class="example-label">A common Stata surprise</span>
+          <span class="example-label">A small missing-value surprise</span>
           <pre>. count if hours &gt; 5
 <span>12</span>
 
 . count if hours &gt; 5 &amp; !missing(hours)
 <span>11</span></pre>
           <p>
-            Numeric missing values compare greater than ordinary numbers in
-            Stata. One extra observation enters the first calculation. The
-            second command makes the intended sample explicit.
+            Here, numeric missing values compare greater than ordinary numbers.
+            One extra observation slips into the first count. The second command
+            makes the intended sample explicit.
           </p>
         </div>
       </section>
       <section class="reference-section" aria-labelledby="reference-title">
         <div class="reference-heading">
           <div>
-            <p class="eyebrow">Beyond browser practice</p>
-            <h2 id="reference-title">Continue with the full Stata workflow.</h2>
+            <p class="eyebrow">Take the work further</p>
+            <h2 id="reference-title">Keep building your analysis.</h2>
           </div>
           <p>
-            The browser implements a clearly described subset. These materials
-            support work in an installed copy of Stata.
+            The workspace keeps its command set focused. These guides and
+            scripts help you carry a careful analysis into your full desktop
+            setup.
           </p>
         </div>
         <div class="reference-links">
@@ -281,7 +293,9 @@
           ><a href="ZeroToHero/"
             ><span>02</span>
             <h3>Applied lessons &amp; projects</h3>
-            <p>Longer workflows with downloadable datasets and do-files.</p>
+            <p>
+              Longer workflows with downloadable datasets and analysis scripts.
+            </p>
             <b aria-hidden="true">↗</b></a
           ><a href="CodeLibrary/"
             ><span>03</span>
@@ -306,7 +320,7 @@
           ><a href="RealData/">Sourced datasets</a
           ><a href="MethodLab/">Method comparison</a
           ><a href="Readings/">Further reading</a
-          ><a href="STATAForBusiness/">Stata for business</a
+          ><a href="Business/">Business analysis lessons</a
           ><a href="Topics/">Topics map</a
           ><a href="Search/">Search all materials</a
           ><a href="ZeroToHero/datasets/">Applied practice datasets</a
@@ -315,14 +329,18 @@
         </div>
       </section>
       <section id="about" class="about-section">
-        <div class="about-mark" aria-hidden="true">s.</div>
+        <img
+          class="about-mark"
+          src="assets/img/econometrics-kit-mark.svg"
+          alt=""
+        />
         <div>
-          <p class="eyebrow">About STATAverse</p>
+          <p class="eyebrow">About Econometrics Kit</p>
           <h2>A teaching project by Dr. Ian Helfrich.</h2>
           <p>
             Dr. Helfrich is an economist, researcher and tutor with a Ph.D. from
-            Georgia Tech. STATAverse connects the practical work of using Stata
-            with careful statistical interpretation.
+            Georgia Tech. Econometrics Kit connects hands-on data work with the
+            careful interpretation that makes an estimate worth discussing.
           </p>
         </div>
         <a class="text-link" href="https://ihelfrich.github.io/about/"
@@ -332,10 +350,8 @@
     </main>
     <footer class="app-footer">
       <span
-        >STATAverse · Practice with synthetic data. Analyze with explicit
-        assumptions.</span
-      ><span
-        >Independent educational project; not affiliated with StataCorp.</span
+        >Econometrics Kit · Explore the data. Question the model. Explain the
+        result.</span
       >
     </footer>
     <script type="module" src="assets/js/home.js"></script>
