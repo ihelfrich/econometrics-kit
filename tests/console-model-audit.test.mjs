@@ -218,6 +218,42 @@ test("the same outcome name exposes changed fit-time values on shared rows", () 
   assert.deepEqual(session.run("drop in 1").memory.modelAudit, audit);
 });
 
+test("cached fit comparisons update for new estimates and dropped names", () => {
+  const session = createConsoleSession();
+  const initial = session.run(
+    `clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nquietly regress y x\nestimates store second`,
+  );
+  assert.equal(initial.rc, 0);
+  const firstAudit = initial.memory.modelAudit;
+  const warm = session.run("display 1");
+  assert.equal(warm.rc, 0);
+  assert.deepEqual(warm.memory.modelAudit, firstAudit);
+  const changed = session.run(
+    "replace y = y + 1 if _n <= 2\nquietly regress y x\nestimates store third",
+  );
+  assert.equal(changed.rc, 0);
+  assert.deepEqual(
+    changed.memory.modelAudit.models.map((model) => model.name),
+    ["first", "second", "third"],
+  );
+  assert.equal(
+    changed.memory.modelAudit.comparisons.find(
+      (pair) => pair.a === "second" && pair.b === "third",
+    ).differentOutcomeRows,
+    2,
+  );
+  const dropped = session.run("estimates drop first");
+  assert.equal(dropped.rc, 0);
+  assert.deepEqual(
+    dropped.memory.modelAudit.models.map((model) => model.name),
+    ["second", "third"],
+  );
+  assert.equal(
+    dropped.memory.modelAudit.comparisons[0].differentOutcomeRows,
+    2,
+  );
+});
+
 test("changed predictor values alter fit-time design fingerprints", () => {
   const session = createConsoleSession();
   const result = session.run(

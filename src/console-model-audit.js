@@ -5,6 +5,10 @@ import { invttail } from "./runtime/distributions.js";
 import { invnormal } from "./runtime/functions.js";
 import { isMissing } from "./runtime/values.js";
 const MAX_MODELS = 20;
+// Fit-time inputs stay with their model. Display choices and the active
+// e(sample) marker remain dynamic and are read on every audit refresh.
+const fitMaterialCache = new WeakMap();
+const pairDataCache = new WeakMap();
 const recorded = (value) =>
   Number.isFinite(value) && !isMissing(value) ? value : null;
 
@@ -275,6 +279,66 @@ function compareDesignFingerprints(a, b, shared, leftCache) {
     : unknown;
 }
 
+function fitMaterial(model) {
+  const cached = fitMaterialCache.get(model);
+  if (
+    cached?.fitRowIds === model.fitRowIds &&
+    cached?.fitSample === model.sample &&
+    cached?.inputWeights === model.inputWeights &&
+    cached?.outcomeValues === model.outcomeValues &&
+    cached?.designFingerprint === model.designFingerprint &&
+    cached?.weight === (model.wtype ?? null)
+  )
+    return cached;
+  const weights = fitValueAudit(model, model.inputWeights),
+    outcome = fitValueAudit(model, model.outcomeValues),
+    design = designFingerprintAudit(model);
+  const material = {
+    fitRowIds: model.fitRowIds,
+    fitSample: model.sample,
+    inputWeights: model.inputWeights,
+    outcomeValues: model.outcomeValues,
+    designFingerprint: model.designFingerprint,
+    weight: model.wtype ?? null,
+    sample: sampleIds(model),
+    inputWeightSummary: weights.summary,
+    inputWeightSource: weights.source,
+    outcomeValueSummary: outcome.summary,
+    outcomeSource: outcome.source,
+    designFingerprintColumns: design?.names.length ?? null,
+    designFingerprintSource: design,
+  };
+  fitMaterialCache.set(model, material);
+  return material;
+}
+
+function pairFitData(a, b) {
+  let right = pairDataCache.get(a);
+  if (!right) {
+    right = new WeakMap();
+    pairDataCache.set(a, right);
+  }
+  const cached = right.get(b);
+  if (cached) return cached;
+  const weightCache = { values: null },
+    outcomeCache = { values: null },
+    designCache = { rows: null };
+  let shared = 0;
+  if (a.sample && b.sample)
+    for (const id of a.sample) if (b.sample.has(id)) shared++;
+  const data = {
+    overlap: a.sample && b.sample ? shared : null,
+    ...(a.sample && b.sample
+      ? { onlyA: a.sample.size - shared, onlyB: b.sample.size - shared }
+      : {}),
+    ...compareInputWeights(a, b, shared, weightCache),
+    ...compareOutcomeValues(a, b, shared, outcomeCache),
+    ...compareDesignFingerprints(a, b, shared, designCache),
+  };
+  right.set(b, data);
+  return data;
+}
+
 function listedModels(session) {
   const stored = [...(session.storedEstimates ?? [])],
     models = stored.slice(-MAX_MODELS).map(([name, entry]) => ({
@@ -348,10 +412,9 @@ export function sampleExclusions(
 
 export function modelAudit(session) {
   const { models, olderModels } = listedModels(session);
-  const records = models.map(({ name, model }) => {
-    const inputWeights = fitValueAudit(model, model.inputWeights),
-      outcomeValues = fitValueAudit(model, model.outcomeValues),
-      designFingerprint = designFingerprintAudit(model);
+  const materials = models.map(({ model }) => fitMaterial(model));
+  const records = models.map(({ name, model }, k) => {
+    const material = materials[k];
     return {
       name,
       command: model.shownFit?.command ?? model.command ?? "",
@@ -370,12 +433,9 @@ export function modelAudit(session) {
         typeof model.wexp === "string"
           ? model.wexp.replace(/^=\s*/, "").trim()
           : null,
-      inputWeightSummary: inputWeights.summary,
-      inputWeightSource: inputWeights.source,
-      outcomeValueSummary: outcomeValues.summary,
-      outcomeSource: outcomeValues.source,
-      designFingerprintColumns: designFingerprint?.names.length ?? null,
-      designFingerprintSource: designFingerprint,
+      inputWeightSummary: material.inputWeightSummary,
+      outcomeValueSummary: material.outcomeValueSummary,
+      designFingerprintColumns: material.designFingerprintColumns,
       clusters: Number.isInteger(model.clusters) ? model.clusters : null,
       warnings: Array.isArray(model.warnings) ? model.warnings : [],
       reference:
@@ -399,7 +459,7 @@ export function modelAudit(session) {
           ? publicSampleAudit(model)
           : null,
       coefficients: coefficients(model),
-      sample: sampleIds(model),
+      sample: material.sample,
     };
   });
   records.forEach((record, k) => {
@@ -411,10 +471,7 @@ export function modelAudit(session) {
   });
   const comparisons = [];
   for (let i = 0; i < records.length; i++) {
-    const a = records[i],
-      weightCache = { values: null },
-      outcomeCache = { values: null },
-      designCache = { rows: null };
+    const a = records[i];
     for (let j = i + 1; j < records.length; j++) {
       const b = records[j],
         choices = {
@@ -447,47 +504,20 @@ export function modelAudit(session) {
                   : a.weightExpression === b.weightExpression,
           sameOutcome: a.outcome && b.outcome ? a.outcome === b.outcome : null,
         };
-      if (!a.sample || !b.sample) {
-        comparisons.push({
-          a: a.name,
-          b: b.name,
-          overlap: null,
-          ...choices,
-          ...compareInputWeights(a, b, 0, weightCache),
-          ...compareOutcomeValues(a, b, 0, outcomeCache),
-          ...compareDesignFingerprints(a, b, 0, designCache),
-        });
-        continue;
-      }
-      let shared = 0;
-      for (const id of a.sample) if (b.sample.has(id)) shared++;
       comparisons.push({
         a: a.name,
         b: b.name,
-        overlap: shared,
-        onlyA: a.sample.size - shared,
-        onlyB: b.sample.size - shared,
         ...choices,
-        ...compareInputWeights(a, b, shared, weightCache),
-        ...compareOutcomeValues(a, b, shared, outcomeCache),
-        ...compareDesignFingerprints(a, b, shared, designCache),
+        ...pairFitData(materials[i], materials[j]),
       });
     }
   }
   return {
     olderModels,
-    models: records.map(
-      ({
-        sample,
-        inputWeightSource,
-        outcomeSource,
-        designFingerprintSource,
-        ...record
-      }) => ({
-        ...record,
-        sampleKnown: sample !== null,
-      }),
-    ),
+    models: records.map(({ sample, ...record }) => ({
+      ...record,
+      sampleKnown: sample !== null,
+    })),
     comparisons,
   };
 }
