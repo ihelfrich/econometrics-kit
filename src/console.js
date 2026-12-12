@@ -1213,7 +1213,12 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       const changed = [
         pair.sameOutcome === false ? "outcome" : null,
         pair.sameTerms === false ? "terms or estimability" : null,
-        pair.sameInference === false ? "inference or weights" : null,
+        pair.sameCovarianceAndWeightType === false
+          ? "covariance choice or weight type"
+          : null,
+        pair.sameReference === false
+          ? "reference distribution or degrees of freedom"
+          : null,
         pair.sameWeightExpression === false ? "weight expression" : null,
         pair.differentInputWeightRows
           ? `input weight values on ${pair.differentInputWeightRows} of ${pair.inputWeightRowsCompared} shared observations`
@@ -1222,11 +1227,12 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       const unknown = [
         pair.sameOutcome,
         pair.sameTerms,
-        pair.sameInference,
+        pair.sameCovarianceAndWeightType,
+        pair.sameReference,
         pair.sameWeightExpression,
         pair.sameInputWeights,
       ].some((value) => value === null);
-      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices are unavailable for comparison." : "Outcome, terms, estimability, and recorded inference choices match. Underlying data values may differ."}`;
+      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices are unavailable for comparison." : "Outcome, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. Other data values may differ."}`;
       pairs.append(item);
     }
     root.append(pairs);
