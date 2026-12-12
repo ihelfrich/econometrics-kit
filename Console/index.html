@@ -16,7 +16,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=bff360d69d" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=cbd9da4430" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -167,6 +167,7 @@
           </details>
         </div>
         <p id="console-status" role="status">Loading the interpreter…</p>
+        <p id="console-save-state" role="status" aria-live="polite"></p>
         <p class="console-progress" id="console-progress" hidden>
           <progress
             id="console-progress-bar"
@@ -502,16 +503,17 @@
             </p>
             <p>
               The Console computes in this browser and does not upload files you
-              add. Your analysis scripts, map, and added files are kept here
-              between visits, on this device only; the data in memory is not.
-              Remove takes an added file out, and clearing this site's data in
-              the browser removes them all. Files that <code>save</code>,
-              <code>export</code> and <code>log using</code> write are listed in
-              the Data drawer, where each can be saved to your computer. Use
-              Project → Download project to keep a ZIP on your computer. Open
-              that ZIP here later and rerun its do-file to recreate the models;
-              the ZIP also includes any Results history visible when you
-              downloaded it.
+              add. When browser storage is available, your analysis scripts,
+              map, and added files are kept here between visits, on this device
+              only; the data in memory is not. The notice near Run reports
+              whether the latest script save worked. Remove takes an added file
+              out, and clearing this site's data in the browser removes them
+              all. Files that <code>save</code>, <code>export</code> and
+              <code>log using</code> write are listed in the Data drawer, where
+              each can be saved to your computer. Use Project → Download project
+              to keep a ZIP on your computer. Open that ZIP here later and rerun
+              its do-file to recreate the models; the ZIP also includes any
+              Results history visible when you downloaded it.
             </p>
             <p>
               On Windows or Linux, press Ctrl+Enter to run the script; on macOS,
@@ -524,7 +526,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=bff360d69d"></script>
+    <script type="module" src="../assets/js/console.js?v=cbd9da4430"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>

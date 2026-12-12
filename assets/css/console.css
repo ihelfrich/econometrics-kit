@@ -255,6 +255,15 @@
 #console-status[data-state="error"]::before {
   background: var(--red);
 }
+#console-save-state {
+  margin: 4px 0 0 16px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+#console-save-state[data-state="error"] {
+  color: var(--red);
+  font-weight: 600;
+}
 @keyframes console-pulse {
   50% {
     transform: translateY(-1px) scale(1.7);
