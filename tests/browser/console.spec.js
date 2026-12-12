@@ -112,6 +112,35 @@ replace y = y + 1`);
   expect(results.violations).toEqual([]);
 });
 
+test("an excessive frequency weight reports the limit and keeps the prior model visible", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 4
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = 1
+quietly regress y x
+estimates store good
+replace w = 500001 if _n == 1
+regress y x [fw=w]`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-output")).toContainText(
+    "frequency weights exceed 500,000 expanded rows in browser regress",
+  );
+  await drawer(page, "models");
+  await expect(page.locator("#console-model-count")).toHaveText(
+    "1 recent fitted model",
+  );
+  await expect(page.locator(".console-sample-route summary")).toHaveText(
+    "Sample route: 4 of 4 rows in memory at fit",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 for (const fallback of [false, true])
   test(`the console runs a do-file on the new runtime through ${fallback ? "the page" : "a worker"}`, async ({
     page,

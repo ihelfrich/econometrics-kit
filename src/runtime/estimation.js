@@ -972,6 +972,10 @@ export function forgetEstimates(session) {
   session.data.esample = session.data.esampleOf = null;
 }
 
+// Frequency weights currently materialize repeated rows. The measured
+// 500,000-row fit already uses substantial browser heap with two regressors.
+const MAX_REGRESSION_FWEIGHT_ROWS = 500_000;
+
 export function fit(session, parsed, by) {
   const rows = session.rows(parsed, by),
     options = parsed.options,
@@ -1063,6 +1067,12 @@ export function fit(session, parsed, by) {
     if (wtype === "fweight") {
       if (obs.some((i) => !Number.isInteger(all[i])))
         throw new StataError("may not use noninteger frequency weights", 401);
+      if (!Number.isSafeInteger(sumW) || sumW > MAX_REGRESSION_FWEIGHT_ROWS)
+        throw new StataError(
+          `frequency weights exceed ${MAX_REGRESSION_FWEIGHT_ROWS.toLocaleString("en-US")} expanded rows in browser regress`,
+          909,
+          "Reduce the sample or run this specification in a full desktop setup.",
+        );
       // A frequency weight stands for that many identical observations.
       obs = obs.flatMap((i) => new Array(all[i]).fill(i));
     } else {

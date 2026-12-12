@@ -180,6 +180,45 @@ quietly regress y x [fw=w]`);
   assert.equal(model.sampleAudit.afterWeight, 4);
 });
 
+test("an oversized frequency weight fails before expansion and keeps the preceding fit", () => {
+  const consoleSession = createConsoleSession();
+  const initial = consoleSession.run(`clear
+set obs 4
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = 1
+quietly regress y x
+estimates store good`);
+  assert.equal(initial.rc, 0);
+  const before = initial.memory.modelAudit;
+  const failed = consoleSession.run(
+    "replace w = 500001 if _n == 1\nregress y x [fw=w]",
+  );
+  assert.equal(failed.rc, 909);
+  assert.match(
+    failed.output.at(-1).lines.join("\n"),
+    /frequency weights exceed 500,000 expanded rows in browser regress/,
+  );
+  assert.deepEqual(failed.memory.modelAudit, before);
+  const sample = consoleSession.run("count if e(sample)");
+  assert.equal(sample.rc, 0);
+  assert.deepEqual(sample.output.at(-1).lines, ["  4"]);
+});
+
+test("the documented frequency-weight expansion boundary still fits", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 4
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = 125000
+quietly regress y x [fw=w]`);
+  assert.equal(result.rc, 0);
+  const model = result.memory.modelAudit.models[0];
+  assert.equal(model.observations, 500000);
+  assert.equal(model.sampleAudit.distinctUsed, 4);
+});
+
 test("a long model history bounds the visible comparison without discarding stored fits", () => {
   const storedEstimates = new Map();
   for (let i = 0; i < 22; i++)
