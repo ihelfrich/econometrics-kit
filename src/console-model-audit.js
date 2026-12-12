@@ -456,7 +456,15 @@ export function modelAudit(session) {
               adjustedRSquared: recorded(model.r2_a),
               rootMse: recorded(model.rmse),
             }
-          : null,
+          : model.command === "xtreg"
+            ? {
+                panelEstimator: model.xt ?? null,
+                panels: Number.isInteger(model.N_g) ? model.N_g : null,
+                withinRSquared: recorded(model.r2_w),
+                betweenRSquared: recorded(model.r2_b),
+                overallRSquared: recorded(model.r2_o),
+              }
+            : null,
       sampleAudit:
         model.command === "regress" ||
         model.command === "areg" ||

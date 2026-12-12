@@ -1609,12 +1609,18 @@ function xtreg(session, text, ctx) {
     constant: true,
     estimable: position.map((at) => at >= 0),
     N: nObs,
+    N_g: G,
     df_m: modelDf,
     df_r: df,
     rank: K + 1,
     kind: "xtreg",
     xt: useBe ? "be" : useFe ? "fe" : "re",
     ivar: panel.id,
+    // Keep the three fitted panel summaries with this result. A later
+    // dataset or a different active estimate must not supply its R-squared.
+    r2_w: r2.within,
+    r2_b: r2.between,
+    r2_o: r2.overall,
     sigma_u: sigmaU,
     sigma_e: finite(Math.sqrt(sigmaE2)),
     sample: rows,

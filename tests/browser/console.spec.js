@@ -68,6 +68,42 @@ estimates store late`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer keeps panel fit measures from each saved estimate", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + id/3
+generate y = 1 + 0.8*x + mod(_n,3) + id/5
+xtset id t
+quietly xtreg y x, fe
+estimates store within
+quietly xtreg y x, re
+estimates store random
+replace y = y + 10 if id == 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 12 commands",
+  );
+  await drawer(page, "models");
+  const summaries = page.locator(".console-model-panel-fit");
+  await expect(summaries).toHaveCount(2);
+  await expect(summaries.first()).toHaveText(
+    "Panel fit (fixed effects): 6 panels; within R² 0.561, between R² 0.934, overall R² 0.638.",
+  );
+  await expect(summaries.last()).toHaveText(
+    "Panel fit (random effects): 6 panels; within R² 0.561, between R² 0.934, overall R² 0.638.",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "Within, between, and overall panel R² summarize different variation",
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("Models drawer exposes fitted commands and distinguishes weight expressions", async ({
   page,
 }) => {

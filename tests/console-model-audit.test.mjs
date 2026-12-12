@@ -629,6 +629,77 @@ replace y = y + 1`);
   ]);
 });
 
+test("panel fit summaries agree with e() and stay with stored estimates", () => {
+  const session = createConsoleSession();
+  assert.equal(
+    session.run(`clear
+set obs 24
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + id/3
+generate y = 1 + 0.8*x + mod(_n,3) + id/5
+xtset id t`).rc,
+    0,
+  );
+  const fitAtEstimate = new Map();
+  for (const mode of ["fe", "re", "be"]) {
+    const result = session.run(
+      `quietly xtreg y x, ${mode}\nestimates store ${mode}`,
+    );
+    assert.equal(result.rc, 0);
+    const fit = result.memory.modelAudit.models.find(
+      (model) => model.name === mode,
+    ).fit;
+    assert.equal(fit.panelEstimator, mode);
+    assert.equal(fit.panels, 6);
+    for (const [field, scalar] of [
+      ["withinRSquared", "r2_w"],
+      ["betweenRSquared", "r2_b"],
+      ["overallRSquared", "r2_o"],
+    ]) {
+      const read = session.run(`display e(${scalar})`);
+      assert.equal(read.rc, 0);
+      const printed = Number(read.output.at(-1).lines[0]);
+      assert.ok(Math.abs(fit[field] - printed) < 1e-7, `${mode} ${scalar}`);
+    }
+    fitAtEstimate.set(mode, fit);
+  }
+  const changed = session.run("replace y = y + 10 if id == 1\ngsort -x");
+  assert.equal(changed.rc, 0);
+  for (const model of changed.memory.modelAudit.models)
+    assert.deepEqual(model.fit, fitAtEstimate.get(model.name));
+  const refit = session.run("quietly xtreg y x, fe");
+  assert.equal(refit.rc, 0);
+  assert.notDeepEqual(
+    refit.memory.modelAudit.models.at(-1).fit,
+    fitAtEstimate.get("fe"),
+  );
+  for (const model of refit.memory.modelAudit.models.filter(
+    (model) => model.name !== "Current",
+  ))
+    assert.deepEqual(model.fit, fitAtEstimate.get(model.name));
+});
+
+test("an unavailable panel R-squared stays unavailable in the model card", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set seed 2
+set obs 30
+generate id = ceil(_n/6)
+generate t = mod(_n-1,6)+1
+generate y = rnormal() + id
+xtset id t
+quietly xtreg y, fe`);
+  assert.equal(result.rc, 0);
+  assert.deepEqual(result.memory.modelAudit.models[0].fit, {
+    panelEstimator: "fe",
+    panels: 5,
+    withinRSquared: null,
+    betweenRSquared: null,
+    overallRSquared: null,
+  });
+});
+
 test("excluded observation pages are bounded and preserve fit order", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear
