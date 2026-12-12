@@ -142,6 +142,54 @@ quietly xtreg y x, re vce(cluster region)`);
   expect(accessibility.violations).toEqual([]);
 });
 
+test("Models drawer explains panel fit exclusions after the data change", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate region = ceil(firm / 2)
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3) + firm / 5
+generate w = 1
+replace firm = . if _n == 3
+replace year = . if _n == 4
+replace region = . if _n == 5
+replace w = 0 if _n == 6
+replace y = . if _n == 7
+replace x = . if _n == 8
+xtset firm year
+quietly xtreg y x [aw=w] if _n >= 2, fe vce(cluster region)
+estimates store within
+replace y = y + 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 18 commands",
+  );
+  await drawer(page, "models");
+  const route = page.locator(".console-sample-route");
+  await expect(route.locator("summary")).toHaveText(
+    "Sample route: 17 of 24 rows in memory at fit",
+  );
+  await route.locator("summary").click();
+  for (const note of [
+    "1 outside this command's if, in, or by selection",
+    "1 missing panel ID firm",
+    "1 missing time value year",
+    "1 missing cluster value region",
+    "1 missing or zero weight",
+    "2 missing outcome or predictor value",
+    "1 missing outcome y",
+    "1 missing predictor x",
+  ])
+    await expect(route).toContainText(note);
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
 test("Models drawer compares fit-time 95% intervals on one coefficient", async ({
   page,
 }) => {

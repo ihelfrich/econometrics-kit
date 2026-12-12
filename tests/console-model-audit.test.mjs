@@ -200,6 +200,77 @@ quietly xtreg y x, re vce(cluster region)`);
   assert.ok(random.coefficients.find((entry) => entry.term === "x").interval);
 });
 
+test("panel sample audit follows fit-time panel, time, cluster, weight, and model-variable filters", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 24
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate region = ceil(firm / 2)
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3) + firm / 5
+generate w = 1
+replace firm = . if _n == 3
+replace year = . if _n == 4
+replace region = . if _n == 5
+replace w = 0 if _n == 6
+replace y = . if _n == 7
+replace x = . if _n == 8
+xtset firm year
+quietly xtreg y x [aw=w] if _n >= 2, fe vce(cluster region)
+estimates store within
+quietly xtreg y x, re vce(cluster region)
+estimates store random
+replace y = y + 1`);
+  assert.equal(result.rc, 0);
+  const [within, random] = result.memory.modelAudit.models;
+  assert.deepEqual(within.sampleAudit, {
+    kind: "xtreg",
+    rowsInMemory: 24,
+    selectedByCommand: 23,
+    afterPanelId: 22,
+    afterTime: 21,
+    afterCluster: 20,
+    afterWeight: 19,
+    completeCases: 17,
+    missingVariables: [
+      { name: "y", role: "outcome", missingRows: 1 },
+      { name: "x", role: "predictor", missingRows: 1 },
+    ],
+    panelVariable: "firm",
+    timeVariable: "year",
+    clusterVariable: "region",
+    distinctUsed: 17,
+  });
+  assert.equal(within.observations, 17);
+  assert.equal(within.sampleKnown, true);
+  assert.equal(random.sampleAudit.afterTime, random.sampleAudit.afterPanelId);
+  assert.equal(random.sampleAudit.timeVariable, null);
+  assert.equal(random.sampleAudit.afterWeight, random.sampleAudit.afterCluster);
+  assert.equal(random.sampleAudit.completeCases, 20);
+  assert.equal(random.observations, 20);
+  assert.equal(within.sampleMarkerChanged, null);
+});
+
+test("panel frequency-weight audit counts source rows separately from reported N", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 20
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate x = year + firm / 3
+generate y = 2 + 0.8*x + mod(_n, 3)
+generate w = firm
+xtset firm year
+quietly xtreg y x [fw=w], fe`);
+  assert.equal(result.rc, 0);
+  const model = result.memory.modelAudit.models[0];
+  assert.equal(model.observations, 60);
+  assert.equal(model.sampleAudit.distinctUsed, 20);
+  assert.equal(model.sampleAudit.afterWeight, 20);
+  assert.equal(model.sampleAudit.clusterVariable, null);
+});
+
 test("fit-time intervals use each regression's covariance and t reference", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear

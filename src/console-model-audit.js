@@ -144,7 +144,9 @@ export function modelAudit(session) {
           }
         : null,
     sampleAudit:
-      model.command === "regress" ? (model.sampleAudit ?? null) : null,
+      model.command === "regress" || model.command === "xtreg"
+        ? (model.sampleAudit ?? null)
+        : null,
     coefficients: coefficients(model),
     sample: sampleIds(model),
   }));

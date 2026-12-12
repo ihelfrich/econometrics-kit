@@ -1003,21 +1003,52 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       details.className = "console-sample-route";
       summary.textContent = `Sample route: ${count(audit.distinctUsed)} of ${count(audit.rowsInMemory)} rows in memory at fit`;
       details.append(summary);
-      const steps = [
-        [
-          audit.rowsInMemory - audit.selectedByCommand,
-          "outside this command's if, in, or by selection",
-        ],
-        [
-          audit.selectedByCommand - audit.completeCases,
-          "missing outcome or predictor value",
-        ],
-        [audit.completeCases - audit.afterCluster, "missing cluster value"],
-        [
-          audit.afterCluster - audit.afterWeight,
-          "missing, zero, or disallowed weight",
-        ],
-      ];
+      const steps =
+        audit.kind === "xtreg"
+          ? [
+              [
+                audit.rowsInMemory - audit.selectedByCommand,
+                "outside this command's if, in, or by selection",
+              ],
+              [
+                audit.selectedByCommand - audit.afterPanelId,
+                `missing panel ID ${audit.panelVariable}`,
+              ],
+              [
+                audit.afterPanelId - audit.afterTime,
+                `missing time value ${audit.timeVariable}`,
+              ],
+              [
+                audit.afterTime - audit.afterCluster,
+                `missing cluster value ${audit.clusterVariable}`,
+              ],
+              [
+                audit.afterCluster - audit.afterWeight,
+                "missing or zero weight",
+              ],
+              [
+                audit.afterWeight - audit.completeCases,
+                "missing outcome or predictor value",
+              ],
+            ]
+          : [
+              [
+                audit.rowsInMemory - audit.selectedByCommand,
+                "outside this command's if, in, or by selection",
+              ],
+              [
+                audit.selectedByCommand - audit.completeCases,
+                "missing outcome or predictor value",
+              ],
+              [
+                audit.completeCases - audit.afterCluster,
+                "missing cluster value",
+              ],
+              [
+                audit.afterCluster - audit.afterWeight,
+                "missing, zero, or disallowed weight",
+              ],
+            ];
       for (const [n, reason] of steps) {
         if (!n) continue;
         const row = document.createElement("li");
