@@ -618,8 +618,58 @@ let known = null,
   memoryNow = { variables: [] },
   // How the Variables list is ordered: by a column, or as in the data.
   variableOrder = null;
+function showModelAudit(audit = { models: [], comparisons: [] }) {
+  const root = $("console-model-audit"),
+    models = audit.models ?? [],
+    comparisons = audit.comparisons ?? [];
+  root.replaceChildren();
+  $("console-model-count").textContent = models.length
+    ? `${models.length} fitted ${models.length === 1 ? "model" : "models"}`
+    : "No fitted models.";
+  if (!models.length) {
+    const prompt = document.createElement("p");
+    prompt.textContent =
+      "Run a model, then store it with estimates store name.";
+    root.append(prompt);
+    return;
+  }
+  const heading = document.createElement("h3");
+  heading.textContent = "Specifications";
+  root.append(heading);
+  const list = document.createElement("ul");
+  for (const model of models) {
+    const item = document.createElement("li"),
+      title = document.createElement("strong"),
+      detail = document.createElement("span");
+    title.textContent = model.name;
+    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.weight ? ` · ${model.weight}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
+    item.append(title, detail);
+    list.append(item);
+  }
+  root.append(list);
+  if (comparisons.length) {
+    const compareHeading = document.createElement("h3"),
+      pairs = document.createElement("ul");
+    compareHeading.textContent = "Sample overlap";
+    root.append(compareHeading);
+    for (const pair of comparisons) {
+      const item = document.createElement("li");
+      item.textContent =
+        pair.overlap === null
+          ? `${pair.a} and ${pair.b}: sample identity unavailable.`
+          : `${pair.a} and ${pair.b}: ${pair.overlap} shared observations; ${pair.onlyA} only in ${pair.a}; ${pair.onlyB} only in ${pair.b}.`;
+      pairs.append(item);
+    }
+    root.append(pairs);
+  }
+  const note = document.createElement("p");
+  note.textContent =
+    "Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged.";
+  root.append(note);
+}
 function showVariables(memory) {
   memoryNow = memory;
+  showModelAudit(memory.modelAudit);
   const table = $("console-variable-table"),
     body = table.querySelector("tbody"),
     before = known;

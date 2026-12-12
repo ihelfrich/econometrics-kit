@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+const port = Number(process.env.ECON_KIT_TEST_PORT || 4173);
 export default defineConfig({
   testDir: "tests/browser",
   timeout: 30000,
@@ -6,7 +7,7 @@ export default defineConfig({
   workers: 2,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    baseURL: `http://127.0.0.1:${port}`,
     headless: true,
     channel: "chrome",
     screenshot: "only-on-failure",
@@ -14,7 +15,8 @@ export default defineConfig({
   },
   webServer: {
     command: "npm run dev",
-    url: "http://127.0.0.1:4173/Learn/",
+    env: { PORT: String(port) },
+    url: `http://127.0.0.1:${port}/Learn/`,
     reuseExistingServer: true,
     timeout: 15000,
   },

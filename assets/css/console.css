@@ -447,6 +447,25 @@
 }
 
 /* ----- variables ----- */
+.console-model-audit {
+  padding: 0 12px 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.console-model-audit h3 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.console-model-audit ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.console-model-audit li {
+  margin: 5px 0;
+}
+.console-model-audit p {
+  margin: 10px 0 0;
+}
 .console-variables h2 {
   margin-bottom: 4px;
 }

@@ -16,6 +16,7 @@ import { createLogs, isLogMark } from "./console-log.js";
 import { changed } from "./runtime/data-commands.js";
 import { coefficientSpace, stripeName } from "./runtime/estimation.js";
 import { plainText } from "./runtime/files.js";
+import { modelAudit } from "./console-model-audit.js";
 
 /**
  * What ends a run that is put back after Stop at the point where Stop
@@ -71,6 +72,7 @@ export function createConsoleSession() {
   };
   const memory = () => ({
     observations: session.data.n,
+    modelAudit: modelAudit(session),
     // Whether the data differ from what was last saved or loaded, as
     // c(changed) says, so that the page can ask before replacing them.
     changed: changed(session),

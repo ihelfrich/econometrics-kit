@@ -25,6 +25,33 @@ async function addAfter(card, kind) {
   await card.locator(".map-add").selectOption(kind);
 }
 
+test("Models drawer distinguishes specification and sample changes", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 6
+generate x = _n
+generate y = 2 * x
+quietly regress y x if x <= 4
+estimates store early
+gsort -x
+quietly regress y x if x >= 3
+estimates store late`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await drawer(page, "models");
+  await expect(page.locator("#console-model-count")).toHaveText(
+    "2 fitted models",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "2 shared observations; 2 only in early; 2 only in late",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 for (const fallback of [false, true])
   test(`the console runs a do-file on the new runtime through ${fallback ? "the page" : "a worker"}`, async ({
     page,

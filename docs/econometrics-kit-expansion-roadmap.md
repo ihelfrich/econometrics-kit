@@ -1,5 +1,35 @@
 # Econometrics Kit: teaching and engine roadmap
 
+## Next release: one inspectable empirical workflow
+
+Use the existing public Medicaid county panel as the reference workflow. Its
+role is a demanding application of the Console, not a claim that an estimated
+policy coefficient is causal. Begin with the hosted source and its provenance;
+import, inspect, clean, construct the panel variables, estimate a transparent
+baseline and alternatives, examine sample and covariance choices, plot the
+comparisons, and export a project that can be reopened and rerun. Keep the
+unpublished baseline-heterogeneity exercise local until the application
+supports and verifies this path. The following gates have equal standing:
+
+| Gate                 | User benefit and concrete deliverable                                                                                                                                                          | Acceptance evidence                                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Numerical engine     | The panel script runs with documented estimator, option, weight, and covariance behavior. Unsupported requests fail clearly without corrupting earlier valid work.                             | Independent reference coefficients and uncertainty, edge cases for missingness, collinearity, few clusters, and failure recovery; exact source and built revision recorded.                    |
+| Inspectable analysis | Each saved model exposes its fit-time sample, outcome, terms, inference choice, and command. A comparison identifies shared and changed observations before interpreting changed coefficients. | Runtime fixtures with sorting, restriction changes, data replacement, and separate imports; browser check of the visible comparison. No current-data value may masquerade as a fit-time value. |
+| Everyday experience  | A user can import, edit, run, stop, inspect results, compare models, and export without losing the script or confusing browser storage with a portable project.                                | Browser workflow, keyboard and screen-reader audit, small-screen check, stop/recovery check, and export/reopen test. State exactly what persists.                                              |
+| Visual reasoning     | The same model state drives a sample-flow view, coefficient comparison, and a chart whose units, scales, and uncertainty are explicit.                                                         | Cross-check graph values against the engine and a reference calculation, then inspect reduced-motion and accessible alternatives.                                                              |
+| Teaching             | One existing lesson at each level is revised around this workflow, with prediction, diagnostics, sensitivity, worksheet, and separate key.                                                     | Its data, commands, graph, equations, answers, and PDFs agree at the pinned build. Review claims against the source and design limitations.                                                    |
+| Publication          | The package and site are built from pinned commits, and the public destination serves the tested artifact.                                                                                     | Package tests, site integration, deployment receipt, and a production browser run. A merged branch alone is not a live release.                                                                |
+
+The first implementation slice is a read-only Models drawer backed by stored
+fit-time observation identities. It reports which observations two models
+share and which only one used. It is a sample audit, not a general model
+comparison or an inference test. The next slice should preserve fit-time
+transformations and commands, then show coefficients, uncertainty, and
+assumptions together. A release-specific capability matrix will distinguish
+implemented, partial, independently verified, and planned behavior by
+estimator and option. Existing numerical-contract evidence remains useful,
+but a successful command or build does not fill a matrix cell by itself.
+
 ## Purpose
 
 Econometrics Kit should help a student follow an empirical argument from the question that matters to the claim the evidence can support. They should be able to change a design choice, inspect the resulting data and graph, run the supplied analysis, and see why the answer moves. A worksheet should give them room to think first; a separate worked key should then show the mathematics, the evidence, and the limits of the conclusion.
