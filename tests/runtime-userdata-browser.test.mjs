@@ -423,7 +423,10 @@ test("each kind of file is loaded by the command Stata uses for it", () => {
   );
   // Files nothing here or in Stata reads are refused with what to do.
   assert.match(refusal("model.rds", 10), /haven::write_dta/);
-  assert.match(refusal("data.parquet", 10), /to_stata/);
+  assert.equal(
+    refusal("data.parquet", 10),
+    "data.parquet is not supported here. Export it as CSV or .dta, then add the converted file. In Python, use pandas' to_csv.",
+  );
   assert.match(refusal("bundle.zip", 10), /Unpack it/);
   assert.equal(refusal("course.xlsx", 10), "");
   assert.equal(refusal("big.csv", 300_000_000), "");

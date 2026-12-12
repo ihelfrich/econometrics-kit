@@ -59,7 +59,7 @@ export function refusal(name, size) {
   if (/^(rds|rdata|rda)$/.test(ext))
     return `${name} is an R file, which this workspace does not read. In R, write it out with haven::write_dta(data, "data.dta") or write.csv(), and add that file.`;
   if (/^(parquet|feather|arrow|pkl|pickle|h5|hdf5)$/.test(ext))
-    return `${name} is not supported here. Export it as CSV or .dta, then add the converted file. In Python, use pandas' to_csv or to_stata.`;
+    return `${name} is not supported here. Export it as CSV or .dta, then add the converted file. In Python, use pandas' to_csv.`;
   if (/^(ods|numbers)$/.test(ext))
     return `${name} is not supported here. Save it as an Excel .xlsx workbook, then add that.`;
   if (/^(zip|gz|tgz|7z|rar|bz2|xz)$/.test(ext))
