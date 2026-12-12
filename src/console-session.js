@@ -210,15 +210,18 @@ export function createConsoleSession() {
       return { name, bytes: writeDta(file) };
     },
     /** The data in memory as the bytes of a .dta file. */
-    exportData() {
+    exportData(now = new Date()) {
       const data = session.data;
       return {
         // The file keeps the dataset's notes and characteristics.
-        bytes: writeDta({
-          ...data.snapshot(),
-          notes: data.notes,
-          chars: data.chars,
-        }),
+        bytes: writeDta(
+          {
+            ...data.snapshot(),
+            notes: data.notes,
+            chars: data.chars,
+          },
+          now,
+        ),
         memory: memory(),
       };
     },

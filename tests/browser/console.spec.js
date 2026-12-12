@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync } from "fflate";
+import { zip } from "../../src/console-zip.js";
 
 // Controls that are not needed at first sit in the More menu and in drawers.
 async function menu(page, selector) {
@@ -899,7 +900,6 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     );
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toContainText("Ran 3 commands");
-  const original = await page.locator("#console-output").innerText();
   const pending = page.waitForEvent("download");
   await menu(page, "#console-download");
   const download = await pending;
@@ -921,6 +921,10 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     const reopened = await context.newPage();
     await reopened.goto("/Console/");
     await expect(reopened.locator("#console-status")).toHaveText("Ready.");
+    await reopened.locator("#console-source").fill("display 99");
+    const beforeOpenMemory = await reopened
+      .locator("#console-memory")
+      .innerText();
     await reopened.locator("#console-project-file").setInputFiles({
       name: "analysis-project.zip",
       mimeType: "application/zip",
@@ -928,6 +932,17 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     });
     await expect(reopened.locator("#console-status")).toContainText(
       "Opened panel_analysis.do, entered_commands.do from a project made with Econometrics Kit",
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeOpenMemory,
+    );
+    const command = reopened.locator("#console-command");
+    for (const text of ["clear", "set obs 2", "generate z = _n"]) {
+      await command.fill(text);
+      await command.press("Enter");
+    }
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "2 observations, 1 variable",
     );
     const beforeVerify = await reopened.locator("#console-memory").innerText();
     await menu(reopened, "#console-verify-project");
@@ -937,10 +952,70 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     expect(await reopened.locator("#console-memory").innerText()).toBe(
       beforeVerify,
     );
+    await menu(reopened, "#console-discard-replay");
+    await expect(reopened.locator("#console-verify-project")).toHaveText(
+      "Verify clean rerun of opened project",
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeVerify,
+    );
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "Clean rerun verified",
+    );
+    reopened.on("dialog", (dialog) => dialog.accept());
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "Using the verified project",
+    );
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "4 observations, 3 variables",
+    );
+    await command.fill("display _b[x]");
+    await command.press("Enter");
+    await expect(reopened.locator("#console-output")).toContainText("2");
+    const secondDownload = reopened.waitForEvent("download");
+    await menu(reopened, "#console-download");
+    const secondArchive = Buffer.concat(
+      await (await (await secondDownload).createReadStream()).toArray(),
+    );
+    const secondContext = await page.context().browser().newContext();
+    try {
+      const again = await secondContext.newPage();
+      await again.goto("/Console/");
+      await again.locator("#console-project-file").setInputFiles({
+        name: "restored-project.zip",
+        mimeType: "application/zip",
+        buffer: secondArchive,
+      });
+      await expect(again.locator("#console-status")).toContainText("Opened");
+      await menu(again, "#console-verify-project");
+      await expect(again.locator("#console-status")).toContainText(
+        "Clean rerun verified",
+      );
+    } finally {
+      await secondContext.close();
+    }
+    await menu(reopened, "#console-return-session");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "previous in-memory session is back",
+    );
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "2 observations, 1 variable",
+    );
+    await expect(reopened.locator("#console-variable-table")).toContainText(
+      "z",
+    );
     await expect(reopened.locator(".console-tab")).toHaveText([
+      "main.do",
       "panel_analysis.do",
       "entered_commands.do",
     ]);
+    await reopened.locator(".console-tab", { hasText: "main.do" }).click();
+    await expect(reopened.locator("#console-source")).toHaveValue("display 99");
+    await reopened
+      .locator(".console-tab", { hasText: "panel_analysis.do" })
+      .click();
     await expect(reopened.locator("#console-source")).toHaveValue(
       /import delimited using "panel.csv", clear asdouble/,
     );
@@ -950,8 +1025,42 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     await expect(reopened.locator("#console-status")).toContainText(
       "Ran 3 commands",
     );
-    expect(await reopened.locator("#console-output").innerText()).toBe(
-      original,
+    await expect(reopened.locator("#console-output")).toContainText(
+      ". regress y x",
+    );
+    const alteredEntries = unzipSync(archive);
+    const alteredManifest = JSON.parse(
+      strFromU8(alteredEntries["analysis-project/session/replay.json"]),
+    );
+    alteredManifest.expectedDataSha256 = "0".repeat(64);
+    alteredEntries["analysis-project/session/replay.json"] = strToU8(
+      JSON.stringify(alteredManifest),
+    );
+    await reopened.locator("#console-project-file").setInputFiles({
+      name: "changed-project.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from(
+        zip(
+          Object.entries(alteredEntries).map(([name, data]) => ({
+            name,
+            data,
+          })),
+        ),
+      ),
+    });
+    await expect(reopened.locator("#console-status")).toContainText("Opened");
+    const beforeMismatch = await reopened
+      .locator("#console-memory")
+      .innerText();
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "The recreated data differ from the saved dataset",
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeMismatch,
+    );
+    await expect(reopened.locator("#console-verify-project")).toHaveText(
+      "Verify clean rerun of opened project",
     );
   } finally {
     await context.close();
