@@ -999,26 +999,27 @@ function xtreg(session, text, ctx) {
     // [w=exp] is an analytic weight, and Stata says so first.
     if (genericWeight(text)) ctx.out(assumedWeights(wtype));
   }
+  // Record the actual filtering order. Factor levels must still be expanded
+  // only after panel, cluster, and weight exclusions, as in the fit itself.
+  const selectedRows = session.rows(parsed, null),
+    panelRows = selectedRows.filter((i) => !isMissing(id[i])),
+    timeRows = feTime
+      ? panelRows.filter((i) => !isMissing(feTime[i]))
+      : panelRows,
+    clusterRows = clusterVariable
+      ? timeRows.filter((i) => !noCluster(clusterVariable, i))
+      : timeRows,
+    weightRows = weightOf
+      ? clusterRows.filter((i) => !isMissing(weightOf[i]) && weightOf[i] !== 0)
+      : clusterRows;
   const // The same model design as regress, so factor variables and
     // interactions are available.
     {
       dependent,
       columns,
       sample: rows,
-    } = design(
-      session,
-      parsed.anything,
-      session
-        .rows(parsed, null)
-        .filter(
-          (i) =>
-            !isMissing(id[i]) &&
-            (!feTime || !isMissing(feTime[i])) &&
-            (!clusterVariable || !noCluster(clusterVariable, i)) &&
-            (!weightOf || (!isMissing(weightOf[i]) && weightOf[i] !== 0)),
-        ),
-      true,
-    ),
+      missingVariables,
+    } = design(session, parsed.anything, weightRows, true, undefined, true),
     dep = dependent.name,
     candidates = columns.filter((c) => !c.base),
     N = rows.length,
@@ -1603,6 +1604,21 @@ function xtreg(session, text, ctx) {
     sigma_u: sigmaU,
     sigma_e: finite(Math.sqrt(sigmaE2)),
     sample: rows,
+    sampleAudit: {
+      kind: "xtreg",
+      rowsInMemory: data.n,
+      selectedByCommand: selectedRows.length,
+      afterPanelId: panelRows.length,
+      afterTime: timeRows.length,
+      afterCluster: clusterRows.length,
+      afterWeight: weightRows.length,
+      completeCases: rows.length,
+      missingVariables,
+      panelVariable: panel.id,
+      timeVariable: feTime ? panel.time : null,
+      clusterVariable: clusterVariable?.name ?? null,
+      distinctUsed: rows.length,
+    },
     vce: clustered ? "cluster" : "conventional",
     ...(clustered
       ? {
