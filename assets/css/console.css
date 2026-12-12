@@ -475,6 +475,10 @@
 .console-model-audit p {
   margin: 10px 0 0;
 }
+.console-model-sample-warning {
+  color: var(--red);
+  font-weight: 600;
+}
 .console-sample-route {
   margin: 4px 0 7px;
 }

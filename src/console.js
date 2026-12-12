@@ -722,6 +722,13 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     const fit = model.fit;
     detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
     item.append(title, detail);
+    if (model.sampleMarkerChanged) {
+      const warning = document.createElement("p");
+      warning.className = "console-model-sample-warning";
+      warning.textContent =
+        "The active e(sample) marker differs from this fit's sample. Refit or restore saved estimates before commands that use e(sample).";
+      item.append(warning);
+    }
     if (model.sampleAudit) {
       const audit = model.sampleAudit,
         count = (n) => n.toLocaleString("en-US"),

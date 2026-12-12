@@ -112,6 +112,30 @@ replace y = y + 1`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer warns when a failed fit changes the active sample marker", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 8
+generate x = _n
+generate y = 2 * x
+quietly regress y x
+estimates store good
+regress y x if _n == 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-output")).toContainText("r(2001)");
+  await drawer(page, "models");
+  const warning = page.locator(".console-model-sample-warning");
+  await expect(warning).toContainText(
+    "The active e(sample) marker differs from this fit's sample",
+  );
+  await page.locator("#console-source").fill("estimates restore good");
+  await page.locator("#console-run").click();
+  await expect(warning).toHaveCount(0);
+});
+
 test("an excessive frequency weight reports the limit and keeps the prior model visible", async ({
   page,
 }) => {
