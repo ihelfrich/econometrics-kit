@@ -108,6 +108,20 @@ current-row link. The route follows the estimator's actual filtering order
 and does not reconstruct rows removed before they entered memory. Failed
 fits leave the preceding valid model and its route in place.
 
+## Panel fit summaries (draft candidate)
+
+For `xtreg, fe`, `re`, and `be`, the Models drawer now keeps the estimator
+mode, panel count, and within, between, and overall R² with each fitted
+result. It shows an unavailable R² as unavailable rather than filling it
+from another estimate or the current dataset. The panel summaries agree
+with the engine's `e(r2_w)`, `e(r2_b)`, `e(r2_o)`, and `e(N_g)` at the time
+of fitting. They remain attached to stored estimates after the user changes
+or sorts the data. These measures describe different variation and should
+be compared only with like measures and samples; none by itself supports a
+causal claim. Unit and desktop/mobile browser checks cover the result
+binding and display. Existing Stata reference fixtures verify the engine's
+reported panel calculations for selected designs, not every possible panel.
+
 ## Portable Console replay (draft candidate)
 
 A Console project ZIP can include `session/replay.json` and the bytes of earlier file versions in `session/replay-data.bin`. The manifest records file changes and runs in order, with input and output SHA-256 fingerprints, return codes, result counts, and the final model audit. It also hashes a deterministic DTA export and session summary. Opening a ZIP with a replay adds its files and scripts without loading a dataset into memory. **Verify clean rerun** executes the recorded steps in a separate worker. It checks every file fingerprint before execution, then compares the recorded outcomes and final data. A mismatch or cancellation leaves the user's current session in place. Once verification passes, **Use verified session** makes the recreated data and models available in the Console. The browser's file shelf changes with the adopted session in one transaction; if that write fails, adoption stops before replacing the current session. **Return to previous session** restores the earlier in-memory state and file shelf within that browser tab. The ZIP keeps its analysis trail even when a stopped run, incomplete outcome, or size limit prevents a clean replay from being included.

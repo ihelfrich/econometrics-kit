@@ -1034,6 +1034,17 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     const fit = model.fit;
     detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
     item.append(title, detail);
+    if (model.command === "xtreg" && fit) {
+      const summary = document.createElement("p"),
+        estimator =
+          { fe: "fixed effects", re: "random effects", be: "between effects" }[
+            fit.panelEstimator
+          ] ?? "panel model",
+        shown = (value) => (value === null ? "unavailable" : value.toFixed(3));
+      summary.className = "console-model-panel-fit";
+      summary.textContent = `Panel fit (${estimator}): ${fit.panels === null ? "panel count unavailable" : `${fit.panels.toLocaleString("en-US")} panels`}; within R² ${shown(fit.withinRSquared)}, between R² ${shown(fit.betweenRSquared)}, overall R² ${shown(fit.overallRSquared)}.`;
+      item.append(summary);
+    }
     if (model.inputWeightSummary) {
       const held = model.inputWeightSummary,
         summary = document.createElement("p"),
@@ -1287,8 +1298,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     root.append(pairs);
   }
   const note = document.createElement("p");
-  note.textContent =
-    "Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged. Differing predictor fingerprints establish changed fit-time design values; matching fingerprints cannot prove equality because hashes can collide.";
+  note.textContent = `Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged. Differing predictor fingerprints establish changed fit-time design values; matching fingerprints cannot prove equality because hashes can collide.${models.some((model) => model.command === "xtreg") ? " Within, between, and overall panel R² summarize different variation; compare like measures and samples." : ""}`;
   root.append(note);
   showCoefficients();
 }
