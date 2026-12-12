@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
+import { modelAudit } from "../src/console-model-audit.js";
 
 test("stored model comparison uses fit-time observation identities after sorting", () => {
   const consoleSession = createConsoleSession();
@@ -29,11 +30,15 @@ estimates store late`);
       overlap: 2,
       onlyA: 2,
       onlyB: 2,
+      sameTerms: true,
+      sameInference: true,
+      sameOutcome: true,
     },
   ]);
   const changed = consoleSession.run("replace y = y + 1");
   assert.equal(changed.rc, 0);
   assert.deepEqual(changed.memory.modelAudit.comparisons, audit.comparisons);
+  assert.deepEqual(changed.memory.modelAudit.models, audit.models);
 });
 
 test("separate datasets never acquire false shared sample identities", () => {
@@ -54,6 +59,39 @@ estimates store after`);
   assert.equal(result.memory.modelAudit.comparisons[0].overlap, 0);
 });
 
+test("comparison separates changes in terms and inference from sample overlap", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 12
+generate x = _n
+generate z = mod(_n, 2)
+generate y = 1 + x + z
+quietly regress y x
+estimates store simple
+quietly regress y x z, vce(robust)
+estimates store adjusted`);
+  assert.equal(result.rc, 0);
+  assert.deepEqual(result.memory.modelAudit.comparisons[0], {
+    a: "simple",
+    b: "adjusted",
+    overlap: 12,
+    onlyA: 0,
+    onlyB: 0,
+    sameTerms: false,
+    sameInference: false,
+    sameOutcome: true,
+  });
+  const adjusted = result.memory.modelAudit.models[1].coefficients;
+  assert.ok(
+    adjusted.some((entry) => entry.term === "z" && entry.estimate !== null),
+  );
+  assert.ok(
+    adjusted.some(
+      (entry) => entry.term === "x" && entry.standardError !== null,
+    ),
+  );
+});
+
 test("the audit identifies the requested cluster variable", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear
@@ -67,4 +105,35 @@ quietly regress y x, vce(cluster group)`);
     result.memory.modelAudit.models[0].covariance,
     "clustered by group",
   );
+});
+
+test("a long model history bounds the visible comparison without discarding stored fits", () => {
+  const storedEstimates = new Map();
+  for (let i = 0; i < 22; i++)
+    storedEstimates.set(`m${i}`, {
+      model: {
+        command: "regress",
+        depvar: "y",
+        N: 2,
+        vce: "ols",
+        names: ["x"],
+        b: [i],
+        V: [[1]],
+        sample: [0, 1],
+        fitRowIds: Float64Array.from([1, 2]),
+      },
+    });
+  const audit = modelAudit({ storedEstimates, estimates: null });
+  assert.equal(audit.olderModels, 2);
+  assert.equal(audit.models.length, 20);
+  assert.equal(audit.models[0].name, "m2");
+  assert.equal(audit.comparisons.length, 190);
+  assert.equal(storedEstimates.size, 22);
+  const restored = modelAudit({
+    storedEstimates,
+    estimates: storedEstimates.get("m0").model,
+  });
+  assert.equal(restored.olderModels, 1);
+  assert.equal(restored.models.at(-1).name, "m0");
+  assert.equal(restored.models.length, 21);
 });

@@ -1,5 +1,9 @@
 // A read-only account of fitted models. Sample identities belong to the fit,
 // not to the dataset currently in memory, which may have changed since.
+import { coefficientSpace, stripeName } from "./runtime/estimation.js";
+import { isMissing } from "./runtime/values.js";
+const MAX_MODELS = 20;
+
 function sampleIds(model) {
   if (!model?.fitRowIds || !model?.sample) return null;
   const ids = new Set();
@@ -11,14 +15,51 @@ function sampleIds(model) {
   return ids;
 }
 
+function coefficients(model) {
+  try {
+    const space = coefficientSpace(model);
+    return space.entries.map((entry, index) => {
+      const estimate = space.b[index],
+        variance = space.V[index]?.[index];
+      return {
+        term: stripeName(entry),
+        estimate:
+          Number.isFinite(estimate) && !isMissing(estimate) ? estimate : null,
+        standardError:
+          Number.isFinite(variance) && !isMissing(variance) && variance >= 0
+            ? Math.sqrt(variance)
+            : null,
+        status: entry.omitted
+          ? "omitted"
+          : /(?:^|#)\d+b(?:\.|[LFDS])/.test(entry.name)
+            ? "base"
+            : "estimated",
+      };
+    });
+  } catch {
+    // An unsupported result stays visible as unavailable rather than
+    // acquiring another model's coefficients or guessed uncertainty.
+    return null;
+  }
+}
+
 export function modelAudit(session) {
   const stored = [...(session.storedEstimates ?? [])],
-    models = stored.map(([name, entry]) => ({ name, model: entry.model }));
+    models = stored.slice(-MAX_MODELS).map(([name, entry]) => ({
+      name,
+      model: entry.model,
+    }));
+  let olderModels = Math.max(0, stored.length - MAX_MODELS);
   if (
     session.estimates &&
     !models.some(({ model }) => model === session.estimates)
-  )
-    models.push({ name: "Current", model: session.estimates });
+  ) {
+    const held = stored.find(([, entry]) => entry.model === session.estimates);
+    if (held) {
+      models.push({ name: held[0], model: held[1].model });
+      olderModels--;
+    } else models.push({ name: "Current", model: session.estimates });
+  }
   const records = models.map(({ name, model }) => ({
     name,
     command: model.shownFit?.command ?? model.command ?? "",
@@ -29,15 +70,34 @@ export function modelAudit(session) {
         ? `clustered by ${model.clusterName}`
         : (model.vceName ?? model.vce ?? "not recorded"),
     weight: model.wtype ?? null,
+    coefficients: coefficients(model),
     sample: sampleIds(model),
   }));
   const comparisons = [];
   for (let i = 0; i < records.length; i++)
     for (let j = i + 1; j < records.length; j++) {
       const a = records[i],
-        b = records[j];
+        b = records[j],
+        choices = {
+          sameTerms:
+            a.coefficients && b.coefficients
+              ? a.coefficients
+                  .map((c) => c.term)
+                  .sort()
+                  .join("\0") ===
+                b.coefficients
+                  .map((c) => c.term)
+                  .sort()
+                  .join("\0")
+              : null,
+          sameInference:
+            a.covariance === "not recorded" || b.covariance === "not recorded"
+              ? null
+              : a.covariance === b.covariance && a.weight === b.weight,
+          sameOutcome: a.outcome && b.outcome ? a.outcome === b.outcome : null,
+        };
       if (!a.sample || !b.sample) {
-        comparisons.push({ a: a.name, b: b.name, overlap: null });
+        comparisons.push({ a: a.name, b: b.name, overlap: null, ...choices });
         continue;
       }
       let shared = 0;
@@ -48,9 +108,11 @@ export function modelAudit(session) {
         overlap: shared,
         onlyA: a.sample.size - shared,
         onlyB: b.sample.size - shared,
+        ...choices,
       });
     }
   return {
+    olderModels,
     models: records.map(({ sample, ...record }) => ({
       ...record,
       sampleKnown: sample !== null,

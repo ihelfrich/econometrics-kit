@@ -43,10 +43,21 @@ estimates store late`);
   await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
   await drawer(page, "models");
   await expect(page.locator("#console-model-count")).toHaveText(
-    "2 fitted models",
+    "2 recent fitted models",
   );
   await expect(page.locator("#console-model-audit")).toContainText(
     "2 shared observations; 2 only in early; 2 only in late",
+  );
+  await expect(page.locator("#console-coefficient-table")).toContainText("x");
+  await expect(page.locator("#console-coefficient-table")).toContainText(
+    "early",
+  );
+  await expect(page.locator("#console-coefficient-table")).toContainText(
+    "late",
+  );
+  await page.locator("#console-model-term-filter").fill("x");
+  await expect(page.locator("#console-coefficient-table tbody tr")).toHaveCount(
+    1,
   );
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);

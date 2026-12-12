@@ -466,6 +466,32 @@
 .console-model-audit p {
   margin: 10px 0 0;
 }
+.console-model-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0 12px 12px;
+}
+.console-model-table-scroll table {
+  border-collapse: collapse;
+  min-width: max-content;
+  font-size: 13px;
+}
+.console-model-table-scroll caption {
+  caption-side: top;
+  text-align: left;
+  color: var(--muted);
+  padding: 8px 0;
+}
+.console-model-table-scroll th,
+.console-model-table-scroll td {
+  padding: 5px 14px 5px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.console-model-table-scroll th:first-child {
+  text-align: left;
+}
 .console-variables h2 {
   margin-bottom: 4px;
 }

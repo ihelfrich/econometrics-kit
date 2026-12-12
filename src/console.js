@@ -617,20 +617,76 @@ let known = null,
   // The data in memory as last reported, for the hints under an error.
   memoryNow = { variables: [] },
   // How the Variables list is ordered: by a column, or as in the data.
-  variableOrder = null;
+  variableOrder = null,
+  modelAuditNow = { models: [], comparisons: [] };
+function showCoefficients() {
+  const root = $("console-coefficient-table"),
+    models = modelAuditNow.models ?? [],
+    filter = $("console-model-term-filter").value.trim().toLowerCase(),
+    names = [
+      ...new Set(
+        models.flatMap((model) =>
+          (model.coefficients ?? []).map((coefficient) => coefficient.term),
+        ),
+      ),
+    ],
+    matching = names.filter((name) => name.toLowerCase().includes(filter)),
+    shown = matching.slice(0, 40),
+    format = (value) => (value === null ? "—" : Number(value).toPrecision(5));
+  root.replaceChildren();
+  $("console-model-tools").hidden = names.length === 0;
+  if (!names.length) return;
+  const table = document.createElement("table"),
+    caption = document.createElement("caption"),
+    head = document.createElement("thead"),
+    heading = document.createElement("tr"),
+    body = document.createElement("tbody");
+  caption.textContent = `Fit-time coefficients and standard errors. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}`;
+  table.append(caption);
+  for (const label of ["Term", ...models.map((model) => model.name)]) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    heading.append(cell);
+  }
+  head.append(heading);
+  table.append(head);
+  for (const name of shown) {
+    const row = document.createElement("tr"),
+      label = document.createElement("th");
+    label.scope = "row";
+    label.textContent = name;
+    row.append(label);
+    for (const model of models) {
+      const cell = document.createElement("td"),
+        coefficient = model.coefficients?.find((entry) => entry.term === name);
+      cell.textContent = !coefficient
+        ? "—"
+        : coefficient.status !== "estimated"
+          ? coefficient.status
+          : `${format(coefficient.estimate)} (${format(coefficient.standardError)})`;
+      row.append(cell);
+    }
+    body.append(row);
+  }
+  table.append(body);
+  root.append(table);
+}
 function showModelAudit(audit = { models: [], comparisons: [] }) {
+  modelAuditNow = audit;
   const root = $("console-model-audit"),
     models = audit.models ?? [],
     comparisons = audit.comparisons ?? [];
   root.replaceChildren();
   $("console-model-count").textContent = models.length
-    ? `${models.length} fitted ${models.length === 1 ? "model" : "models"}`
+    ? `${models.length} recent fitted ${models.length === 1 ? "model" : "models"}${audit.olderModels ? `; ${audit.olderModels} older (use estimates table to inspect them)` : ""}`
     : "No fitted models.";
   if (!models.length) {
     const prompt = document.createElement("p");
     prompt.textContent =
       "Run a model, then store it with estimates store name.";
     root.append(prompt);
+    showCoefficients();
     return;
   }
   const heading = document.createElement("h3");
@@ -654,10 +710,21 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     root.append(compareHeading);
     for (const pair of comparisons) {
       const item = document.createElement("li");
-      item.textContent =
+      const description =
         pair.overlap === null
           ? `${pair.a} and ${pair.b}: sample identity unavailable.`
           : `${pair.a} and ${pair.b}: ${pair.overlap} shared observations; ${pair.onlyA} only in ${pair.a}; ${pair.onlyB} only in ${pair.b}.`;
+      const changed = [
+        pair.sameOutcome === false ? "outcome" : null,
+        pair.sameTerms === false ? "terms" : null,
+        pair.sameInference === false ? "inference or weights" : null,
+      ].filter(Boolean);
+      const unknown = [
+        pair.sameOutcome,
+        pair.sameTerms,
+        pair.sameInference,
+      ].some((value) => value === null);
+      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices are unavailable for comparison." : "Outcome, terms, and inference choices match."}`;
       pairs.append(item);
     }
     root.append(pairs);
@@ -666,7 +733,9 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   note.textContent =
     "Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged.";
   root.append(note);
+  showCoefficients();
 }
+$("console-model-term-filter").addEventListener("input", showCoefficients);
 function showVariables(memory) {
   memoryNow = memory;
   showModelAudit(memory.modelAudit);

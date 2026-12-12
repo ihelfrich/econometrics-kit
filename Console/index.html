@@ -16,7 +16,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=0d75b4681d" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=4313cd01fb" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -276,6 +276,22 @@
               Run a model, then store it with <code>estimates store name</code>.
             </p>
           </div>
+          <p
+            class="console-find console-model-filter"
+            id="console-model-tools"
+            hidden
+          >
+            <label for="console-model-term-filter">Find a coefficient</label>
+            <input
+              id="console-model-term-filter"
+              type="search"
+              spellcheck="false"
+            />
+          </p>
+          <div
+            id="console-coefficient-table"
+            class="console-model-table-scroll"
+          ></div>
         </details>
         <details class="console-drawer" id="drawer-variables">
           <summary>
@@ -494,7 +510,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=0d75b4681d"></script>
+    <script type="module" src="../assets/js/console.js?v=4313cd01fb"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>
