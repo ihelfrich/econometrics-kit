@@ -52,6 +52,87 @@ estimates store late`);
   assert.deepEqual(changed.memory.modelAudit.models, audit.models);
 });
 
+test("absorbed and panel fits compare their fit-time outcomes and input weights", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 12
+generate id = ceil(_n/3)
+generate t = mod(_n-1,3)+1
+generate x = _n
+generate y = 2*x + id + t + mod(_n,2)
+generate w = id + 1
+quietly areg y x [aw=w], absorb(id)
+estimates store absorbed
+xtset id t
+replace y = y + 4 if t == 2
+replace w = w + 1 if id == 1
+quietly xtreg y x [aw=w], fe
+estimates store panel`);
+  assert.equal(result.rc, 0);
+  const audit = result.memory.modelAudit;
+  assert.deepEqual(
+    audit.models.map((model) => [
+      model.command,
+      model.reference,
+      model.inputWeightSummary?.distinctRows,
+      model.outcomeValueSummary?.distinctRows,
+    ]),
+    [
+      ["areg", "t(7)", 12, 12],
+      ["xtreg", "t(7)", 12, 12],
+    ],
+  );
+  assert.ok(
+    audit.models[0].coefficients.find((entry) => entry.term === "x")?.interval,
+  );
+  assert.equal(audit.models[0].fit.rSquared !== null, true);
+  assert.equal(audit.comparisons[0].sameInputWeights, false);
+  assert.equal(audit.comparisons[0].differentInputWeightRows, 3);
+  assert.equal(audit.comparisons[0].sameOutcomeValues, false);
+  assert.equal(audit.comparisons[0].differentOutcomeRows, 4);
+  assert.equal(audit.comparisons[0].sameDesignFingerprint, null);
+  const later = session.run("gsort -x\nreplace y = y + 10\nreplace w = w + 10");
+  assert.equal(later.rc, 0);
+  assert.deepEqual(later.memory.modelAudit, audit);
+});
+
+test("absorbed and panel input summaries include only complete weighted rows", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 12
+generate id = ceil(_n/3)
+generate t = mod(_n-1,3)+1
+generate x = _n
+generate y = x + id + mod(_n,2)
+generate w = id + 1
+replace y = . if t == 3
+replace w = . if id == 4
+quietly areg y x [aw=w], absorb(id)
+estimates store absorbed
+xtset id t
+quietly xtreg y x [aw=w], fe
+estimates store panel`);
+  assert.equal(result.rc, 0);
+  for (const model of result.memory.modelAudit.models) {
+    assert.equal(model.observations, 6);
+    assert.deepEqual(model.inputWeightSummary, {
+      distinctRows: 6,
+      minimum: 2,
+      maximum: 4,
+    });
+    assert.deepEqual(model.outcomeValueSummary, {
+      distinctRows: 6,
+      minimum: 3,
+      maximum: 11,
+    });
+    assert.equal("inputWeightSource" in model, false);
+    assert.equal("outcomeSource" in model, false);
+  }
+  assert.equal(result.memory.modelAudit.comparisons[0].overlap, 6);
+  assert.equal(result.memory.modelAudit.comparisons[0].sameInputWeights, true);
+  assert.equal(result.memory.modelAudit.comparisons[0].sameOutcomeValues, true);
+});
+
 test("separate datasets never acquire false shared sample identities", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear
