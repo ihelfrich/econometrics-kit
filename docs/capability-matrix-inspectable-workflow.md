@@ -67,6 +67,17 @@ reported 217 MB. The fingerprint arrays themselves hold 25.6 MB across the
 20 fits. These are one-point measurements, not peak or device-class limits;
 this workload may be unsuitable for memory-constrained devices.
 
+The audit now reuses fit-time sample and pairwise input comparisons while the
+same stored model objects remain in view. It still reads display choices and
+the active `e(sample)` marker on every refresh. A new fit, changed fit-time
+source, or dropped estimate changes the relevant cache keys; later data edits
+do not rewrite a stored comparison. In one local Node 24 probe with 160,000
+rows, 20 weighted two-predictor fits, and 190 model pairs, three repeated
+`display 1` runs took 880, 795, and 726 ms before this cache. The same probe
+after the change took 3.5, 2.9, and 2.9 ms. These are single-run development
+measurements, not a browser or device guarantee; the first audit after fitting
+a new model still computes its new pairwise comparisons.
+
 ## Panel clustering (draft candidate)
 
 `xtreg, fe` and `xtreg, re` now accept `vce(cluster clustvar)` when every panel lies within one cluster. A missing cluster value removes that observation from the fit. The covariance sums scores at the requested cluster level, uses the number of those clusters in its small-sample factor, and records the variable and count with the result. Fixed-effects coefficient inference uses `t(C − 1)`; random-effects coefficients use the normal reference, as in the corresponding Stata tables. The Models drawer retains that choice, its 95% intervals, and a warning when there are fewer than ten independent clusters. The warning is a prompt to examine inference sensitivity, not a rule that ten clusters suffice. One cluster yields no usable cluster-robust uncertainty, so this runtime refuses the fit while preserving the previous result. Crossed panels fail with `panels are not nested within clusters`. The drawer records a fit-time sample route for supported fixed-, random-, and between-effects fits: command selection, nonmissing panel ID, nonmissing time for fixed effects, nonmissing requested cluster, usable weight, and complete model variables. Counts at each stage use distinct source rows; frequency-weighted reported N can be larger. Variable-specific missing counts are conditional on earlier exclusions and may overlap. The route starts with rows already in memory. For each exclusion stage, the drawer loads fit-time observation numbers in pages of 50 on demand. A surviving observation can open in the Data browser at its current position; its current values may have changed. Dropped observations remain in the fit-time list without a current-row link. Multiway clustering, wild-cluster bootstrap inference, and clustered `xtreg, be` remain unsupported.
