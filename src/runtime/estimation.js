@@ -1391,6 +1391,14 @@ export function fit(session, parsed, by) {
   for (const [stage, accepted] of [rows, sample, acceptedCluster].entries())
     for (const row of accepted) exclusionReason[row] = stage + 2;
   for (const row of acceptedWeight) exclusionReason[row] = 0;
+  // Keep the values supplied by the weight expression for distinct source
+  // rows. Estimation may rescale them or expand frequency-weighted rows.
+  const inputWeights = wtype
+    ? {
+        rows: Uint32Array.from(acceptedWeight),
+        values: Float64Array.from(acceptedWeight, (row) => raw[row]),
+      }
+    : null;
   return {
     command: "regress",
     depvar: dependent.name,
@@ -1428,6 +1436,7 @@ export function fit(session, parsed, by) {
     ...(vceName && !cluster ? { vceName, hcKind: hc } : {}),
     sumW,
     wtype,
+    inputWeights,
     // Each sample row's analytic, sampling or importance weight (rescaled),
     // which margins averages with; frequency weights repeat the rows.
     ...(w ? { weights: w } : {}),

@@ -1034,6 +1034,14 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     const fit = model.fit;
     detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
     item.append(title, detail);
+    if (model.inputWeightSummary) {
+      const held = model.inputWeightSummary,
+        summary = document.createElement("p"),
+        format = (value) =>
+          value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
+      summary.textContent = `Input weights at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations, before estimator scaling.`;
+      item.append(summary);
+    }
     for (const message of model.warnings ?? []) {
       const warning = document.createElement("p");
       warning.className = "console-model-sample-warning";
@@ -1207,12 +1215,16 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         pair.sameTerms === false ? "terms or estimability" : null,
         pair.sameInference === false ? "inference or weights" : null,
         pair.sameWeightExpression === false ? "weight expression" : null,
+        pair.differentInputWeightRows
+          ? `input weight values on ${pair.differentInputWeightRows} of ${pair.inputWeightRowsCompared} shared observations`
+          : null,
       ].filter(Boolean);
       const unknown = [
         pair.sameOutcome,
         pair.sameTerms,
         pair.sameInference,
         pair.sameWeightExpression,
+        pair.sameInputWeights,
       ].some((value) => value === null);
       item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices are unavailable for comparison." : "Outcome, terms, estimability, and recorded inference choices match. Underlying data values may differ."}`;
       pairs.append(item);

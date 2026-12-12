@@ -98,6 +98,98 @@ function publicSampleAudit(model) {
   return summary;
 }
 
+function inputWeightAudit(model) {
+  const held = model.inputWeights,
+    ids = model.fitRowIds;
+  if (
+    !held ||
+    !(held.rows instanceof Uint32Array) ||
+    !(held.values instanceof Float64Array) ||
+    !ids ||
+    held.rows.length !== held.values.length
+  )
+    return { summary: null, source: null };
+  let minimum = Infinity,
+    maximum = -Infinity;
+  for (let i = 0; i < held.rows.length; i++) {
+    const id = ids[held.rows[i]],
+      value = held.values[i];
+    if (id === undefined || !Number.isFinite(value))
+      return { summary: null, source: null };
+    minimum = Math.min(minimum, value);
+    maximum = Math.max(maximum, value);
+  }
+  return {
+    summary: held.rows.length
+      ? { distinctRows: held.rows.length, minimum, maximum }
+      : null,
+    source: { rows: held.rows, values: held.values, ids },
+  };
+}
+
+function inputWeightMap(source) {
+  if (!source) return null;
+  const values = new Map();
+  for (let i = 0; i < source.rows.length; i++)
+    values.set(source.ids[source.rows[i]], source.values[i]);
+  return values;
+}
+
+function compareInputWeights(a, b, shared, leftCache) {
+  const unknown = {
+    sameInputWeights: null,
+    inputWeightRowsCompared: null,
+    differentInputWeightRows: null,
+  };
+  if (!shared || a.weight !== b.weight) return unknown;
+  if (!a.weight)
+    return {
+      sameInputWeights: true,
+      inputWeightRowsCompared: shared,
+      differentInputWeightRows: 0,
+    };
+  if (!a.inputWeightSource || !b.inputWeightSource) return unknown;
+  const left = a.inputWeightSource,
+    right = b.inputWeightSource;
+  // Most specifications use the same observations in the same order. Their
+  // fit identities can be compared directly without allocating a lookup.
+  if (left.rows.length === shared && right.rows.length === shared) {
+    let aligned = true;
+    for (let i = 0; i < shared; i++)
+      if (left.ids[left.rows[i]] !== right.ids[right.rows[i]]) {
+        aligned = false;
+        break;
+      }
+    if (aligned) {
+      let different = 0;
+      for (let i = 0; i < shared; i++)
+        if (left.values[i] !== right.values[i]) different++;
+      return {
+        sameInputWeights: different === 0,
+        inputWeightRowsCompared: shared,
+        differentInputWeightRows: different,
+      };
+    }
+  }
+  const leftWeights = (leftCache.values ??= inputWeightMap(left));
+  if (!leftWeights) return unknown;
+  let compared = 0,
+    different = 0;
+  for (let i = 0; i < right.rows.length; i++) {
+    const id = right.ids[right.rows[i]];
+    if (leftWeights.has(id)) {
+      compared++;
+      if (leftWeights.get(id) !== right.values[i]) different++;
+    }
+  }
+  if (compared !== shared) return unknown;
+  return {
+    sameInputWeights: different === 0,
+    inputWeightRowsCompared: compared,
+    differentInputWeightRows: different,
+  };
+}
+
 function listedModels(session) {
   const stored = [...(session.storedEstimates ?? [])],
     models = stored.slice(-MAX_MODELS).map(([name, entry]) => ({
@@ -171,49 +263,54 @@ export function sampleExclusions(
 
 export function modelAudit(session) {
   const { models, olderModels } = listedModels(session);
-  const records = models.map(({ name, model }) => ({
-    name,
-    command: model.shownFit?.command ?? model.command ?? "",
-    specification:
-      typeof model.shownFit?.body === "string"
-        ? `${model.shownFit.command} ${model.shownFit.body.trim()}`.trim()
-        : null,
-    outcome: model.depvar ?? "",
-    observations: model.N ?? model.sample?.length ?? null,
-    covariance:
-      model.vce === "cluster" && model.clusterName
-        ? `clustered by ${model.clusterName}`
-        : (model.vceName ?? model.vce ?? "not recorded"),
-    weight: model.wtype ?? null,
-    weightExpression:
-      typeof model.wexp === "string"
-        ? model.wexp.replace(/^=\s*/, "").trim()
-        : null,
-    clusters: Number.isInteger(model.clusters) ? model.clusters : null,
-    warnings: Array.isArray(model.warnings) ? model.warnings : [],
-    reference:
-      (model.command === "regress" ||
-        (model.command === "xtreg" && model.dist === "t")) &&
-      recorded(model.df_r) !== null
-        ? `t(${model.df_r})`
-        : model.command === "xtreg" && model.dist === "z"
-          ? "normal"
+  const records = models.map(({ name, model }) => {
+    const inputWeights = inputWeightAudit(model);
+    return {
+      name,
+      command: model.shownFit?.command ?? model.command ?? "",
+      specification:
+        typeof model.shownFit?.body === "string"
+          ? `${model.shownFit.command} ${model.shownFit.body.trim()}`.trim()
           : null,
-    fit:
-      model.command === "regress"
-        ? {
-            rSquared: recorded(model.r2),
-            adjustedRSquared: recorded(model.r2_a),
-            rootMse: recorded(model.rmse),
-          }
-        : null,
-    sampleAudit:
-      model.command === "regress" || model.command === "xtreg"
-        ? publicSampleAudit(model)
-        : null,
-    coefficients: coefficients(model),
-    sample: sampleIds(model),
-  }));
+      outcome: model.depvar ?? "",
+      observations: model.N ?? model.sample?.length ?? null,
+      covariance:
+        model.vce === "cluster" && model.clusterName
+          ? `clustered by ${model.clusterName}`
+          : (model.vceName ?? model.vce ?? "not recorded"),
+      weight: model.wtype ?? null,
+      weightExpression:
+        typeof model.wexp === "string"
+          ? model.wexp.replace(/^=\s*/, "").trim()
+          : null,
+      inputWeightSummary: inputWeights.summary,
+      inputWeightSource: inputWeights.source,
+      clusters: Number.isInteger(model.clusters) ? model.clusters : null,
+      warnings: Array.isArray(model.warnings) ? model.warnings : [],
+      reference:
+        (model.command === "regress" ||
+          (model.command === "xtreg" && model.dist === "t")) &&
+        recorded(model.df_r) !== null
+          ? `t(${model.df_r})`
+          : model.command === "xtreg" && model.dist === "z"
+            ? "normal"
+            : null,
+      fit:
+        model.command === "regress"
+          ? {
+              rSquared: recorded(model.r2),
+              adjustedRSquared: recorded(model.r2_a),
+              rootMse: recorded(model.rmse),
+            }
+          : null,
+      sampleAudit:
+        model.command === "regress" || model.command === "xtreg"
+          ? publicSampleAudit(model)
+          : null,
+      coefficients: coefficients(model),
+      sample: sampleIds(model),
+    };
+  });
   records.forEach((record, k) => {
     record.sampleMarkerChanged = sampleMarkerChanged(
       session,
@@ -222,10 +319,11 @@ export function modelAudit(session) {
     );
   });
   const comparisons = [];
-  for (let i = 0; i < records.length; i++)
+  for (let i = 0; i < records.length; i++) {
+    const a = records[i],
+      leftCache = { values: null };
     for (let j = i + 1; j < records.length; j++) {
-      const a = records[i],
-        b = records[j],
+      const b = records[j],
         choices = {
           sameTerms:
             a.coefficients && b.coefficients
@@ -253,7 +351,13 @@ export function modelAudit(session) {
           sameOutcome: a.outcome && b.outcome ? a.outcome === b.outcome : null,
         };
       if (!a.sample || !b.sample) {
-        comparisons.push({ a: a.name, b: b.name, overlap: null, ...choices });
+        comparisons.push({
+          a: a.name,
+          b: b.name,
+          overlap: null,
+          ...choices,
+          ...compareInputWeights(a, b, 0, leftCache),
+        });
         continue;
       }
       let shared = 0;
@@ -265,11 +369,13 @@ export function modelAudit(session) {
         onlyA: a.sample.size - shared,
         onlyB: b.sample.size - shared,
         ...choices,
+        ...compareInputWeights(a, b, shared, leftCache),
       });
     }
+  }
   return {
     olderModels,
-    models: records.map(({ sample, ...record }) => ({
+    models: records.map(({ sample, inputWeightSource, ...record }) => ({
       ...record,
       sampleKnown: sample !== null,
     })),

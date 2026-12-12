@@ -33,6 +33,9 @@ estimates store late`);
       sameTerms: true,
       sameInference: true,
       sameWeightExpression: true,
+      sameInputWeights: true,
+      inputWeightRowsCompared: 2,
+      differentInputWeightRows: 0,
       sameOutcome: true,
     },
   ]);
@@ -81,6 +84,9 @@ estimates store adjusted`);
     sameTerms: false,
     sameInference: false,
     sameWeightExpression: true,
+    sameInputWeights: true,
+    inputWeightRowsCompared: 12,
+    differentInputWeightRows: 0,
     sameOutcome: true,
   });
   const adjusted = result.memory.modelAudit.models[1].coefficients;
@@ -121,6 +127,9 @@ estimates store second`);
     sameTerms: true,
     sameInference: true,
     sameWeightExpression: false,
+    sameInputWeights: false,
+    inputWeightRowsCompared: 12,
+    differentInputWeightRows: 12,
     sameOutcome: true,
   });
   const changed = session.run("replace w1 = 100");
@@ -129,6 +138,59 @@ estimates store second`);
     changed.memory.modelAudit.models,
     result.memory.modelAudit.models,
   );
+});
+
+test("the same weight expression exposes changed input values at fit", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 8
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = _n + 1
+quietly regress y x [aw=w]
+estimates store first
+replace w = w + 1 if _n <= 3
+quietly regress y x [aw=w]
+estimates store second`);
+  assert.equal(result.rc, 0);
+  const audit = result.memory.modelAudit;
+  assert.deepEqual(
+    audit.models.map((model) => model.inputWeightSummary),
+    [
+      { distinctRows: 8, minimum: 2, maximum: 9 },
+      { distinctRows: 8, minimum: 3, maximum: 9 },
+    ],
+  );
+  assert.equal("inputWeightValues" in audit.models[0], false);
+  assert.equal(audit.comparisons[0].sameWeightExpression, true);
+  assert.equal(audit.comparisons[0].sameInputWeights, false);
+  assert.equal(audit.comparisons[0].inputWeightRowsCompared, 8);
+  assert.equal(audit.comparisons[0].differentInputWeightRows, 3);
+  assert.equal(session.run("gsort -x").rc, 0);
+  assert.equal(session.run("replace w = 100").rc, 0);
+  assert.deepEqual(session.run("drop in 1").memory.modelAudit, audit);
+});
+
+test("input-weight comparison follows row identities after sorting and restriction", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 8
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = _n + 1
+quietly regress y x [aw=w]
+estimates store first
+gsort -x
+replace w = w + 1 if x <= 3
+quietly regress y x [aw=w] if x >= 3
+estimates store second`);
+  assert.equal(result.rc, 0);
+  const comparison = result.memory.modelAudit.comparisons[0];
+  assert.equal(comparison.overlap, 6);
+  assert.equal(comparison.sameWeightExpression, true);
+  assert.equal(comparison.sameInputWeights, false);
+  assert.equal(comparison.inputWeightRowsCompared, 6);
+  assert.equal(comparison.differentInputWeightRows, 1);
 });
 
 test("a collinear term becoming estimable is shown as a model change", () => {
