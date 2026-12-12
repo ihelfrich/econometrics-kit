@@ -91,7 +91,12 @@ estimates store second`);
   await expect(audit).toContainText(
     "12 shared observations; 0 only in first; 0 only in second",
   );
-  await expect(audit).toContainText("Also changed: weight expression.");
+  await expect(audit).toContainText(
+    "Also changed: weight expression, input weight values on 12 of 12 shared observations.",
+  );
+  await expect(audit).toContainText(
+    "Input weights at fit: 2 to 13 across 12 distinct source observations",
+  );
   const commands = audit.locator(".console-model-command");
   await expect(commands).toHaveCount(2);
   await commands.first().locator("summary").click();
@@ -100,6 +105,40 @@ estimates store second`);
   );
   await expect(commands.last().locator("code")).toHaveText(
     "regress y x [aw=w2]",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer detects changed weights behind the same expression", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 8
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = _n + 1
+quietly regress y x [aw=w]
+estimates store first
+replace w = w + 1 if _n <= 3
+quietly regress y x [aw=w]
+estimates store second`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 10 commands",
+  );
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText(
+    "Input weights at fit: 2 to 9 across 8 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Input weights at fit: 3 to 9 across 8 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Also changed: input weight values on 3 of 8 shared observations.",
   );
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
