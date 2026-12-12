@@ -1042,6 +1042,14 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       summary.textContent = `Input weights at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations, before estimator scaling.`;
       item.append(summary);
     }
+    if (model.outcomeValueSummary) {
+      const held = model.outcomeValueSummary,
+        summary = document.createElement("p"),
+        format = (value) =>
+          value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
+      summary.textContent = `Outcome at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations.`;
+      item.append(summary);
+    }
     for (const message of model.warnings ?? []) {
       const warning = document.createElement("p");
       warning.className = "console-model-sample-warning";
@@ -1211,7 +1219,10 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
           ? `${pair.a} and ${pair.b}: sample identity unavailable.`
           : `${pair.a} and ${pair.b}: ${pair.overlap} shared observations; ${pair.onlyA} only in ${pair.a}; ${pair.onlyB} only in ${pair.b}.`;
       const changed = [
-        pair.sameOutcome === false ? "outcome" : null,
+        pair.sameOutcome === false ? "outcome variable" : null,
+        pair.differentOutcomeRows
+          ? `outcome values on ${pair.differentOutcomeRows} of ${pair.outcomeRowsCompared} shared observations`
+          : null,
         pair.sameTerms === false ? "terms or estimability" : null,
         pair.sameCovarianceAndWeightType === false
           ? "covariance choice or weight type"
@@ -1226,13 +1237,14 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       ].filter(Boolean);
       const unknown = [
         pair.sameOutcome,
+        pair.sameOutcomeValues,
         pair.sameTerms,
         pair.sameCovarianceAndWeightType,
         pair.sameReference,
         pair.sameWeightExpression,
         pair.sameInputWeights,
       ].some((value) => value === null);
-      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices are unavailable for comparison." : "Outcome, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. Other data values may differ."}`;
+      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. Predictor values may differ."}`;
       pairs.append(item);
     }
     root.append(pairs);

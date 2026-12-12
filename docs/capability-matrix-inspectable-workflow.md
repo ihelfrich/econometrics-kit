@@ -15,6 +15,15 @@ This matrix describes the candidate Console workflow built from the December 202
 
 ## Weight comparison workload probe
 
+For supported `regress` fits, the audit also retains the outcome values used
+for each distinct fitted source observation. It reports their fit-time range
+and the exact count of changed outcome values on shared observations, even
+when both commands name the same outcome variable. The fit-time copy survives
+later edits, sorting, and dropped rows. Frequency-weight expansion does not
+multiply these stored rows. The audit does not yet compare predictor values or
+offer fit-time outcome comparisons for other estimators. The stored outcome
+values are transferred to the UI only as a range and comparison counts.
+
 The pairwise comparison distinguishes covariance choice and weight type from
 the reference distribution and its degrees of freedom. It compares realized
 input weight values only on shared source observations; matching expressions
@@ -29,6 +38,14 @@ These are single-run measurements of this candidate, not browser memory limits
 or a guarantee for a particular device. The UI still bounds the visible model
 list at 20; a practitioner with many large weighted fits should export work
 regularly and expect model comparison to take noticeable time.
+
+A separate single-run Node 24 probe after outcome capture used 160,000 rows,
+20 weighted fits, and 190 pairwise comparisons. Refreshing the audit took
+727 ms on this Mac. The 20 outcome value arrays contain 25.6 MB of values;
+weighted fits reuse their already retained row-index arrays. The reported
+process heap after the probe was 231.9 MB, but a single heap reading does not
+measure peak memory or the typed-array backing store. These results do not
+establish performance on a phone or a lower-memory laptop.
 
 ## Panel clustering (draft candidate)
 

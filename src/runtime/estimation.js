@@ -1393,12 +1393,19 @@ export function fit(session, parsed, by) {
   for (const row of acceptedWeight) exclusionReason[row] = 0;
   // Keep the values supplied by the weight expression for distinct source
   // rows. Estimation may rescale them or expand frequency-weighted rows.
+  const fitRows = Uint32Array.from(acceptedWeight);
   const inputWeights = wtype
     ? {
-        rows: Uint32Array.from(acceptedWeight),
+        rows: fitRows,
         values: Float64Array.from(acceptedWeight, (row) => raw[row]),
       }
     : null;
+  // Keep the outcome actually fitted for distinct source rows. Later edits
+  // to the variable must not change the explanation of this estimate.
+  const outcomeValues = {
+    rows: fitRows,
+    values: Float64Array.from(acceptedWeight, (row) => dependent.data[row]),
+  };
   return {
     command: "regress",
     depvar: dependent.name,
@@ -1437,6 +1444,7 @@ export function fit(session, parsed, by) {
     sumW,
     wtype,
     inputWeights,
+    outcomeValues,
     // Each sample row's analytic, sampling or importance weight (rescaled),
     // which margins averages with; frequency weights repeat the rows.
     ...(w ? { weights: w } : {}),

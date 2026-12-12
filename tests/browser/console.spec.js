@@ -147,6 +147,33 @@ estimates store second`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer detects changed outcomes behind the same variable name", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page
+    .locator("#console-source")
+    .fill(
+      `clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nreplace y = y + 2 if _n <= 3\nquietly regress y x\nestimates store second`,
+    );
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText(
+    "Outcome at fit: 2 to 8 across 8 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Outcome at fit: 4 to 8 across 8 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Also changed: outcome values on 3 of 8 shared observations.",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("panel models show higher-level clustering and interval references", async ({
   page,
 }) => {
