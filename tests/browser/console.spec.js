@@ -139,6 +139,39 @@ replace y = y + 10 if id == 1`);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("Models drawer flags weak conditional within variation after a saved fit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 240
+generate id = ceil(_n/6)
+generate t = mod(_n-1,6)+1
+generate double x = t + sin(_n)
+generate double z = x + 1e-5*cos(2*_n)
+generate double y = 1 + 0.5*x - 0.3*z + id/5 + sin(3*_n)
+generate w = 1 + mod(id,3)
+xtset id t
+quietly xtreg y x z [aw=w], fe
+estimates store narrow
+replace y = y + 4 if id == 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 12 commands",
+  );
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText(
+    "Very little conditional within-panel variation remains for x, z",
+  );
+  const variation = audit.locator(".console-model-within-variation").first();
+  await variation.locator("summary").click();
+  await expect(variation).toContainText("1.42e-9% retained");
+  await expect(variation).toContainText("conditional RMS");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("Models drawer exposes fitted commands and distinguishes weight expressions", async ({
   page,
 }) => {

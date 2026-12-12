@@ -1077,8 +1077,13 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
               "aria-label",
               `${term.term} retained within variation`,
             );
+            const percent = 100 * term.retainedShare,
+              shownPercent =
+                percent > 0 && percent < 0.05
+                  ? percent.toExponential(2)
+                  : percent.toFixed(1);
             row.append(
-              `${(100 * term.retainedShare).toFixed(1)}% retained · raw RMS ${term.rawWithinRms.toPrecision(4)} · conditional RMS ${term.conditionalWithinRms.toPrecision(4)} `,
+              `${shownPercent}% retained · raw RMS ${term.rawWithinRms.toPrecision(4)} · conditional RMS ${term.conditionalWithinRms.toPrecision(4)} `,
               meter,
             );
           }

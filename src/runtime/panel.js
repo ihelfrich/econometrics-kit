@@ -893,14 +893,134 @@ function pivoted(columns, scale) {
 }
 // Least squares on columns given as arrays, weighted by w when it is
 // given; no constant is added. rss is the weighted sum of squares.
+function qrOls(columns, y, w) {
+  const n = y.length,
+    k = columns.length,
+    root = w ? w.map(Math.sqrt) : null,
+    q = [],
+    r = Array.from({ length: k }, () => new Array(k).fill(0));
+  for (let j = 0; j < k; j++) {
+    const v = Float64Array.from(
+      columns[j],
+      (value, i) => value * (root ? root[i] : 1),
+    );
+    const own = dot(v, v);
+    // A second pass suppresses loss of orthogonality when the two columns
+    // differ by very little. Normal equations square that condition number.
+    for (let pass = 0; pass < 2; pass++)
+      for (let i = 0; i < j; i++) {
+        const projected = dot(q[i], v);
+        r[i][j] += projected;
+        for (let row = 0; row < n; row++) v[row] -= projected * q[i][row];
+      }
+    const norm = Math.sqrt(dot(v, v));
+    if (!(own > 0) || !(norm > 1e-8 * Math.sqrt(own))) return null;
+    r[j][j] = norm;
+    for (let row = 0; row < n; row++) v[row] /= norm;
+    q.push(v);
+  }
+  const right = q.map((column) =>
+      column.reduce(
+        (total, value, i) => total + value * y[i] * (root ? root[i] : 1),
+        0,
+      ),
+    ),
+    b = new Array(k).fill(0),
+    triangularInverse = Array.from({ length: k }, () => new Array(k).fill(0));
+  for (let i = k - 1; i >= 0; i--) {
+    b[i] =
+      (right[i] -
+        r[i].reduce(
+          (total, value, j) => total + (j > i ? value * b[j] : 0),
+          0,
+        )) /
+      r[i][i];
+    for (let j = i; j < k; j++) {
+      let remainder = i === j ? 1 : 0;
+      for (let h = i + 1; h < k; h++)
+        remainder -= r[i][h] * triangularInverse[h][j];
+      triangularInverse[i][j] = remainder / r[i][i];
+    }
+  }
+  const inverse = triangularInverse.map((row) =>
+      triangularInverse.map((other) => dot(row, other)),
+    ),
+    residuals = y.map(
+      (value, i) =>
+        value -
+        b.reduce(
+          (total, coefficient, j) => total + coefficient * columns[j][i],
+          0,
+        ),
+    ),
+    rss = residuals.reduce(
+      (total, value, i) => total + (w ? w[i] : 1) * value * value,
+      0,
+    );
+  if (
+    b.some((value) => !Number.isFinite(value)) ||
+    inverse.some((row) => row.some((value) => !Number.isFinite(value))) ||
+    !Number.isFinite(rss)
+  )
+    return null;
+  return {
+    b,
+    inverse,
+    residuals,
+    rss,
+    k,
+    solve: "reorthogonalized QR",
+    orthogonal: q,
+    inverseR: triangularInverse,
+  };
+}
+
+function qrClusterCovariance(fit, clusters, members, w, scale) {
+  const size = fit.k,
+    meat = Array.from({ length: size }, () => new Array(size).fill(0));
+  // Map each cluster's orthogonal-design score to coefficient coordinates
+  // before taking outer products. This avoids cancellation in B M B.
+  for (const key of clusters) {
+    const scoreQ = new Array(size).fill(0);
+    for (const i of members.get(key)) {
+      const weightedResidual = Math.sqrt(w ? w[i] : 1) * fit.residuals[i];
+      for (let a = 0; a < size; a++)
+        scoreQ[a] += fit.orthogonal[a][i] * weightedResidual;
+    }
+    const influence = fit.inverseR.map((row) => dot(row, scoreQ));
+    for (let a = 0; a < size; a++)
+      for (let c = 0; c < size; c++) meat[a][c] += influence[a] * influence[c];
+  }
+  const covariance = meat.map((row) => row.map((value) => scale * value));
+  if (covariance.some((row) => row.some((value) => !Number.isFinite(value))))
+    throw new StataError(
+      "cluster covariance could not be computed reliably",
+      198,
+    );
+  return covariance;
+}
+
 function ols(columns, y, w = null) {
   const k = columns.length,
     cross = w
       ? (a, b) => a.reduce((t, v, i) => t + w[i] * v * b[i], 0)
       : (a, b) => a.reduce((t, v, i) => t + v * b[i], 0),
-    inverse = invertSymmetric(
-      columns.map((a) => columns.map((b) => cross(a, b))),
+    gram = columns.map((a) => columns.map((b) => cross(a, b))),
+    inverse = invertSymmetric(gram);
+  if (
+    !inverse ||
+    inverse.some((row) => row.some((value) => !Number.isFinite(value))) ||
+    gram.some(
+      (row, j) => !Number.isFinite(row[j]) || row[j] * inverse[j][j] > 1e7,
+    )
+  ) {
+    const stable = qrOls(columns, y, w);
+    if (stable) return stable;
+    throw new StataError(
+      "the regressors are too collinear to fit reliably",
+      198,
     );
+  }
   if (!inverse) throw new StataError("the regressors are collinear", 198);
   const xy = columns.map((c) => cross(c, y)),
     b = inverse.map((row) => row.reduce((t, v, j) => t + v * xy[j], 0)),
@@ -1298,27 +1418,37 @@ function xtreg(session, text, ctx) {
     let slopeV = within.inverse.map((row) => row.map((v) => v * sigmaE2));
     df = dfFe;
     if (clustered) {
-      const size = K,
-        meat = Array.from({ length: size }, () => new Array(size).fill(0));
-      for (const key of clusterGroups) {
-        const score = new Array(size).fill(0);
-        for (const i of clusterMembers.get(key))
+      const scale = (C / (C - 1)) * ((nObs - 1) / (nObs - K - 1));
+      if (within.orthogonal) {
+        slopeV = qrClusterCovariance(
+          within,
+          clusterGroups,
+          clusterMembers,
+          wt,
+          scale,
+        );
+      } else {
+        const size = K,
+          meat = Array.from({ length: size }, () => new Array(size).fill(0));
+        for (const key of clusterGroups) {
+          const score = new Array(size).fill(0);
+          for (const i of clusterMembers.get(key))
+            for (let a = 0; a < size; a++)
+              score[a] +=
+                (wt ? wt[i] : 1) * (x[a][i] - xBar[a][i]) * within.residuals[i];
           for (let a = 0; a < size; a++)
-            score[a] +=
-              (wt ? wt[i] : 1) * (x[a][i] - xBar[a][i]) * within.residuals[i];
-        for (let a = 0; a < size; a++)
-          for (let c = 0; c < size; c++) meat[a][c] += score[a] * score[c];
-      }
-      const bm = within.inverse.map((row) =>
+            for (let c = 0; c < size; c++) meat[a][c] += score[a] * score[c];
+        }
+        const bm = within.inverse.map((row) =>
           meat[0].map((_, c) => row.reduce((t, v, k) => t + v * meat[k][c], 0)),
-        ),
-        scale = (C / (C - 1)) * ((nObs - 1) / (nObs - K - 1));
-      slopeV = bm.map((row) =>
-        within.inverse[0].map(
-          (_, c) =>
-            scale * row.reduce((t, v, k) => t + v * within.inverse[k][c], 0),
-        ),
-      );
+        );
+        slopeV = bm.map((row) =>
+          within.inverse[0].map(
+            (_, c) =>
+              scale * row.reduce((t, v, k) => t + v * within.inverse[k][c], 0),
+          ),
+        );
+      }
       df = C - 1;
     }
     const xMeans = x.map(wmean),
@@ -1372,27 +1502,31 @@ function xtreg(session, text, ctx) {
           design,
           y.map((v, i) => v - yBar[i] + yMean),
           wt,
-        ),
-        size = K + 1,
-        meat = Array.from({ length: size }, () => new Array(size).fill(0));
-      for (const key of clusterGroups) {
-        const score = new Array(size).fill(0);
-        for (const i of clusterMembers.get(key))
+        );
+      const scale = (C / (C - 1)) * ((nObs - 1) / (nObs - K - 1));
+      if (full.orthogonal)
+        V = qrClusterCovariance(full, clusterGroups, clusterMembers, wt, scale);
+      else {
+        const size = K + 1,
+          meat = Array.from({ length: size }, () => new Array(size).fill(0));
+        for (const key of clusterGroups) {
+          const score = new Array(size).fill(0);
+          for (const i of clusterMembers.get(key))
+            for (let a = 0; a < size; a++)
+              score[a] += (wt ? wt[i] : 1) * design[a][i] * full.residuals[i];
           for (let a = 0; a < size; a++)
-            score[a] += (wt ? wt[i] : 1) * design[a][i] * full.residuals[i];
-        for (let a = 0; a < size; a++)
-          for (let c = 0; c < size; c++) meat[a][c] += score[a] * score[c];
-      }
-      const bm = full.inverse.map((row) =>
+            for (let c = 0; c < size; c++) meat[a][c] += score[a] * score[c];
+        }
+        const bm = full.inverse.map((row) =>
           meat[0].map((_, c) => row.reduce((t, v, k) => t + v * meat[k][c], 0)),
-        ),
-        scale = (C / (C - 1)) * ((nObs - 1) / (nObs - K - 1));
-      V = bm.map((row) =>
-        full.inverse[0].map(
-          (_, c) =>
-            scale * row.reduce((t, v, k) => t + v * full.inverse[k][c], 0),
-        ),
-      );
+        );
+        V = bm.map((row) =>
+          full.inverse[0].map(
+            (_, c) =>
+              scale * row.reduce((t, v, k) => t + v * full.inverse[k][c], 0),
+          ),
+        );
+      }
       // With every regressor omitted the scores of the constant add to
       // zero in each panel: its variance, and the test, are not estimable.
       if (!K) {
@@ -1617,6 +1751,11 @@ function xtreg(session, text, ctx) {
         };
       })
     : null;
+  const weakWithinTerms = useFe
+    ? withinVariation.flatMap((held, k) =>
+        held?.retainedShare < 1e-6 ? [fullNames[k]] : [],
+      )
+    : [];
   // A compact, fit-time route for every source observation. Each row keeps
   // its first exclusion reason; no page of the data is copied into a model.
   const exclusionReason = new Uint8Array(data.n).fill(1);
@@ -1689,17 +1828,24 @@ function xtreg(session, text, ctx) {
       exclusionReason,
     },
     vce: clustered ? "cluster" : "conventional",
+    warnings: [
+      ...(clustered && C < 10
+        ? [
+            `Only ${C} independent clusters: conventional cluster-robust uncertainty and tests can be unreliable with few clusters. Check sensitivity with an inference method suited to the design.`,
+          ]
+        : []),
+      ...(weakWithinTerms.length
+        ? [
+            `Very little conditional within-panel variation remains for ${weakWithinTerms.join(", ")} after the other fitted slopes (under 0.0001% of raw within variation). Individual coefficients may be sensitive to small data changes; this does not assess exogeneity.`,
+          ]
+        : []),
+    ],
+    numericalSolve: within.solve ?? null,
     ...(clustered
       ? {
           clustvar: clusterVariable.name,
           clusterName: clusterVariable.name,
           clusters: C,
-          warnings:
-            C < 10
-              ? [
-                  `Only ${C} independent clusters: conventional cluster-robust uncertainty and tests can be unreliable with few clusters. Check sensitivity with an inference method suited to the design.`,
-                ]
-              : [],
         }
       : {}),
     wtype,
