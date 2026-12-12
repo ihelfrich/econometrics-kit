@@ -105,6 +105,10 @@ export function modelAudit(session) {
   const records = models.map(({ name, model }) => ({
     name,
     command: model.shownFit?.command ?? model.command ?? "",
+    specification:
+      typeof model.shownFit?.body === "string"
+        ? `${model.shownFit.command} ${model.shownFit.body.trim()}`.trim()
+        : null,
     outcome: model.depvar ?? "",
     observations: model.N ?? model.sample?.length ?? null,
     covariance:
@@ -112,6 +116,10 @@ export function modelAudit(session) {
         ? `clustered by ${model.clusterName}`
         : (model.vceName ?? model.vce ?? "not recorded"),
     weight: model.wtype ?? null,
+    weightExpression:
+      typeof model.wexp === "string"
+        ? model.wexp.replace(/^=\s*/, "").trim()
+        : null,
     clusters: Number.isInteger(model.clusters) ? model.clusters : null,
     reference:
       model.command === "regress" && recorded(model.df_r) !== null
@@ -146,11 +154,11 @@ export function modelAudit(session) {
           sameTerms:
             a.coefficients && b.coefficients
               ? a.coefficients
-                  .map((c) => c.term)
+                  .map((c) => `${c.term}\0${c.status}`)
                   .sort()
                   .join("\0") ===
                 b.coefficients
-                  .map((c) => c.term)
+                  .map((c) => `${c.term}\0${c.status}`)
                   .sort()
                   .join("\0")
               : null,
@@ -158,6 +166,14 @@ export function modelAudit(session) {
             a.covariance === "not recorded" || b.covariance === "not recorded"
               ? null
               : a.covariance === b.covariance && a.weight === b.weight,
+          sameWeightExpression:
+            a.weight !== b.weight
+              ? null
+              : !a.weight
+                ? true
+                : a.weightExpression === null || b.weightExpression === null
+                  ? null
+                  : a.weightExpression === b.weightExpression,
           sameOutcome: a.outcome && b.outcome ? a.outcome === b.outcome : null,
         };
       if (!a.sample || !b.sample) {

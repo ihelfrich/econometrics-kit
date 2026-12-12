@@ -937,8 +937,18 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       detail = document.createElement("span");
     title.textContent = model.name;
     const fit = model.fit;
-    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
+    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
     item.append(title, detail);
+    if (model.specification) {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        code = document.createElement("code");
+      details.className = "console-model-command";
+      summary.textContent = "Fitted command";
+      code.textContent = model.specification;
+      details.append(summary, code);
+      item.append(details);
+    }
     if (model.sampleMarkerChanged) {
       const warning = document.createElement("p");
       warning.className = "console-model-sample-warning";
@@ -1023,15 +1033,17 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
           : `${pair.a} and ${pair.b}: ${pair.overlap} shared observations; ${pair.onlyA} only in ${pair.a}; ${pair.onlyB} only in ${pair.b}.`;
       const changed = [
         pair.sameOutcome === false ? "outcome" : null,
-        pair.sameTerms === false ? "terms" : null,
+        pair.sameTerms === false ? "terms or estimability" : null,
         pair.sameInference === false ? "inference or weights" : null,
+        pair.sameWeightExpression === false ? "weight expression" : null,
       ].filter(Boolean);
       const unknown = [
         pair.sameOutcome,
         pair.sameTerms,
         pair.sameInference,
+        pair.sameWeightExpression,
       ].some((value) => value === null);
-      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices are unavailable for comparison." : "Outcome, terms, and inference choices match."}`;
+      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices are unavailable for comparison." : "Outcome, terms, estimability, and recorded inference choices match. Underlying data values may differ."}`;
       pairs.append(item);
     }
     root.append(pairs);
