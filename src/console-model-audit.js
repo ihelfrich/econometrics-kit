@@ -51,7 +51,9 @@ function coefficients(model) {
         (model.command === "xtreg" && model.dist === "t")) &&
       df > 0
         ? recorded(invttail(df, 0.025))
-        : model.command === "xtreg" && model.dist === "z"
+        : (model.command === "xtreg" && model.dist === "z") ||
+            (["logit", "probit", "poisson"].includes(model.command) &&
+              model.converged === true)
           ? recorded(invnormal(0.975))
           : null;
     return space.entries.map((entry, index) => {
@@ -448,6 +450,7 @@ export function modelAudit(session) {
     return {
       name,
       command: model.shownFit?.command ?? model.command ?? "",
+      estimator: model.command ?? "",
       specification:
         typeof model.shownFit?.body === "string"
           ? `${model.shownFit.command} ${model.shownFit.body.trim()}`.trim()
@@ -476,7 +479,32 @@ export function modelAudit(session) {
           ? `t(${model.df_r})`
           : model.command === "xtreg" && model.dist === "z"
             ? "normal"
-            : null,
+            : ["logit", "probit", "poisson"].includes(model.command)
+              ? "normal"
+              : null,
+      coefficientScale:
+        model.command === "logit"
+          ? "log odds"
+          : model.command === "probit"
+            ? "probit index"
+            : model.command === "poisson"
+              ? "log mean"
+              : ["regress", "areg", "xtreg"].includes(model.command)
+                ? "outcome units"
+                : null,
+      convergence: ["logit", "probit", "poisson"].includes(model.command)
+        ? {
+            converged: model.converged === true,
+            iterations: Number.isInteger(model.iterations)
+              ? model.iterations
+              : null,
+            perfectExcluded: Number.isInteger(model.perfectExcluded)
+              ? model.perfectExcluded
+              : null,
+            logLikelihood: recorded(model.ll),
+            pseudoRSquared: recorded(model.r2_p),
+          }
+        : null,
       fit:
         model.command === "regress" || model.command === "areg"
           ? {
@@ -517,6 +545,12 @@ export function modelAudit(session) {
     for (let j = i + 1; j < records.length; j++) {
       const b = records[j],
         choices = {
+          sameEstimator:
+            a.estimator && b.estimator ? a.estimator === b.estimator : null,
+          sameCoefficientScale:
+            a.coefficientScale && b.coefficientScale
+              ? a.coefficientScale === b.coefficientScale
+              : null,
           sameTerms:
             a.coefficients && b.coefficients
               ? a.coefficients

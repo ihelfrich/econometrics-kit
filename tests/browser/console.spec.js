@@ -621,6 +621,55 @@ estimates store clustered`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer keeps nonlinear convergence and coefficient scales explicit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 100
+generate x = (_n-50)/10
+generate y = mod(_n,3) == 0 | (x > 0 & mod(_n,5) == 0)
+generate z = _n == 1
+replace y = 1 in 1
+quietly logit y x z
+estimates store separated
+quietly logit y x if _n <= 80
+estimates store restricted`);
+  await page.locator("#console-run").click();
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit"),
+    plot = page.locator("#console-interval-plot");
+  await expect(audit).toContainText(
+    "1 complete-case row was excluded by perfect prediction.",
+  );
+  await expect(audit).toContainText("log odds coefficients");
+  await page.locator("#console-model-term-filter").fill("x");
+  await expect(plot).toContainText("Coefficient scale: log odds.");
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker"),
+  ).toHaveCount(2);
+  await page.locator("#console-source").fill(`quietly logit y x, iterate(1)
+estimates store stopped
+quietly poisson y x
+estimates store count`);
+  await page.locator("#console-run").click();
+  await expect(audit).toContainText(
+    "Convergence not achieved after 1 iteration.",
+  );
+  await expect(audit).toContainText("95% intervals are suppressed.");
+  await expect(audit).toContainText("log mean coefficients");
+  await expect(audit).toContainText(
+    "Also changed: estimator, coefficient scale",
+  );
+  await expect(plot).toContainText(
+    "A shared interval plot needs the same outcome and coefficient scale.",
+  );
+  await expect(plot.locator("svg")).toHaveCount(0);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("Models drawer explains fit-time exclusions and inference after data changes", async ({
   page,
 }) => {

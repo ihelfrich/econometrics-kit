@@ -831,7 +831,15 @@ function maximumLikelihood(kind) {
       side = (label, value) => `${label.padEnd(14)}=${value.padStart(pad)}`;
     // The exponentiated form asked for, which a prefix such as jackknife
     // reports too.
-    Object.assign(model, { chi2, p, r2_p: r2, eform: transform });
+    Object.assign(model, {
+      chi2,
+      p,
+      r2_p: r2,
+      eform: transform,
+      converged,
+      iterations: Math.max(0, log.length - 1),
+      perfectExcluded: complete.length - sample.length,
+    });
     session.estimates = model;
     session.results.e = {
       N: n,
