@@ -640,6 +640,209 @@ let known = null,
   // How the Variables list is ordered: by a column, or as in the data.
   variableOrder = null,
   modelAuditNow = { models: [], comparisons: [] };
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svgElement(tag, attributes, content) {
+  const element = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes))
+    element.setAttribute(name, String(value));
+  if (content !== undefined) element.textContent = content;
+  return element;
+}
+function showCoefficientIntervals(models, matching) {
+  const root = $("console-interval-plot");
+  root.replaceChildren();
+  root.hidden = true;
+  if (matching.length !== 1) return;
+  const term = matching[0],
+    rows = models.flatMap((model) => {
+      const coefficient = model.coefficients?.find(
+        (entry) => entry.term === term,
+      );
+      return coefficient?.interval
+        ? [{ name: model.name, outcome: model.outcome, ...coefficient }]
+        : [];
+    });
+  if (rows.length < 2 || new Set(rows.map((row) => row.outcome)).size !== 1)
+    return;
+  const low = Math.min(...rows.map((row) => row.interval.lower)),
+    high = Math.max(...rows.map((row) => row.interval.upper)),
+    spread = high - low || Math.max(1, Math.abs(high)) * 0.1,
+    padding = spread * 0.08,
+    domainLow = low - padding,
+    domainHigh = high + padding,
+    format = (value) => Number(value).toPrecision(5);
+  if (!Number.isFinite(domainLow) || !Number.isFinite(domainHigh)) {
+    root.textContent =
+      "A shared plot is unavailable at this numeric range. The interval bounds remain in the table.";
+    root.hidden = false;
+    return;
+  }
+  const heading = document.createElement("h4"),
+    note = document.createElement("p");
+  heading.textContent = `95% intervals for ${term}`;
+  note.textContent =
+    "Intervals use each fit's covariance and t reference. Compare sample overlap and inference choices above.";
+  const plotted = new Set(rows.map((row) => row.name)),
+    pairs = (modelAuditNow.comparisons ?? []).filter(
+      (pair) => plotted.has(pair.a) && plotted.has(pair.b),
+    );
+  if (pairs.some((pair) => pair.overlap === null))
+    note.textContent += " Sample identity is unavailable for a comparison.";
+  else if (pairs.some((pair) => pair.overlap === 0))
+    note.textContent +=
+      " At least two plotted fits share no source observations.";
+  else if (pairs.some((pair) => pair.onlyA > 0 || pair.onlyB > 0))
+    note.textContent += " The plotted fits use different samples.";
+  if (rows.length !== models.length)
+    note.textContent += ` ${models.length - rows.length} ${models.length - rows.length === 1 ? "model has" : "models have"} no interval for this term.`;
+  function draw(narrow) {
+    const width = narrow ? 340 : 680,
+      left = narrow ? 20 : 175,
+      right = narrow ? 320 : 650,
+      top = narrow ? 78 : 55,
+      step = narrow ? 62 : 36,
+      bottom = top + (rows.length - 1) * step + 25,
+      x = (value) =>
+        left +
+        ((value - domainLow) / (domainHigh - domainLow)) * (right - left),
+      svg = svgElement("svg", {
+        viewBox: `0 0 ${width} ${bottom}`,
+        role: "img",
+        class: narrow ? "console-interval-narrow" : "console-interval-wide",
+        "aria-label": `95% confidence intervals for ${term}, outcome ${rows[0].outcome}. ${rows.map((row) => `${row.name}: ${format(row.estimate)}, from ${format(row.interval.lower)} to ${format(row.interval.upper)}`).join("; ")}.`,
+      });
+    svg.append(
+      svgElement("line", {
+        x1: left,
+        x2: right,
+        y1: 34,
+        y2: 34,
+        class: "console-interval-axis",
+      }),
+    );
+    for (const [value, anchor] of [
+      [domainLow, "start"],
+      [domainHigh, "end"],
+    ])
+      svg.append(
+        svgElement(
+          "text",
+          {
+            x: x(value),
+            y: 24,
+            "text-anchor": anchor,
+            class: "console-interval-tick",
+          },
+          format(value),
+        ),
+      );
+    if (domainLow <= 0 && domainHigh >= 0) {
+      svg.append(
+        svgElement("line", {
+          x1: x(0),
+          x2: x(0),
+          y1: 34,
+          y2: bottom - 12,
+          class: "console-interval-zero",
+        }),
+      );
+      if (x(0) - left > 45 && right - x(0) > 45)
+        svg.append(
+          svgElement(
+            "text",
+            {
+              x: x(0),
+              y: 24,
+              "text-anchor": "middle",
+              class: "console-interval-tick",
+            },
+            "0",
+          ),
+        );
+    }
+    for (const [index, row] of rows.entries()) {
+      const y = top + index * step,
+        from = x(row.interval.lower),
+        to = x(row.interval.upper);
+      svg.append(
+        svgElement(
+          "text",
+          { x: 8, y: y + (narrow ? -16 : 4), class: "console-interval-name" },
+          row.name.length > 23 ? `${row.name.slice(0, 22)}…` : row.name,
+        ),
+        svgElement("line", {
+          x1: from,
+          x2: to,
+          y1: y,
+          y2: y,
+          class: "console-interval-whisker",
+        }),
+        svgElement("line", {
+          x1: from,
+          x2: from,
+          y1: y - 5,
+          y2: y + 5,
+          class: "console-interval-cap",
+        }),
+        svgElement("line", {
+          x1: to,
+          x2: to,
+          y1: y - 5,
+          y2: y + 5,
+          class: "console-interval-cap",
+        }),
+        svgElement("circle", {
+          cx: x(row.estimate),
+          cy: y,
+          r: 5,
+          class: "console-interval-point",
+        }),
+      );
+    }
+    return svg;
+  }
+  const wide = draw(false),
+    narrow = draw(true),
+    download = document.createElement("button");
+  download.type = "button";
+  download.className = "quiet-button console-interval-download";
+  download.textContent = "Download SVG";
+  download.addEventListener("click", () => {
+    const copy = wide.cloneNode(true),
+      colors = getComputedStyle(root),
+      color = (name, fallback) =>
+        colors.getPropertyValue(name).trim() || fallback,
+      ink = color("--ink", "#182434"),
+      muted = color("--muted", "#5a687a"),
+      blue = color("--green", "#1f50cd"),
+      paper = color("--pane", "#fff"),
+      height = wide.viewBox.baseVal.height,
+      style = svgElement(
+        "style",
+        {},
+        `text{font-family:Arial,sans-serif}.console-interval-axis,.console-interval-zero{stroke:${muted};stroke-width:1}.console-interval-zero{stroke-dasharray:3 3}.console-interval-tick{fill:${muted};font-size:11px}.console-interval-name{fill:${ink};font-size:12px}.console-interval-whisker,.console-interval-cap{stroke:${blue};stroke-width:2}.console-interval-point{fill:${blue};stroke:${paper};stroke-width:2}`,
+      );
+    copy.setAttribute("xmlns", SVG_NS);
+    copy.setAttribute("width", "680");
+    copy.setAttribute("height", String(height));
+    copy.prepend(
+      style,
+      svgElement("rect", { width: 680, height, fill: paper }),
+      svgElement("desc", {}, `${heading.textContent}. ${note.textContent}`),
+    );
+    const blob = new Blob([new XMLSerializer().serializeToString(copy)], {
+        type: "image/svg+xml;charset=utf-8",
+      }),
+      url = URL.createObjectURL(blob),
+      link = document.createElement("a");
+    link.href = url;
+    link.download = `coefficient-${term.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 60) || "term"}-95-ci.svg`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  root.append(heading, note, download, wide, narrow);
+  root.hidden = false;
+}
 function showCoefficients() {
   const root = $("console-coefficient-table"),
     models = modelAuditNow.models ?? [],
@@ -655,6 +858,8 @@ function showCoefficients() {
     shown = matching.slice(0, 40),
     format = (value) => (value === null ? "—" : Number(value).toPrecision(5));
   root.replaceChildren();
+  root.tabIndex = names.length ? 0 : -1;
+  showCoefficientIntervals(models, matching);
   $("console-model-tools").hidden = names.length === 0;
   if (!names.length) return;
   const table = document.createElement("table"),
@@ -662,7 +867,7 @@ function showCoefficients() {
     head = document.createElement("thead"),
     heading = document.createElement("tr"),
     body = document.createElement("tbody");
-  caption.textContent = `Fit-time coefficients and standard errors. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}`;
+  caption.textContent = `Fit-time coefficients (standard errors) and 95% t intervals where supported. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}`;
   table.append(caption);
   for (const label of ["Term", ...models.map((model) => model.name)]) {
     const cell = document.createElement("th");
@@ -681,11 +886,19 @@ function showCoefficients() {
     for (const model of models) {
       const cell = document.createElement("td"),
         coefficient = model.coefficients?.find((entry) => entry.term === name);
-      cell.textContent = !coefficient
-        ? "—"
-        : coefficient.status !== "estimated"
-          ? coefficient.status
-          : `${format(coefficient.estimate)} (${format(coefficient.standardError)})`;
+      if (!coefficient) cell.textContent = "—";
+      else if (coefficient.status !== "estimated")
+        cell.textContent = coefficient.status;
+      else {
+        const value = document.createElement("span"),
+          interval = document.createElement("span");
+        value.textContent = `${format(coefficient.estimate)} (${format(coefficient.standardError)})`;
+        interval.className = "console-model-cell-interval";
+        interval.textContent = coefficient.interval
+          ? `95% CI [${format(coefficient.interval.lower)}, ${format(coefficient.interval.upper)}]`
+          : "95% interval unavailable";
+        cell.append(value, interval);
+      }
       row.append(cell);
     }
     body.append(row);

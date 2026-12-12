@@ -16,7 +16,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=7f52ad1dce" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=06cd05182f" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -300,8 +300,15 @@
             />
           </p>
           <div
+            id="console-interval-plot"
+            class="console-interval-plot"
+            hidden
+          ></div>
+          <div
             id="console-coefficient-table"
             class="console-model-table-scroll"
+            aria-label="Coefficient comparison table"
+            tabindex="-1"
           ></div>
         </details>
         <details class="console-drawer" id="drawer-variables">
@@ -526,7 +533,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=7f52ad1dce"></script>
+    <script type="module" src="../assets/js/console.js?v=06cd05182f"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>
