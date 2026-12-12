@@ -64,6 +64,62 @@ estimates store late`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models drawer compares fit-time 95% intervals on one coefficient", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate x = _n
+generate group = ceil(_n / 3)
+generate double y = 1 + 0.7*x + mod(_n, 3)
+quietly regress y x
+estimates store conventional
+quietly regress y x, vce(cluster group)
+estimates store clustered`);
+  await page.locator("#console-run").click();
+  await drawer(page, "models");
+  const plot = page.locator("#console-interval-plot");
+  await expect(plot).toBeHidden();
+  await page.locator("#console-model-term-filter").fill("x");
+  await expect(plot).toBeVisible();
+  await expect(plot.locator("svg:visible")).toHaveAttribute(
+    "aria-label",
+    /95% confidence intervals for x, outcome y.*conventional.*clustered/,
+  );
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker"),
+  ).toHaveCount(2);
+  const table = page.locator("#console-coefficient-table");
+  await expect(table).toContainText("95% CI [0.50654, 0.83751]");
+  await expect(table).toContainText("95% CI [0.63132, 0.71274]");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "12 shared observations",
+  );
+  await page
+    .locator("#console-source")
+    .fill("quietly regress y x if x <= 8\nestimates store restricted");
+  await page.locator("#console-run").click();
+  await expect(plot).toContainText("The plotted fits use different samples.");
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker"),
+  ).toHaveCount(3);
+  const waiting = page.waitForEvent("download");
+  await plot.getByRole("button", { name: "Download SVG" }).click();
+  const artifact = await waiting;
+  expect(artifact.suggestedFilename()).toBe("coefficient-x-95-ci.svg");
+  const svg = await (
+    await import("node:fs/promises")
+  ).readFile(await artifact.path(), "utf8");
+  expect(svg).toContain("<svg");
+  expect(svg).toContain("<style");
+  expect(svg).toContain("95% intervals for x");
+  expect(svg).toContain("The plotted fits use different samples.");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("Models drawer explains fit-time exclusions and inference after data changes", async ({
   page,
 }) => {
@@ -858,10 +914,10 @@ test("a DTA file and an analysis script can be added, and a map started from the
   await expect(page.locator("#console-memory")).toContainText(
     "3 observations, 7 variables",
   );
-  await expect(page.locator(".console-tab")).toHaveText([
-    "main.do",
-    "extra_steps.do",
-  ]);
+  // The untouched example is replaced by the imported script; it is not
+  // kept as an empty second tab that looks like the student's work.
+  await expect(page.locator(".console-tab")).toHaveText(["extra_steps.do"]);
+  await expect(page.locator("#console-tabs-bar")).toBeHidden();
 
   // A file that is not data is refused with a reason.
   await page.locator("#console-file").setInputFiles({
@@ -913,7 +969,11 @@ test("the first screen is the editor, Run and Results; the rest is one step away
   await expect(page.locator(".console-menu-panel")).toBeHidden();
   await expect(page.locator("#console-tabs-bar")).toBeHidden();
   await expect(page.locator("#console-run-selection")).toBeHidden();
-  // The words a new visitor meets before doing anything are few.
+  // The save-state disclosure is visible before editing, so the first screen
+  // includes it alongside the controls and still keeps the copy concise.
+  await expect(page.locator("#console-save-state")).toContainText(
+    "Scripts saved in this browser",
+  );
   const words = await page.evaluate(() => {
     let count = 0;
     const walker = document.createTreeWalker(
@@ -933,7 +993,7 @@ test("the first screen is the editor, Run and Results; the rest is one step away
     }
     return count;
   });
-  expect(words).toBeLessThan(45);
+  expect(words).toBeLessThan(75);
   expect(words).toBeGreaterThan(5);
 
   // The menu opens, offers its groups, and closes on Escape and after a choice.

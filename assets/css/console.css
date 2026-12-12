@@ -489,6 +489,69 @@
 .console-sample-route ul {
   margin-top: 4px;
 }
+.console-interval-plot {
+  padding: 0 12px 10px;
+}
+.console-interval-plot h4 {
+  margin: 12px 0 2px;
+  font-size: 13px;
+}
+.console-interval-plot p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.console-interval-download {
+  margin: 8px 0 4px;
+}
+.console-interval-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--mono);
+}
+.console-interval-plot .console-interval-narrow {
+  display: none;
+}
+@media (max-width: 650px) {
+  .console-interval-plot .console-interval-wide {
+    display: none;
+  }
+  .console-interval-plot .console-interval-narrow {
+    display: block;
+  }
+}
+.console-interval-axis,
+.console-interval-zero {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.console-interval-zero {
+  stroke-dasharray: 3 3;
+}
+.console-interval-tick {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.console-interval-name {
+  fill: var(--ink);
+  font-size: 12px;
+}
+.console-interval-whisker,
+.console-interval-cap {
+  stroke: var(--green);
+  stroke-width: 2;
+}
+.console-interval-point {
+  fill: var(--green);
+  stroke: var(--pane);
+  stroke-width: 2;
+}
+.console-model-cell-interval {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
 .console-model-table-scroll {
   overflow-x: auto;
   max-width: 100%;

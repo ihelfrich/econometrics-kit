@@ -107,6 +107,62 @@ quietly regress y x, vce(cluster group)`);
   );
 });
 
+test("fit-time intervals use each regression's covariance and t reference", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 12
+generate x = _n
+generate group = ceil(_n / 3)
+generate double y = 1 + 0.7*x + mod(_n, 3)
+quietly regress y x
+estimates store conventional
+quietly regress y x, vce(cluster group)
+estimates store clustered`);
+  assert.equal(result.rc, 0);
+  const models = result.memory.modelAudit.models;
+  const expected = [
+    ["conventional", "t(10)", 0.50654216057571888, 0.83751378348022454],
+    ["clustered", "t(3)", 0.63131728120598318, 0.71273866284996024],
+  ];
+  // Independent R lm/vcov and sandwich::vcovCL(type="HC1") references.
+  for (const [index, [name, reference, lower, upper]] of expected.entries()) {
+    const model = models[index];
+    assert.equal(model.name, name);
+    assert.equal(model.reference, reference);
+    const x = model.coefficients.find((entry) => entry.term === "x");
+    assert.equal(x.status, "estimated");
+    assert.ok(Math.abs(x.interval.lower - lower) < 1e-12);
+    assert.ok(Math.abs(x.interval.upper - upper) < 1e-12);
+  }
+  const changed = consoleSession.run("replace y = 0");
+  assert.equal(changed.rc, 0);
+  assert.deepEqual(changed.memory.modelAudit.models, models);
+});
+
+test("omitted terms and unsupported reference distributions have no interval", () => {
+  const consoleSession = createConsoleSession();
+  const result = consoleSession.run(`clear
+set obs 8
+generate x = _n
+generate z = 2*x
+generate y = x + mod(_n, 2)
+quietly regress y x z`);
+  assert.equal(result.rc, 0);
+  const omitted = result.memory.modelAudit.models[0].coefficients.find(
+    (entry) => entry.status === "omitted",
+  );
+  assert.equal(omitted.interval, null);
+  const nonLinear = consoleSession.run(
+    "generate t = mod(_n, 2)\nquietly logit t x",
+  );
+  assert.equal(nonLinear.rc, 0);
+  assert.ok(
+    nonLinear.memory.modelAudit.models[0].coefficients.every(
+      (entry) => entry.interval === null,
+    ),
+  );
+});
+
 test("a fitted regression retains each sample-exclusion stage after later data edits", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear

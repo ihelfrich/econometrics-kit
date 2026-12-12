@@ -1,6 +1,7 @@
 // A read-only account of fitted models. Sample identities belong to the fit,
 // not to the dataset currently in memory, which may have changed since.
 import { coefficientSpace, stripeName } from "./runtime/estimation.js";
+import { invttail } from "./runtime/distributions.js";
 import { isMissing } from "./runtime/values.js";
 const MAX_MODELS = 20;
 const recorded = (value) =>
@@ -36,22 +37,45 @@ function sampleMarkerChanged(session, model, fitIds) {
 function coefficients(model) {
   try {
     const space = coefficientSpace(model);
+    const df = recorded(model.df_r);
+    // A regression interval uses the fit's own covariance matrix and the
+    // reference degrees of freedom used by its coefficient table.
+    const critical =
+      model.command === "regress" && df > 0
+        ? recorded(invttail(df, 0.025))
+        : null;
     return space.entries.map((entry, index) => {
       const estimate = space.b[index],
-        variance = space.V[index]?.[index];
-      return {
-        term: stripeName(entry),
-        estimate:
-          Number.isFinite(estimate) && !isMissing(estimate) ? estimate : null,
-        standardError:
-          Number.isFinite(variance) && !isMissing(variance) && variance >= 0
-            ? Math.sqrt(variance)
-            : null,
-        status: entry.omitted
+        variance = space.V[index]?.[index],
+        status = entry.omitted
           ? "omitted"
           : /(?:^|#)\d+b(?:\.|[LFDS])/.test(entry.name)
             ? "base"
             : "estimated",
+        standardError =
+          Number.isFinite(variance) && !isMissing(variance) && variance >= 0
+            ? Math.sqrt(variance)
+            : null,
+        interval =
+          status === "estimated" &&
+          recorded(estimate) !== null &&
+          standardError !== null &&
+          critical !== null
+            ? {
+                lower: recorded(estimate - critical * standardError),
+                upper: recorded(estimate + critical * standardError),
+              }
+            : null;
+      return {
+        term: stripeName(entry),
+        estimate:
+          Number.isFinite(estimate) && !isMissing(estimate) ? estimate : null,
+        standardError,
+        interval:
+          interval && interval.lower !== null && interval.upper !== null
+            ? interval
+            : null,
+        status,
       };
     });
   } catch {
