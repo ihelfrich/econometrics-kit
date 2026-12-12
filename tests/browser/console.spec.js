@@ -349,6 +349,60 @@ replace y = y + 1`);
   expect(accessibility.violations).toEqual([]);
 });
 
+test("Models drawer explains absorbed fit exclusions and opens a source row", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate group = ceil(_n/4)
+generate year = mod(_n-1,4)+1
+generate region = ceil(group/2)
+generate x = year + group/3
+generate y = 1 + 0.8*x + mod(_n,3) + group/5
+generate w = 1
+replace y = . if _n == 3
+replace x = . if _n == 4
+replace group = . if _n == 5
+replace region = . if _n == 6
+replace w = 0 if _n == 7
+quietly areg y x [aw=w] if _n >= 2, absorb(group) vce(cluster region)
+estimates store absorbed
+replace y = y + 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 16 commands",
+  );
+  await drawer(page, "models");
+  const route = page.locator(".console-sample-route");
+  await expect(route.locator("summary")).toHaveText(
+    "Sample route: 18 of 24 rows in memory at fit",
+  );
+  await route.locator("summary").click();
+  for (const note of [
+    "1 outside this command's if, in, or by selection",
+    "2 missing outcome or predictor value",
+    "1 missing outcome y",
+    "1 missing predictor x",
+    "1 missing absorbed ID group",
+    "1 missing cluster value region",
+    "1 missing or zero weight",
+  ])
+    await expect(route).toContainText(note);
+  const absorbed = route.locator("> ul > li").filter({
+    hasText: "missing absorbed ID group",
+  });
+  await absorbed.getByRole("button", { name: /Inspect observations/ }).click();
+  await expect(absorbed).toContainText(
+    "Fit observation 5; current observation 5",
+  );
+  await absorbed.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toHaveText("Showing browse in 5");
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
 test("excluded panel rows remain inspectable when the worker is unavailable", async ({
   page,
 }) => {

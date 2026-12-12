@@ -1121,28 +1121,56 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
                 6,
               ],
             ]
-          : [
-              [
-                audit.rowsInMemory - audit.selectedByCommand,
-                "outside this command's if, in, or by selection",
-                1,
-              ],
-              [
-                audit.selectedByCommand - audit.completeCases,
-                "missing outcome or predictor value",
-                2,
-              ],
-              [
-                audit.completeCases - audit.afterCluster,
-                "missing cluster value",
-                3,
-              ],
-              [
-                audit.afterCluster - audit.afterWeight,
-                "missing, zero, or disallowed weight",
-                4,
-              ],
-            ];
+          : audit.kind === "areg"
+            ? [
+                [
+                  audit.rowsInMemory - audit.selectedByCommand,
+                  "outside this command's if, in, or by selection",
+                  1,
+                ],
+                [
+                  audit.selectedByCommand - audit.completeCases,
+                  "missing outcome or predictor value",
+                  2,
+                ],
+                [
+                  audit.completeCases - audit.afterAbsorb,
+                  `missing absorbed ID ${audit.absorbVariable}`,
+                  3,
+                ],
+                [
+                  audit.afterAbsorb - audit.afterCluster,
+                  `missing cluster value ${audit.clusterVariable}`,
+                  4,
+                ],
+                [
+                  audit.afterCluster - audit.afterWeight,
+                  "missing or zero weight",
+                  5,
+                ],
+              ]
+            : [
+                [
+                  audit.rowsInMemory - audit.selectedByCommand,
+                  "outside this command's if, in, or by selection",
+                  1,
+                ],
+                [
+                  audit.selectedByCommand - audit.completeCases,
+                  "missing outcome or predictor value",
+                  2,
+                ],
+                [
+                  audit.completeCases - audit.afterCluster,
+                  "missing cluster value",
+                  3,
+                ],
+                [
+                  audit.afterCluster - audit.afterWeight,
+                  "missing, zero, or disallowed weight",
+                  4,
+                ],
+              ];
       for (const [n, reason, stage] of steps) {
         if (!n) continue;
         const row = document.createElement("li");

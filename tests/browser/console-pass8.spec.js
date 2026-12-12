@@ -17,8 +17,14 @@ async function type(page, command) {
   await expect(line).toBeEnabled();
 }
 async function runFile(page, text, ran) {
-  await page.locator("#console-source").fill(text);
-  await page.locator("#console-run").click();
+  // The command line stays enabled during execution. Wait for its final
+  // command before editing the do-file or clicking Run.
+  const run = page.locator("#console-run");
+  const source = page.locator("#console-source");
+  await expect(run).toBeEnabled();
+  await source.fill(text);
+  await expect(source).toHaveValue(text);
+  await run.click();
   await expect(page.locator("#console-status")).toContainText(ran);
 }
 async function openData(page) {

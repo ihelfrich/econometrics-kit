@@ -133,6 +133,71 @@ estimates store panel`);
   assert.equal(result.memory.modelAudit.comparisons[0].sameOutcomeValues, true);
 });
 
+test("absorbed fit retains each exclusion stage and pages fit-time observations", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 24
+generate group = ceil(_n/4)
+generate year = mod(_n-1,4)+1
+generate region = ceil(group/2)
+generate x = year + group/3
+generate y = 1 + 0.8*x + mod(_n,3) + group/5
+generate w = 1
+replace y = . if _n == 3
+replace x = . if _n == 4
+replace group = . if _n == 5
+replace region = . if _n == 6
+replace w = 0 if _n == 7
+quietly areg y x [aw=w] if _n >= 2, absorb(group) vce(cluster region)
+estimates store absorbed`);
+  assert.equal(result.rc, 0);
+  const model = result.memory.modelAudit.models[0];
+  assert.deepEqual(model.sampleAudit, {
+    kind: "areg",
+    rowsInMemory: 24,
+    selectedByCommand: 23,
+    completeCases: 21,
+    afterAbsorb: 20,
+    afterCluster: 19,
+    afterWeight: 18,
+    missingVariables: [
+      { name: "y", role: "outcome", missingRows: 1 },
+      { name: "x", role: "predictor", missingRows: 1 },
+    ],
+    absorbVariable: "group",
+    clusterVariable: "region",
+    distinctUsed: 18,
+  });
+  assert.equal("exclusionReason" in model.sampleAudit, false);
+  for (const [stage, expected] of [
+    [1, [1]],
+    [2, [3, 4]],
+    [3, [5]],
+    [4, [6]],
+    [5, [7]],
+  ])
+    assert.deepEqual(
+      session
+        .sampleExclusions({ modelIndex: 0, modelName: "absorbed", stage })
+        .rows.map((row) => row.fitObservation),
+      expected,
+    );
+  assert.equal(session.run("gsort -year\nreplace y = y + 1").rc, 0);
+  assert.deepEqual(session.run("display 1").memory.modelAudit.models[0], model);
+  const request = { modelIndex: 0, modelName: "absorbed", stage: 4 };
+  const moved = session.sampleExclusions(request).rows[0];
+  assert.equal(moved.fitObservation, 6);
+  assert.notEqual(moved.currentObservation, 6);
+  assert.equal(session.run(`drop in ${moved.currentObservation}`).rc, 0);
+  assert.deepEqual(session.sampleExclusions(request).rows, [
+    { fitObservation: 6, currentObservation: null },
+  ]);
+  assert.throws(
+    () => session.sampleExclusions({ ...request, stage: 6 }),
+    /exclusion list is unavailable/,
+  );
+});
+
 test("separate datasets never acquire false shared sample identities", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear
