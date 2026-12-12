@@ -831,6 +831,24 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
   await expect(page.locator("#console-status")).toContainText(
     "Added panel.csv",
   );
+  await page.locator("#console-file").setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Keep this unreferenced file.\n"),
+  });
+  await expect(page.locator("#console-status")).toContainText(
+    "Added notes.txt",
+  );
+  await page.locator("#drawer-data > summary").click();
+  const notesDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download notes.txt" }).click();
+  const savedNotes = await notesDownload;
+  expect(savedNotes.suggestedFilename()).toBe("notes.txt");
+  expect(
+    Buffer.concat(
+      await (await savedNotes.createReadStream()).toArray(),
+    ).toString(),
+  ).toBe("Keep this unreferenced file.\n");
   await menu(page);
   await page.locator("#console-tab-name").fill("panel_analysis");
   await page.locator("#console-tab-name").press("Enter");
@@ -851,6 +869,9 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
   expect(
     strFromU8(unzipSync(archive)["analysis-project/session/results.log"]),
   ).toContain(". regress y x");
+  expect(strFromU8(unzipSync(archive)["analysis-project/notes.txt"])).toBe(
+    "Keep this unreferenced file.\n",
+  );
 
   const context = await page.context().browser().newContext();
   try {
@@ -872,6 +893,7 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
       /import delimited using "panel.csv", clear asdouble/,
     );
     await expect(reopened.locator("#console-own")).toContainText("panel.csv");
+    await expect(reopened.locator("#console-own")).toContainText("notes.txt");
     await reopened.locator("#console-run").click();
     await expect(reopened.locator("#console-status")).toContainText(
       "Ran 3 commands",

@@ -13,7 +13,11 @@ import { lineAt, offsetOf, pieces, shift } from "./console-links.js";
 import { mountMap } from "./console-map.js";
 import { createFox } from "./console-fox.js";
 import { SNIPPETS } from "./console-snippets.js";
-import { projectZip, readProjectZip } from "./console-project.js";
+import {
+  PROJECT_ZIP_LIMIT,
+  projectZip,
+  readProjectZip,
+} from "./console-project.js";
 import { doName } from "./console-map-model.js";
 import {
   ACCEPT,
@@ -2424,25 +2428,34 @@ function hand(bytes, name, type) {
 }
 $("console-download").addEventListener("click", async () => {
   save();
-  const files = mapping ? map.files() : project.files,
-    added = [];
-  for (const [name, file] of uploads)
-    added.push({
-      name,
-      made: file.made,
-      written: !!file.written,
-      data: new Uint8Array(await file.blob.arrayBuffer()),
-    });
-  const bytes = projectZip(
-    files,
-    added,
-    new Date(),
-    ranTyped.join("\n"),
-    allResults(),
-  );
-  document.body.dataset.downloaded = String(bytes.length);
-  hand(bytes, "analysis-project.zip", "application/zip");
-  status.textContent = `Downloaded analysis-project.zip: ${files.map((file) => file.name).join(", ")}, the data they use, and a note on running it in a full desktop installation.`;
+  try {
+    if (
+      [...uploads.values()].reduce((size, file) => size + file.blob.size, 0) >=
+      PROJECT_ZIP_LIMIT
+    )
+      throw Error("Added files alone reach the 60 MB project reopen limit.");
+    const files = mapping ? map.files() : project.files,
+      added = [];
+    for (const [name, file] of uploads)
+      added.push({
+        name,
+        made: file.made,
+        written: !!file.written,
+        data: new Uint8Array(await file.blob.arrayBuffer()),
+      });
+    const bytes = projectZip(
+      files,
+      added,
+      new Date(),
+      ranTyped.join("\n"),
+      allResults(),
+    );
+    document.body.dataset.downloaded = String(bytes.length);
+    hand(bytes, "analysis-project.zip", "application/zip");
+    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. Open the ZIP here to restore them; rerun the do-file to recreate results.`;
+  } catch (error) {
+    status.textContent = `Project ZIP was not downloaded: ${error.message} Your files are still listed in Data; download them individually there.`;
+  }
 });
 $("console-open-project").addEventListener("click", () =>
   $("console-project-file").click(),
@@ -2949,18 +2962,7 @@ function showUploads() {
       : file.written
         ? `${megabytes(file.blob.size)}, written by this session`
         : megabytes(file.blob.size);
-    if (file.made) {
-      const download = document.createElement("button");
-      download.textContent = `Download ${name}`;
-      download.addEventListener("click", async () =>
-        hand(
-          new Uint8Array(await file.blob.arrayBuffer()),
-          name,
-          file.blob.type,
-        ),
-      );
-      buttons.push(download);
-    } else if (loadCommand(name)) {
+    if (!file.made && loadCommand(name)) {
       // formats.xpf holds value labels for import sasxport5; it is not
       // loaded on its own.
       const load = document.createElement("button"),
@@ -2980,20 +2982,19 @@ function showUploads() {
       });
       buttons.push(load, build);
     }
-    if (file.written) {
-      const download = document.createElement("button");
-      download.textContent = `Download ${name}`;
-      download.addEventListener("click", async () =>
-        hand(
-          new Uint8Array(await file.blob.arrayBuffer()),
-          name,
-          /\.(log|txt|csv|do|smcl)$/i.test(name)
+    const download = document.createElement("button");
+    download.textContent = `Download ${name}`;
+    download.addEventListener("click", async () =>
+      hand(
+        new Uint8Array(await file.blob.arrayBuffer()),
+        name,
+        file.blob.type ||
+          (/\.(log|txt|csv|do|smcl)$/i.test(name)
             ? "text/plain"
-            : "application/octet-stream",
-        ),
-      );
-      buttons.push(download);
-    }
+            : "application/octet-stream"),
+      ),
+    );
+    buttons.push(download);
     const remove = document.createElement("button");
     remove.textContent = "Remove";
     remove.setAttribute("aria-label", `Remove ${name}`);
