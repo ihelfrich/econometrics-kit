@@ -3,6 +3,8 @@
 import { coefficientSpace, stripeName } from "./runtime/estimation.js";
 import { isMissing } from "./runtime/values.js";
 const MAX_MODELS = 20;
+const recorded = (value) =>
+  Number.isFinite(value) && !isMissing(value) ? value : null;
 
 function sampleIds(model) {
   if (!model?.fitRowIds || !model?.sample) return null;
@@ -70,6 +72,21 @@ export function modelAudit(session) {
         ? `clustered by ${model.clusterName}`
         : (model.vceName ?? model.vce ?? "not recorded"),
     weight: model.wtype ?? null,
+    clusters: Number.isInteger(model.clusters) ? model.clusters : null,
+    reference:
+      model.command === "regress" && recorded(model.df_r) !== null
+        ? `t(${model.df_r})`
+        : null,
+    fit:
+      model.command === "regress"
+        ? {
+            rSquared: recorded(model.r2),
+            adjustedRSquared: recorded(model.r2_a),
+            rootMse: recorded(model.rmse),
+          }
+        : null,
+    sampleAudit:
+      model.command === "regress" ? (model.sampleAudit ?? null) : null,
     coefficients: coefficients(model),
     sample: sampleIds(model),
   }));

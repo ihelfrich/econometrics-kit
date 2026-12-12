@@ -706,8 +706,70 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       title = document.createElement("strong"),
       detail = document.createElement("span");
     title.textContent = model.name;
-    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.weight ? ` · ${model.weight}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
+    const fit = model.fit;
+    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
     item.append(title, detail);
+    if (model.sampleAudit) {
+      const audit = model.sampleAudit,
+        count = (n) => n.toLocaleString("en-US"),
+        details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        stages = document.createElement("ul");
+      details.className = "console-sample-route";
+      summary.textContent = `Sample route: ${count(audit.distinctUsed)} of ${count(audit.rowsInMemory)} rows in memory at fit`;
+      details.append(summary);
+      const steps = [
+        [
+          audit.rowsInMemory - audit.selectedByCommand,
+          "outside this command's if, in, or by selection",
+        ],
+        [
+          audit.selectedByCommand - audit.completeCases,
+          "missing outcome or predictor value",
+        ],
+        [audit.completeCases - audit.afterCluster, "missing cluster value"],
+        [
+          audit.afterCluster - audit.afterWeight,
+          "missing, zero, or disallowed weight",
+        ],
+      ];
+      for (const [n, reason] of steps) {
+        if (!n) continue;
+        const row = document.createElement("li");
+        row.textContent = `${count(n)} ${reason}`;
+        if (
+          reason === "missing outcome or predictor value" &&
+          audit.missingVariables?.length
+        ) {
+          const variables = document.createElement("ul");
+          for (const field of audit.missingVariables) {
+            const entry = document.createElement("li");
+            entry.textContent = `${count(field.missingRows)} missing ${field.role} ${field.name}`;
+            variables.append(entry);
+          }
+          if (
+            audit.missingVariables.reduce(
+              (total, field) => total + field.missingRows,
+              0,
+            ) > n
+          ) {
+            const overlap = document.createElement("li");
+            overlap.textContent =
+              "Some rows are missing more than one model variable.";
+            variables.append(overlap);
+          }
+          row.append(variables);
+        }
+        stages.append(row);
+      }
+      if (!stages.childElementCount) {
+        const row = document.createElement("li");
+        row.textContent = "Every row in memory at fit entered this estimate.";
+        stages.append(row);
+      }
+      details.append(stages);
+      item.append(details);
+    }
     list.append(item);
   }
   root.append(list);

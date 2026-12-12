@@ -466,6 +466,16 @@
 .console-model-audit p {
   margin: 10px 0 0;
 }
+.console-sample-route {
+  margin: 4px 0 7px;
+}
+.console-sample-route summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.console-sample-route ul {
+  margin-top: 4px;
+}
 .console-model-table-scroll {
   overflow-x: auto;
   max-width: 100%;
