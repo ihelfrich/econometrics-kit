@@ -637,6 +637,9 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
   await expect(page.locator("#console-status")).toContainText(
     "Added panel.csv",
   );
+  await menu(page);
+  await page.locator("#console-tab-name").fill("panel_analysis");
+  await page.locator("#console-tab-name").press("Enter");
   await page
     .locator("#console-source")
     .fill(
@@ -666,8 +669,11 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
       buffer: archive,
     });
     await expect(reopened.locator("#console-status")).toContainText(
-      "Opened main.do from a project made with Econometrics Kit",
+      "Opened panel_analysis.do from a project made with Econometrics Kit",
     );
+    await expect(reopened.locator(".console-tab")).toHaveText([
+      "panel_analysis.do",
+    ]);
     await expect(reopened.locator("#console-source")).toHaveValue(
       /import delimited using "panel.csv", clear asdouble/,
     );

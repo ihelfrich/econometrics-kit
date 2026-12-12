@@ -371,6 +371,14 @@ function openFile(k) {
  */
 function addDoFiles(files, { open = true, renameOld = false } = {}) {
   save();
+  if (
+    files.length &&
+    project.files.length === 1 &&
+    project.files[0].name === "main.do" &&
+    project.files[0].text === EXAMPLE &&
+    !files.some((file) => doName(file.name) === "main.do")
+  )
+    project.files.splice(0, 1);
   let first = -1;
   const names = [],
     notes = [];
