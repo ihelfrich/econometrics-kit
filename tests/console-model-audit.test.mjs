@@ -180,6 +180,35 @@ quietly regress y x [fw=w]`);
   assert.equal(model.sampleAudit.afterWeight, 4);
 });
 
+test("the audit flags a failed fit's changed e(sample) without blaming a sort or drop", () => {
+  const consoleSession = createConsoleSession();
+  const initial = consoleSession.run(`clear
+set obs 8
+generate x = _n
+generate y = 2 * x
+quietly regress y x
+estimates store good`);
+  assert.equal(initial.rc, 0);
+  const fit = initial.memory.modelAudit.models[0];
+  assert.equal(fit.sampleMarkerChanged, false);
+  const sorted = consoleSession.run("gsort -x");
+  assert.equal(sorted.rc, 0);
+  assert.equal(sorted.memory.modelAudit.models[0].sampleMarkerChanged, false);
+  const reduced = consoleSession.run("keep if x >= 3");
+  assert.equal(reduced.rc, 0);
+  assert.equal(reduced.memory.modelAudit.models[0].sampleMarkerChanged, false);
+  const failed = consoleSession.run("regress y x if _n == 1");
+  assert.equal(failed.rc, 2001);
+  assert.equal(failed.memory.modelAudit.models[0].sampleMarkerChanged, true);
+  assert.deepEqual(
+    failed.memory.modelAudit.models[0].sampleAudit,
+    fit.sampleAudit,
+  );
+  const restored = consoleSession.run("estimates restore good");
+  assert.equal(restored.rc, 0);
+  assert.equal(restored.memory.modelAudit.models[0].sampleMarkerChanged, false);
+});
+
 test("an oversized frequency weight fails before expansion and keeps the preceding fit", () => {
   const consoleSession = createConsoleSession();
   const initial = consoleSession.run(`clear

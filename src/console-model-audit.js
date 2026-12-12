@@ -17,6 +17,22 @@ function sampleIds(model) {
   return ids;
 }
 
+function sampleMarkerChanged(session, model, fitIds) {
+  if (model !== session.estimates || !fitIds || !session.data) return null;
+  const data = session.data;
+  if (
+    data.esampleOf !== model ||
+    data.esample?.length !== data.n ||
+    data.rowIds?.length !== data.n
+  )
+    return null;
+  // Compare only rows still present. Dropping a fitted row does not make
+  // the current marker disagree with the fit for the rows that remain.
+  for (let i = 0; i < data.n; i++)
+    if (Boolean(data.esample[i]) !== fitIds.has(data.rowIds[i])) return true;
+  return false;
+}
+
 function coefficients(model) {
   try {
     const space = coefficientSpace(model);
@@ -90,6 +106,13 @@ export function modelAudit(session) {
     coefficients: coefficients(model),
     sample: sampleIds(model),
   }));
+  records.forEach((record, k) => {
+    record.sampleMarkerChanged = sampleMarkerChanged(
+      session,
+      models[k].model,
+      record.sample,
+    );
+  });
   const comparisons = [];
   for (let i = 0; i < records.length; i++)
     for (let j = i + 1; j < records.length; j++) {
