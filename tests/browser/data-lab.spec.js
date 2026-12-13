@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { test, expect } from "@playwright/test";
 import { screenshotPath } from "../../tools/receipts.mjs";
 import AxeBuilder from "@axe-core/playwright";
@@ -134,7 +135,7 @@ test("overlap rules expose conflicting and filled values and export the current 
   await expect(page.locator("#trace-content")).toContainText("region: North");
   await page.locator("#merge-keep").selectOption("matched");
   const downloaded = page.waitForEvent("download");
-  await page.locator("#export-data").click();
+  await clickHeaderAction(page, "#export-data");
   const files = unzipSync(await fs.readFile(await (await downloaded).path()));
   expect(Object.keys(files).sort()).toEqual([
     "README.txt",
@@ -240,7 +241,7 @@ test("wide reshape repairs varying attributes without discarding them and export
     .click();
   await expect(page.locator("#trace-content")).toContainText("Source row 2");
   const downloaded = page.waitForEvent("download");
-  await page.locator("#export-data").click();
+  await clickHeaderAction(page, "#export-data");
   const files = unzipSync(await fs.readFile(await (await downloaded).path()));
   expect(strFromU8(files["analysis.do"])).toContain(
     "reshape wide score hours group, i(id) j(term)",
@@ -288,7 +289,7 @@ test("a zero-row retained merge is a valid result with an empty export and no st
   await expect(page.locator("#output-table tbody tr")).toHaveCount(0);
   await expect(page.locator("#export-data")).toBeEnabled();
   const downloaded = page.waitForEvent("download");
-  await page.locator("#export-data").click();
+  await clickHeaderAction(page, "#export-data");
   const files = unzipSync(await fs.readFile(await (await downloaded).path()));
   expect(
     strFromU8(files["browser-result.csv"]).trim().split("\n"),

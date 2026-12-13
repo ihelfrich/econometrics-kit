@@ -2512,3 +2512,92 @@ dialog .reference-group {
     outline-offset: 2px;
   }
 }
+
+/* Give the tool its first phone screen back. The section chooser shares the
+   brand row; its extra link or button carries the old header action. */
+@media (max-width: 720px) {
+  body .app-header,
+  body.lab-app .app-header,
+  body.home .app-header,
+  body.console-page .app-header {
+    position: relative;
+    z-index: 8;
+    height: auto;
+    min-height: 62px;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+  }
+  body .app-header .wordmark {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  body .app-header .brand-symbol {
+    width: 28px;
+    height: 28px;
+    margin-right: 7px;
+  }
+  body .app-header > .quiet-button,
+  body.home .app-header > .header-start {
+    display: none;
+  }
+  body .app-header > .app-nav-menu {
+    display: block;
+    order: 2;
+    flex: 0 0 auto;
+    margin-left: auto;
+    min-width: 0;
+  }
+  body .app-header .app-nav-menu > summary {
+    gap: 8px;
+    min-height: 44px;
+    padding: 9px 10px;
+    border: 2px solid var(--flash);
+    background: var(--flash);
+    color: var(--ink);
+  }
+  body .app-header .app-nav-action {
+    gap: 6px;
+    color: var(--ink);
+  }
+  body .app-header .app-nav-menu-links {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 9;
+    margin: 0;
+    padding: 10px 16px 16px;
+    border-bottom: 3px solid var(--flash);
+    background: var(--ink);
+    box-shadow: 0 12px 20px rgb(0 0 0 / 24%);
+  }
+  body .app-header .app-nav-menu-links :is(a, button) {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 9px 12px;
+    border: 1px solid #697077;
+    border-radius: 0;
+    color: var(--paper);
+    background: #24282b;
+    font: 650 12px/1.25 var(--sans);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  body .app-header .app-nav-menu-links .app-nav-extra {
+    border-color: var(--signal-cyan);
+  }
+}
+@media (max-width: 360px) {
+  body .app-header .wordmark {
+    font-size: 0;
+  }
+  body .app-header .brand-symbol {
+    margin-right: 0;
+  }
+}

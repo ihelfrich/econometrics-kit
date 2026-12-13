@@ -65,7 +65,12 @@ test("group statistics expose their calculation sample while retaining individua
     }),
   ).toBeFocused();
   await run(page, "replace score = 0");
+  await expect(page.locator("#tab-results")).toContainText("Results 2");
   await page.locator("#tab-results").click();
+  await expect(page.locator("#tab-results")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await page
     .getByRole("button", {
       name: "Inspect source rows for group A",

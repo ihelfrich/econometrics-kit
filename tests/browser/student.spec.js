@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { replaceEditor } from "./editor-helpers.js";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -100,7 +101,7 @@ test("homepage preview shows verified examples and leads to the workspace", asyn
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
   expect(audit.violations.map((v) => v.id)).toEqual([]);
-  await page.getByRole("link", { name: "Open workspace" }).click();
+  await clickHeaderAction(page, ".app-header > .header-start");
   await expect(page.locator("#command-editor")).toBeVisible();
 });
 test("previously loaded practice remains usable offline", async ({
@@ -289,10 +290,16 @@ test("tabs support keyboard navigation and dialogs restore focus", async ({
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#tab-results")).toBeFocused();
   await expect(page.locator("#panel-results")).toBeVisible();
-  await page.locator("#help-open").click();
+  const help =
+    test.info().project.name === "mobile"
+      ? page.locator(".app-nav-menu button.app-nav-extra")
+      : page.locator("#help-open");
+  if (test.info().project.name === "mobile")
+    await page.locator(".app-nav-menu summary").click();
+  await help.click();
   await expect(page.locator("#help-dialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#help-open")).toBeFocused();
+  await expect(help).toBeFocused();
 });
 test("workspace has no document overflow or serious accessibility violations", async ({
   page,

@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
@@ -252,7 +253,7 @@ test("every step completes with its worked lines, and the session comes back aft
     "est table baseline firm_fe all_fees date_screen uncapped",
   );
   const projectDownload = page.waitForEvent("download");
-  await page.locator("#export-project").click();
+  await clickHeaderAction(page, "#export-project");
   const projectFile = await projectDownload;
   expect(projectFile.suggestedFilename()).toBe("panel-project-console.zip");
   const opened = readProjectZip(
