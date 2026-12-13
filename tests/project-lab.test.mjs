@@ -63,6 +63,7 @@ function attempt(session, id, text) {
         ),
       ),
     ),
+    ran.memory.modelAudit,
   );
 }
 
@@ -175,7 +176,7 @@ test("the worked version of every step passes its checks, and the session carrie
     ["baseline", "firm_fe", "all_fees", "date_screen", "uncapped"],
   );
   assert.deepEqual(reports.robustness.head.slice(-2), [
-    "N vs baseline",
+    "Fit-time overlap",
     "Inference",
   ]);
   assert.equal(reports.robustness.head[3], "Chair SE");
@@ -198,7 +199,13 @@ test("the worked version of every step passes its checks, and the session carrie
   }
   assert.deepEqual(
     reports.robustness.rows.map((row) => row[5]),
-    ["Same count", "Same count", "+518", "−247", "Same count"],
+    [
+      "Reference sample",
+      "5,804 shared; same rows",
+      "5,804 shared; +518 only here",
+      "5,557 shared; −247 only baseline",
+      "5,804 shared; same rows",
+    ],
   );
   assert.deepEqual(
     reports.robustness.rows.map((row) => row[6]),
@@ -210,7 +217,23 @@ test("the worked version of every step passes its checks, and the session carrie
       "firmid (675 clusters)",
     ],
   );
-  assert.match(reports.robustness.note, /same N does not prove the same rows/);
+  assert.match(
+    reports.robustness.note,
+    /distinct source rows recorded when each model was fitted/,
+  );
+  assert.deepEqual(
+    assess("robustness", fitted).report.rows.map((row) => row[5]),
+    Array(5).fill("Not available"),
+  );
+  const changedRows = structuredClone(session.run("").memory.modelAudit);
+  const pair = changedRows.comparisons.find(
+    (each) => each.a === "baseline" && each.b === "firm_fe",
+  );
+  Object.assign(pair, { overlap: 5803, onlyA: 1, onlyB: 1 });
+  assert.equal(
+    assess("robustness", fitted, changedRows).report.rows[1][5],
+    "5,803 shared; +1 only here; −1 only baseline",
+  );
 });
 
 test("the checks leave r() and the model on top as the student's commands left them", () => {

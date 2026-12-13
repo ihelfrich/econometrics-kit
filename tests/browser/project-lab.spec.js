@@ -145,16 +145,21 @@ test("every step completes with its worked lines, and the session comes back aft
     "The chair coefficient, model by model",
   );
   await expect(page.locator("#step-report thead")).toContainText(
-    "N vs baseline",
+    "Fit-time overlap",
   );
   await expect(page.locator("#step-report thead")).toContainText("Chair SE");
   await expect(page.locator("#step-report thead")).toContainText("Inference");
-  await expect(page.locator("#step-report tbody")).toContainText("+518");
+  await expect(page.locator("#step-report tbody")).toContainText(
+    "5,804 shared; +518 only here",
+  );
+  await expect(page.locator("#step-report tbody")).toContainText(
+    "5,557 shared; −247 only baseline",
+  );
   await expect(page.locator("#step-report tbody")).toContainText(
     "firmid (690 clusters)",
   );
   await expect(page.locator("#step-report")).toContainText(
-    "The same N does not prove the same rows",
+    "Overlap compares distinct source rows recorded when each model was fitted",
   );
   const comparisonAudit = await new AxeBuilder({ page })
     .include("#step-report")

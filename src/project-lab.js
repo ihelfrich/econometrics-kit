@@ -337,7 +337,7 @@ async function runStep() {
           .filter((record) => !record.comment)
           .map(({ command, rc }) => ({ command, rc })),
       });
-      const result = assess(step.id, facts);
+      const result = assess(step.id, facts, state.memory?.modelAudit);
       state.results[step.id] = result;
       if (result.passed) state.passed[step.id] = "checked";
       else delete state.passed[step.id];

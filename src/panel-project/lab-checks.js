@@ -951,7 +951,7 @@ const REPORT = {
       }`,
     };
   },
-  robustness(f) {
+  robustness(f, audit) {
     const models = [
       ["baseline", "Pooled, industry and year dummies"],
       ["firm_fe", "Firm fixed effects"],
@@ -960,14 +960,38 @@ const REPORT = {
       ["uncapped", "Ratios not capped"],
     ].filter(([name]) => f[name]);
     if (!models.length) return null;
-    const baselineN = f.baseline?.N;
-    const sampleChange = (n) => {
-      if (n === null || baselineN === null || baselineN === undefined)
+    const audited = new Map(
+      (audit?.models ?? []).map((model) => [model.name, model]),
+    );
+    const overlap = (name) => {
+      if (
+        !audited.get("baseline")?.sampleKnown ||
+        !audited.get(name)?.sampleKnown
+      )
         return "Not available";
-      const change = n - baselineN;
-      return change === 0
-        ? "Same count"
-        : `${change > 0 ? "+" : "−"}${count(Math.abs(change))}`;
+      if (name === "baseline") return "Reference sample";
+      const pair = audit.comparisons?.find(
+        (each) =>
+          (each.a === "baseline" && each.b === name) ||
+          (each.b === "baseline" && each.a === name),
+      );
+      if (
+        !pair ||
+        ![pair.overlap, pair.onlyA, pair.onlyB].every(
+          (value) => Number.isSafeInteger(value) && value >= 0,
+        )
+      )
+        return "Not available";
+      const onlyBaseline = pair.a === "baseline" ? pair.onlyA : pair.onlyB;
+      const onlyModel = pair.a === "baseline" ? pair.onlyB : pair.onlyA;
+      return [
+        `${count(pair.overlap)} shared`,
+        onlyBaseline === 0 && onlyModel === 0 ? "same rows" : null,
+        onlyModel ? `+${count(onlyModel)} only here` : null,
+        onlyBaseline ? `−${count(onlyBaseline)} only baseline` : null,
+      ]
+        .filter(Boolean)
+        .join("; ");
     };
     const inference = (model) =>
       model.vce === "cluster"
@@ -981,7 +1005,7 @@ const REPORT = {
         "Chair proxy",
         "Chair SE",
         "Firm-years",
-        "N vs baseline",
+        "Fit-time overlap",
         "Inference",
       ],
       rows: models.map(([name, what]) => [
@@ -990,10 +1014,10 @@ const REPORT = {
         fixed3(f[name].b.dual_proxy),
         fixed3(f[name].se?.dual_proxy),
         f[name].N === null ? "." : count(f[name].N),
-        sampleChange(f[name].N),
+        overlap(name),
         inference(f[name]),
       ]),
-      note: "The pooled coefficient uses differences between and within firms; firm fixed effects use within-firm changes. Changes in N show that sample size changed, without identifying which rows changed. The same N does not prove the same rows; run the project in Console and inspect fit-time row overlap in Models. Inference names the stored covariance method, not a standard-error comparison.",
+      note: "The pooled coefficient uses differences between and within firms; firm fixed effects use within-firm changes. Overlap compares distinct source rows recorded when each model was fitted: ‘only here’ means this model alone used them, and ‘only baseline’ means the baseline alone used them. Run the project in Console and open Models to inspect individual rows and exclusion reasons. Inference names the stored covariance method.",
     };
   },
 };
@@ -1003,13 +1027,13 @@ const REPORT = {
  * { checks: [{ label, ok, why, advisory }], passed, report }. A step is
  * passed when every check that is not advisory holds.
  */
-export function assess(id, facts) {
+export function assess(id, facts, audit = null) {
   const c = checker(facts);
   ASSESS[id](facts, c);
   return {
     checks: c.list,
     passed: c.list.every((check) => check.ok || check.advisory),
-    report: REPORT[id]?.(facts) ?? null,
+    report: REPORT[id]?.(facts, audit) ?? null,
   };
 }
 
