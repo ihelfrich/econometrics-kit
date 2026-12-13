@@ -1008,13 +1008,14 @@ function showCoefficients() {
     head = document.createElement("thead"),
     heading = document.createElement("tr"),
     body = document.createElement("tbody");
+  if (models.length === 1) table.className = "console-model-table-single";
   description.className = "console-model-table-description";
   description.textContent =
     models.length === 1
       ? `Fit-time coefficients (standard errors) and 95% intervals where supported.${matching.length > shown.length ? ` Showing ${shown.length} of ${matching.length} terms; narrow the search to see more.` : ""}`
       : `${focusComparison && comparisonSelection ? `Focused on ${comparisonSelection.join(" and ")}. ` : ""}Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Inspect each specification for coefficient scale and convergence. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}${plotTerms.size ? " Select Plot beside a term to compare its intervals." : ""}`;
   caption.className = "sr-only";
-  caption.textContent = description.textContent;
+  caption.textContent = `${description.textContent}${models.length === 1 && models[0].coefficientScale ? ` Coefficient scale: ${models[0].coefficientScale}.` : ""}`;
   table.append(caption);
   for (const label of ["Term", ...models.map((model) => model.name)]) {
     const cell = document.createElement("th");
@@ -1452,12 +1453,48 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   for (const [modelIndex, model] of models.entries()) {
     const item = document.createElement("li"),
       title = document.createElement("strong"),
-      detail = document.createElement("span");
+      compact = document.createElement("span"),
+      facts = document.createElement("dl");
     item.className = "console-model-card";
     title.textContent = model.name;
     const fit = model.fit;
-    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.coefficientScale ? ` · ${model.coefficientScale} coefficients` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
-    item.append(title, detail);
+    compact.className = "console-model-compact";
+    compact.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.coefficientScale ? ` · ${model.coefficientScale} coefficients` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
+    facts.className = "console-model-facts";
+    const addFact = (label, value) => {
+      const entry = document.createElement("div"),
+        term = document.createElement("dt"),
+        description = document.createElement("dd");
+      term.textContent = label;
+      description.textContent = value;
+      entry.append(term, description);
+      facts.append(entry);
+    };
+    addFact(
+      "Estimator",
+      model.command === "xtreg" && fit?.panelEstimator
+        ? `xtreg, ${fit.panelEstimator}`
+        : model.command || "model",
+    );
+    addFact("Outcome", model.outcome || "Unknown");
+    addFact("Reported N", String(model.observations ?? "?"));
+    addFact(
+      "Inference",
+      `${model.covariance} covariance${model.clusters !== null ? ` · ${model.clusters} clusters` : ""}${model.reference ? ` · ${model.reference} reference` : ""}`,
+    );
+    if (fit?.rSquared !== null && fit?.rSquared !== undefined)
+      addFact("R²", fit.rSquared.toFixed(3));
+    if (fit?.rootMse !== null && fit?.rootMse !== undefined)
+      addFact("Root MSE", fit.rootMse.toPrecision(4));
+    if (model.weight)
+      addFact(
+        "Weight",
+        `${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}`,
+      );
+    if (model.coefficientScale && model.coefficientScale !== "outcome units")
+      addFact("Coefficient scale", `${model.coefficientScale} coefficients`);
+    if (!model.sampleKnown) addFact("Sample identity", "Unavailable");
+    item.append(title, compact, facts);
     if (model.sampleAudit) {
       const audit = model.sampleAudit,
         used = audit.distinctUsed,

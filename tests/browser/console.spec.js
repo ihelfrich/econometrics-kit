@@ -275,18 +275,62 @@ test("A fitted model can be inspected from Results without storing it", async ({
   await expect(page.locator("#console-model-audit h3")).toHaveText(
     "Fitted model",
   );
+  const facts = page.locator(".console-model-facts");
+  await expect(facts.locator("dt")).toHaveText([
+    "Estimator",
+    "Outcome",
+    "Reported N",
+    "Inference",
+    "R²",
+    "Root MSE",
+  ]);
+  await expect(facts).toContainText("ols covariance");
   await expect(page.locator(".console-model-fit-data")).not.toHaveAttribute(
     "open",
   );
   await expect(page.locator(".console-compare-method-note")).toHaveCount(0);
   await expect(page.locator("#console-model-tools")).toBeHidden();
   await expect(page.locator("#console-coefficient-table")).toContainText("x");
+  const tableWidth = await page
+    .locator(".console-model-table-single")
+    .evaluate((table) => table.getBoundingClientRect().width);
+  expect(tableWidth).toBeGreaterThan(
+    page.viewportSize().width <= 650 ? 280 : 600,
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize().width);
   await page.locator(".console-model-fit-data > summary").click();
   await expect(page.locator(".console-model-fit-data")).toContainText(
     "Predictor fingerprint at fit",
   );
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("the default model keeps its three coefficients in the first inspection view", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await page.locator("#console-inspect-models").click();
+  await expect(
+    page.locator(".console-model-table-single tbody tr"),
+  ).toHaveCount(3);
+  const position = await page.evaluate(() => ({
+    modelTop: document.querySelector("#drawer-models").getBoundingClientRect()
+      .top,
+    lastCoefficientBottom: document
+      .querySelector(".console-model-table-single tbody tr:last-child")
+      .getBoundingClientRect().bottom,
+    viewportHeight: innerHeight,
+  }));
+  expect(position.modelTop).toBeGreaterThanOrEqual(-2);
+  expect(position.lastCoefficientBottom).toBeLessThanOrEqual(
+    position.viewportHeight,
+  );
 });
 
 test("The editor offers a direct route to fitted models", async ({ page }) => {
@@ -968,6 +1012,16 @@ quietly xtreg y x, re vce(cluster region)`);
   await expect(page.locator("#console-model-audit")).toContainText(
     "clustered by region",
   );
+  const modelCards = page.locator(".console-model-card");
+  await expect(
+    modelCards.first().locator(".console-model-facts dd").first(),
+  ).toHaveText("xtreg, fe");
+  await expect(
+    modelCards.last().locator(".console-model-facts dd").first(),
+  ).toHaveText("xtreg, re");
+  await expect(
+    modelCards.first().locator(".console-model-facts"),
+  ).toContainText("3 clusters");
   await expect(page.locator("#console-model-audit")).toContainText(
     "3 clusters",
   );
