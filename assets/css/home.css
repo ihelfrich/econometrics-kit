@@ -87,7 +87,7 @@
 .preview-dot {
   width: 7px;
   height: 7px;
-  background: #ad552d;
+  background: var(--series-2);
   border-radius: 50%;
 }
 .preview-badge {
@@ -638,6 +638,29 @@
 #preview-result svg text {
   fill: #526173;
 }
-#preview-result svg circle {
-  fill: #315e86;
+#preview-result svg .preview-mark {
+  fill: var(--series-1);
+  stroke: #fff;
+  stroke-width: 1;
+  pointer-events: none;
+}
+#preview-result svg .preview-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2;
+}
+#preview-result svg .preview-point {
+  cursor: pointer;
+}
+#preview-result svg .preview-point:hover .preview-mark,
+#preview-result svg .preview-point.is-selected .preview-mark {
+  fill: var(--series-2);
+  stroke: #fff;
+  stroke-width: 2;
+}
+#preview-result svg .preview-point:focus {
+  outline: none;
+}
+#preview-result svg .preview-point:focus-visible .preview-hit {
+  stroke: var(--series-2);
 }

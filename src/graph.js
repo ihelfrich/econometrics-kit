@@ -82,7 +82,7 @@ export function renderGraph(container, graph) {
         : bins
             .map(
               (b) =>
-                `<rect x="${x(b.lo) + 1}" y="${y(b.n)}" width="${Math.max(0, x(b.hi) - x(b.lo) - 2)}" height="${y(0) - y(b.n)}" fill="#547e5f"><title>${fmt(b.lo)} to ${fmt(b.hi)}: ${b.n} observations</title></rect>`,
+                `<rect x="${x(b.lo) + 1}" y="${y(b.n)}" width="${Math.max(0, x(b.hi) - x(b.lo) - 2)}" height="${y(0) - y(b.n)}" fill="#284f7b"><title>${fmt(b.lo)} to ${fmt(b.hi)}: ${b.n} observations</title></rect>`,
             )
             .join("");
     const line = graph.line

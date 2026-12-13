@@ -10,6 +10,7 @@ import { density, invnormal, normal } from "./functions-normal.js";
 import { abbreviate, estimates, quadratic } from "./estimation.js";
 import { parseNumlist } from "./numlist.js";
 import { draw, titleOf } from "./graphics.js";
+import { GRAPH_SERIES } from "./graph-palette.js";
 import { count, labelled } from "./reports.js";
 import { MISSING, isMissing, isStringType } from "./values.js";
 import { evaluateAll } from "./expression.js";
@@ -1821,7 +1822,7 @@ export const MARGINS_COMMANDS = [
       // One line with its intervals for each group of estimates (each level
       // of a factor across at() settings), in Stata's s2color order.
       const groups = [...new Set(last.points.map((p) => p.group))],
-        colors = ["#1a476f", "#90353b", "#55752f", "#e37e00", "#6e8e84"];
+        colors = GRAPH_SERIES;
       ctx.graph({
         svg: draw({
           layers: groups.flatMap((group, k) => {

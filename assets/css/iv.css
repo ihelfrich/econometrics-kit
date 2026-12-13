@@ -94,7 +94,7 @@
   min-height: 22px;
 }
 #iv-guide-feedback.answer-passed {
-  color: #285c44;
+  color: var(--accent-dark);
 }
 #iv-guide-note {
   display: block;

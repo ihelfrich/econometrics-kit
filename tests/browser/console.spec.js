@@ -756,6 +756,12 @@ estimates store clustered`);
   await expect(
     plot.locator("svg:visible .console-interval-whisker"),
   ).toHaveCount(2);
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker").first(),
+  ).toHaveAttribute("stroke", "#284f7b");
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker").last(),
+  ).toHaveAttribute("stroke", "#ad552d");
   const table = page.locator("#console-coefficient-table");
   await expect(table.locator(".console-model-table-description")).toBeVisible();
   expect(
@@ -799,6 +805,9 @@ estimates store clustered`);
   await expect(
     plot.locator("svg:visible .console-interval-whisker"),
   ).toHaveCount(3);
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker").last(),
+  ).toHaveAttribute("stroke", "#6f58a3");
   const waiting = page.waitForEvent("download");
   await plot.getByRole("button", { name: "Download SVG" }).click();
   const artifact = await waiting;
@@ -810,6 +819,8 @@ estimates store clustered`);
   expect(svg).toContain("<style");
   expect(svg).toContain("95% intervals for x");
   expect(svg).toContain("The plotted fits use different samples.");
+  expect(svg).toContain('stroke="#ad552d"');
+  expect(svg).toContain('stroke="#6f58a3"');
   expect(svg).toContain("reported N=8 · 8 shared");
   expect(svg).toContain("clustered by group");
   const results = await new AxeBuilder({ page }).analyze();
