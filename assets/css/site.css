@@ -474,6 +474,7 @@ a:hover {
 }
 
 .lesson {
+  min-width: 0;
   background: rgba(255, 255, 255, 0.85);
   padding: 2rem;
   border-radius: var(--radius);
@@ -517,6 +518,10 @@ a:hover {
   font-size: 0.7rem;
   font-weight: 600;
   color: #1f1f1c;
+}
+
+.lesson-content {
+  overflow-wrap: anywhere;
 }
 
 .lesson-content h2 {
@@ -734,7 +739,7 @@ a:hover {
   }
 
   .page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .side-nav {
@@ -1224,7 +1229,7 @@ body.page-zero {
   --accent-2: #587c54;
   --accent-3: #9c5e17;
   --accent-4: #80520b;
-  --muted: #61706b;
+  --muted: #53645b;
   --radius: 9px;
   --radius-small: 6px;
   --shadow: 0 9px 28px #23352a0a;
@@ -1241,7 +1246,7 @@ body::after {
   display: none;
 }
 .site-header {
-  background: #fbfcf8;
+  background: #fff;
   box-shadow: none;
   border-bottom: 1px solid #d9dfd6;
   padding: 17px 5vw;
