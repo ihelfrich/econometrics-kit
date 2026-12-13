@@ -549,11 +549,19 @@
   font-size: 12px;
 }
 .console-interval-plot {
-  padding: 0 12px 10px;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 6px;
+  background: var(--paper);
 }
-.console-interval-plot h4 {
-  margin: 12px 0 2px;
+.console-interval-plot h3 {
+  margin: 0 0 2px;
   font-size: 13px;
+}
+.console-interval-plot h3:focus-visible,
+.console-interval-plot:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }
 .console-interval-plot p {
   margin: 0;
@@ -566,6 +574,7 @@
 .console-interval-plot svg {
   display: block;
   width: 100%;
+  max-width: 900px;
   height: auto;
   font-family: var(--mono);
 }
@@ -627,6 +636,43 @@
   max-width: 100%;
   padding: 0 12px 12px;
 }
+.console-model-table-description,
+.console-model-table-hint {
+  max-width: 74ch;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.console-model-table-hint {
+  display: none;
+}
+@media (max-width: 650px) {
+  .console-model-table-hint {
+    display: block;
+  }
+}
+.console-model-plot-action {
+  margin-left: 8px;
+  min-height: 30px;
+  padding: 3px 7px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--green);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.console-model-plot-action[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--mint);
+}
+.console-model-plot-action:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
 .console-model-table-scroll table {
   border-collapse: collapse;
   min-width: max-content;
@@ -637,6 +683,9 @@
   text-align: left;
   color: var(--muted);
   padding: 8px 0;
+}
+.console-model-table-scroll caption.sr-only {
+  padding: 0;
 }
 .console-model-table-scroll th,
 .console-model-table-scroll td {

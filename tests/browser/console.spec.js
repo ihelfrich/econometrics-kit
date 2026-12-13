@@ -601,9 +601,9 @@ estimates store clustered`);
   await page.locator("#console-run").click();
   await drawer(page, "models");
   const plot = page.locator("#console-interval-plot");
-  await expect(plot).toBeHidden();
-  await page.locator("#console-model-term-filter").fill("x");
   await expect(plot).toBeVisible();
+  await expect(plot).toContainText("95% intervals for x");
+  await expect(page.locator("#console-model-term-filter")).toHaveValue("");
   await expect(plot.locator("svg:visible")).toHaveAttribute(
     "aria-label",
     /95% confidence intervals for x, outcome y.*conventional.*clustered/,
@@ -612,6 +612,21 @@ estimates store clustered`);
     plot.locator("svg:visible .console-interval-whisker"),
   ).toHaveCount(2);
   const table = page.locator("#console-coefficient-table");
+  await expect(table.locator(".console-model-table-description")).toBeVisible();
+  expect(
+    await table
+      .locator(".console-model-table-description")
+      .evaluate(
+        (description) => description.scrollWidth <= description.clientWidth,
+      ),
+  ).toBe(true);
+  await table.getByRole("button", { name: "Plot intervals for _cons" }).click();
+  await expect(plot).toContainText("95% intervals for _cons");
+  await expect(plot.locator("h3")).toBeFocused();
+  await table.getByRole("button", { name: "Plot intervals for x" }).click();
+  await expect(plot).toContainText("95% intervals for x");
+  if (page.viewportSize().width <= 650)
+    await expect(table.locator(".console-model-table-hint")).toBeVisible();
   await expect(table).toContainText("95% CI [0.50654, 0.83751]");
   await expect(table).toContainText("95% CI [0.63132, 0.71274]");
   await expect(page.locator("#console-model-audit")).toContainText(

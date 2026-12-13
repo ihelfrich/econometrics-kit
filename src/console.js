@@ -677,7 +677,8 @@ let known = null,
   memoryNow = { variables: [] },
   // How the Variables list is ordered: by a column, or as in the data.
   variableOrder = null,
-  modelAuditNow = { models: [], comparisons: [] };
+  modelAuditNow = { models: [], comparisons: [] },
+  plottedTerm = null;
 const SVG_NS = "http://www.w3.org/2000/svg";
 function svgElement(tag, attributes, content) {
   const element = document.createElementNS(SVG_NS, tag);
@@ -686,18 +687,18 @@ function svgElement(tag, attributes, content) {
   if (content !== undefined) element.textContent = content;
   return element;
 }
-function showCoefficientIntervals(models, matching) {
+function showCoefficientIntervals(models, term) {
   const root = $("console-interval-plot");
   root.replaceChildren();
   root.hidden = true;
-  if (matching.length !== 1) return;
-  const term = matching[0],
-    rows = models.flatMap((model) => {
-      const coefficient = model.coefficients?.find(
-        (entry) => entry.term === term,
-      );
-      return coefficient?.interval ? [{ ...model, ...coefficient }] : [];
-    });
+  if (!term) return;
+  root.tabIndex = -1;
+  const rows = models.flatMap((model) => {
+    const coefficient = model.coefficients?.find(
+      (entry) => entry.term === term,
+    );
+    return coefficient?.interval ? [{ ...model, ...coefficient }] : [];
+  });
   if (rows.length < 2) return;
   if (
     new Set(rows.map((row) => row.outcome)).size !== 1 ||
@@ -721,9 +722,10 @@ function showCoefficientIntervals(models, matching) {
     root.hidden = false;
     return;
   }
-  const heading = document.createElement("h4"),
+  const heading = document.createElement("h3"),
     note = document.createElement("p"),
     context = document.createElement("ul");
+  heading.tabIndex = -1;
   heading.textContent = `95% intervals for ${term}`;
   note.textContent = `Coefficient scale: ${rows[0].coefficientScale}. Each interval uses its fit's covariance and reference distribution. These individual intervals do not give a confidence interval for the difference between estimates.`;
   const plotted = new Set(rows.map((row) => row.name)),
@@ -948,17 +950,37 @@ function showCoefficients() {
     matching = names.filter((name) => name.toLowerCase().includes(filter)),
     shown = matching.slice(0, 40),
     format = (value) => (value === null ? "—" : Number(value).toPrecision(5));
+  const intervalCounts = new Map();
+  for (const model of models)
+    for (const coefficient of model.coefficients ?? [])
+      if (coefficient.interval)
+        intervalCounts.set(
+          coefficient.term,
+          (intervalCounts.get(coefficient.term) ?? 0) + 1,
+        );
+  const plotTerms = new Set(
+    names.filter((name) => (intervalCounts.get(name) ?? 0) >= 2),
+  );
+  if (!plotTerms.has(plottedTerm))
+    plottedTerm =
+      [...plotTerms].find((name) => name !== "_cons") ??
+      [...plotTerms][0] ??
+      null;
   root.replaceChildren();
   root.tabIndex = names.length ? 0 : -1;
-  showCoefficientIntervals(models, matching);
+  showCoefficientIntervals(models, plottedTerm);
   $("console-model-tools").hidden = names.length === 0;
   if (!names.length) return;
   const table = document.createElement("table"),
     caption = document.createElement("caption"),
+    description = document.createElement("p"),
     head = document.createElement("thead"),
     heading = document.createElement("tr"),
     body = document.createElement("tbody");
-  caption.textContent = `Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Check each model's coefficient scale and convergence above. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}`;
+  description.className = "console-model-table-description";
+  description.textContent = `Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Check each model's coefficient scale and convergence above. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}${plotTerms.size ? " Select Plot beside a term to compare its intervals." : ""}`;
+  caption.className = "sr-only";
+  caption.textContent = description.textContent;
   table.append(caption);
   for (const label of ["Term", ...models.map((model) => model.name)]) {
     const cell = document.createElement("th");
@@ -972,7 +994,23 @@ function showCoefficients() {
     const row = document.createElement("tr"),
       label = document.createElement("th");
     label.scope = "row";
-    label.textContent = name;
+    label.append(name);
+    if (plotTerms.has(name)) {
+      const plot = document.createElement("button");
+      plot.type = "button";
+      plot.className = "console-model-plot-action";
+      plot.textContent = "Plot";
+      plot.setAttribute("aria-label", `Plot intervals for ${name}`);
+      plot.setAttribute("aria-pressed", String(plottedTerm === name));
+      plot.addEventListener("click", () => {
+        plottedTerm = name;
+        showCoefficients();
+        const figure = $("console-interval-plot");
+        figure.scrollIntoView({ block: "start" });
+        (figure.querySelector("h3") ?? figure).focus({ preventScroll: true });
+      });
+      label.append(plot);
+    }
     row.append(label);
     for (const model of models) {
       const cell = document.createElement("td"),
@@ -995,6 +1033,13 @@ function showCoefficients() {
     body.append(row);
   }
   table.append(body);
+  root.append(description);
+  if (models.length > 1) {
+    const hint = document.createElement("p");
+    hint.className = "console-model-table-hint";
+    hint.textContent = "Swipe sideways to read every model and interval.";
+    root.append(hint);
+  }
   root.append(table);
 }
 async function appendSampleExclusions(
