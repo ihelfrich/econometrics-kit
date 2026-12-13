@@ -25,7 +25,7 @@
 }
 .project-layout code {
   font-size: 0.92em;
-  background: var(--mint);
+  background: var(--accent-soft);
   border-radius: 3px;
   padding: 1px 4px;
   overflow-wrap: anywhere;
@@ -46,11 +46,11 @@
   margin-bottom: 18px;
 }
 .project-howto {
-  border-left: 3px solid var(--green);
+  border-left: 3px solid var(--accent);
 }
 .project-howto summary {
   cursor: pointer;
-  color: var(--green-dark);
+  color: var(--accent-dark);
   font-size: 14px;
   font-weight: 600;
 }
@@ -60,9 +60,9 @@
 .project-open-step {
   margin-top: 12px;
   padding: 10px 16px;
-  border: 1px solid var(--green);
+  border: 1px solid var(--accent);
   border-radius: 4px;
-  background: var(--green);
+  background: var(--accent);
   color: var(--white);
   font: inherit;
   font-size: 13px;
@@ -70,10 +70,10 @@
   cursor: pointer;
 }
 .project-open-step:hover {
-  background: var(--green-dark);
+  background: var(--accent-dark);
 }
 .project-open-step:focus-visible {
-  outline: 3px solid var(--green-dark);
+  outline: 3px solid var(--accent-dark);
   outline-offset: 3px;
 }
 .project-howto p,
@@ -121,7 +121,7 @@
   display: none;
 }
 .project-message {
-  color: var(--green-dark);
+  color: var(--accent-dark);
   font-weight: 600;
 }
 .project-message.is-error,
@@ -133,7 +133,7 @@
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
-  color: var(--green-dark);
+  color: var(--accent-dark);
 }
 .project-columns p {
   font-size: 12.5px;
@@ -169,7 +169,7 @@
   color: var(--warning);
 }
 .project-preflight tr.is-ok td:last-child {
-  color: #1c6a3f;
+  color: #285c49;
 }
 
 /* ----- tables ----- */
@@ -259,13 +259,13 @@
   cursor: pointer;
 }
 .project-stepper button[data-state="checked"] {
-  background: #e3f1e8;
-  border-color: #2f7d50;
-  color: #17502f;
+  background: #eaf0f6;
+  border-color: #315e86;
+  color: #1d3c60;
 }
 .project-stepper button[data-state="worked"] {
-  background: var(--mint);
-  border-color: var(--green);
+  background: var(--accent-soft);
+  border-color: var(--accent);
   border-style: dashed;
 }
 .project-stepper button[data-state="open"] {
@@ -273,9 +273,9 @@
   border-color: #c79a3d;
 }
 .project-stepper button[aria-current="step"] {
-  box-shadow: 0 0 0 3px #185f4a40;
-  border-color: var(--green);
-  color: var(--green-dark);
+  box-shadow: 0 0 0 3px #284f7b40;
+  border-color: var(--accent);
+  color: var(--accent-dark);
 }
 .project-stepper p {
   margin: 0;
@@ -320,8 +320,8 @@
   margin: 0 0 11px;
 }
 .project-decision {
-  background: var(--mint);
-  border-left: 3px solid var(--green);
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
   padding: 10px 13px;
   border-radius: 0 4px 4px 0;
 }
@@ -379,7 +379,7 @@
   min-height: 20px;
   margin: 8px 0 0;
   font-size: 12px;
-  color: var(--green-dark);
+  color: var(--accent-dark);
   overflow-wrap: anywhere;
 }
 .project-status.is-busy::before {
@@ -389,7 +389,7 @@
   height: 8px;
   margin-right: 7px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--accent);
 }
 @media (prefers-reduced-motion: no-preference) {
   .project-status.is-busy::before {
@@ -455,8 +455,8 @@
   background: #f1f4f9;
 }
 #step-verdict.is-done {
-  background: #e3f1e8;
-  color: #17502f;
+  background: #eaf0f6;
+  color: #1d3c60;
   font-weight: 600;
 }
 #step-verdict.is-waiting {
@@ -501,7 +501,7 @@
   line-height: 1;
 }
 .is-met .project-check-mark {
-  background: #2f7d50;
+  background: #315e86;
   color: #fff;
 }
 .is-met .project-check-mark::before {
@@ -574,7 +574,7 @@
 }
 .project-record.is-comment .project-typed {
   font-weight: 400;
-  color: #3f7a55;
+  color: #526173;
 }
 .project-record.is-comment {
   margin-bottom: 2px;
@@ -611,7 +611,7 @@
 }
 .project-run-heading {
   font-weight: 700;
-  color: var(--green-dark);
+  color: var(--accent-dark);
   border-top: 1px solid var(--line);
   padding-top: 8px;
   margin-top: 10px;
@@ -686,7 +686,7 @@
 }
 #project-copy-status {
   font-size: 12px;
-  color: var(--green-dark);
+  color: var(--accent-dark);
 }
 .project-limits ul {
   margin: 0;
