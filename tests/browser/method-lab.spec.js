@@ -17,6 +17,62 @@ async function select(page, changes = {}) {
     await page.locator(`#method-${name}`).selectOption(value);
 }
 
+test("design board tracks choices and returns focus to each control", async ({
+  page,
+}) => {
+  await page.goto("/MethodLab/");
+  await expect(page.locator("#method-progress")).toHaveText("0 / 4 chosen");
+  if (!(await page.getByRole("button", { name: "Choose Outcome" }).isVisible()))
+    await page.locator("#method-preview > summary").click();
+  await page.getByRole("button", { name: "Choose Outcome" }).click();
+  await expect(page.locator("#method-outcome")).toBeFocused();
+  await page.locator("#method-outcome").selectOption("continuous");
+  await expect(page.locator("#method-progress")).toHaveText("1 / 4 chosen");
+  await expect(page.locator('[data-choice="outcome"]')).toHaveAttribute(
+    "data-complete",
+    "true",
+  );
+  await expect(page.locator('[data-choice="outcome"] strong')).toHaveText(
+    "Continuous outcome",
+  );
+  await page
+    .getByRole("button", { name: "Change Outcome: Continuous outcome" })
+    .click();
+  await expect(page.locator("#method-outcome")).toBeFocused();
+  await select(page, { outcome: "continuous" });
+  await expect(page.locator("#method-progress")).toHaveText("4 / 4 chosen");
+  await expect(page.locator("#method-results")).toBeVisible();
+  await page.locator("#method-reset").click();
+  await expect(page.locator("#method-progress")).toHaveText("0 / 4 chosen");
+  await expect(page.locator("#method-results")).toBeHidden();
+});
+
+test("the phone board opens without losing the first control or page width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/MethodLab/?outcome=continuous&structure=panel");
+  const board = page.locator("#method-preview");
+  await expect(board).not.toHaveAttribute("open");
+  await expect(page.locator("#method-progress")).toHaveText("2 / 4 chosen");
+  await expect(page.locator("#method-outcome")).toBeVisible();
+  await board.locator("summary").click();
+  await expect(board).toHaveAttribute("open");
+  await page
+    .getByRole("button", { name: "Choose Purpose and proposed design" })
+    .click();
+  await expect(page.locator("#method-design")).toBeFocused();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(audit.violations.map((v) => v.id)).toEqual([]);
+});
+
 test("method comparison keeps unresolved design visible and preserves selected choices in its address", async ({
   page,
 }) => {

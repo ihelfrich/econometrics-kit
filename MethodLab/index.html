@@ -43,14 +43,45 @@
     </header>
     <main id="main" class="method-layout" tabindex="-1">
       <header class="method-heading">
-        <p class="eyebrow">Methods and research design</p>
-        <h1>Statistical method comparison</h1>
-        <p>
-          An outcome model, an identification argument and a covariance choice
-          answer different questions. Specify your setup to examine the
-          distinctions, relevant command syntax and the assumptions still
-          requiring evidence.
-        </p>
+        <div class="method-heading-copy">
+          <p class="eyebrow">Methods and research design</p>
+          <h1>Method comparison</h1>
+          <p>
+            Choose the outcome, observations, proposed design, and dependence.
+            See which specifications fit the setup and which assumptions still
+            need evidence.
+          </p>
+        </div>
+        <details id="method-preview" class="method-preview" open>
+          <summary class="method-preview-heading">
+            <strong id="method-preview-title">Design board</strong>
+            <span id="method-progress">0 / 4 chosen</span>
+          </summary>
+          <ol id="method-preview-list">
+            <li data-choice="outcome">
+              <button type="button" data-focus-choice="outcome">
+                <span>01 / Outcome</span><strong>Choose an outcome</strong>
+              </button>
+            </li>
+            <li data-choice="structure">
+              <button type="button" data-focus-choice="structure">
+                <span>02 / Observations</span
+                ><strong>Choose a structure</strong>
+              </button>
+            </li>
+            <li data-choice="design">
+              <button type="button" data-focus-choice="design">
+                <span>03 / Design</span><strong>Choose a purpose</strong>
+              </button>
+            </li>
+            <li data-choice="dependence">
+              <button type="button" data-focus-choice="dependence">
+                <span>04 / Inference</span><strong>Choose dependence</strong>
+              </button>
+            </li>
+          </ol>
+          <p>Choices describe a proposal. They do not validate it.</p>
+        </details>
       </header>
       <aside class="method-setup" aria-labelledby="setup-title">
         <h2 id="setup-title" tabindex="-1">Your setup</h2>
