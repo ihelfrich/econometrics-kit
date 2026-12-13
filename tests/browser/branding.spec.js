@@ -80,7 +80,21 @@ test("the main tools and reference share a palette and a usable Console route on
     expect(visibleLink.x + visibleLink.width, route).toBeLessThanOrEqual(
       frame.x + frame.width + 1,
     );
-    expect(frame.height, route).toBeLessThanOrEqual(46);
+    expect(frame.height, route).toBeLessThanOrEqual(
+      route === "/Workspace/" ? 110 : 46,
+    );
+    if (route === "/Workspace/") {
+      for (const link of await list.locator("a").all()) {
+        const bounds = await link.boundingBox();
+        expect(bounds.x, await link.innerText()).toBeGreaterThanOrEqual(
+          frame.x - 1,
+        );
+        expect(
+          bounds.x + bounds.width,
+          await link.innerText(),
+        ).toBeLessThanOrEqual(frame.x + frame.width + 1);
+      }
+    }
     expect(
       await page.evaluate(
         () =>

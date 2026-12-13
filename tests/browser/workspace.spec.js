@@ -29,6 +29,18 @@ const upload = (data) => ({
   mimeType: "application/json",
   buffer: Buffer.from(JSON.stringify(data)),
 });
+test("workspace import is available from the keyboard", async ({ page }) => {
+  await page.goto("/Workspace/");
+  const button = page.getByRole("button", { name: "Import workspace" });
+  await button.focus();
+  await expect(button).toBeFocused();
+  const chooser = page.waitForEvent("filechooser");
+  await page.keyboard.press("Enter");
+  await (await chooser).setFiles(upload(backup));
+  await expect(page.locator("#workspace-status")).toContainText(
+    "Backup imported",
+  );
+});
 test("workspace imports and exports both reading and practice work", async ({
   page,
 }) => {

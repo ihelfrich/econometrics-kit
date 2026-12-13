@@ -1295,6 +1295,10 @@ body::after {
 .page-zero[data-workspace] .workspace-backup {
   order: -1;
 }
+.page-zero[data-workspace] [data-clear-notes] {
+  color: #a32927;
+  border-color: #d9b4b2;
+}
 .hero {
   padding: 50px 6vw;
 }
@@ -1421,8 +1425,14 @@ body::after {
 }
 @media (max-width: 760px) {
   .page-zero[data-workspace] .nav-links {
-    gap: 26px;
+    gap: 2px 7px;
     font-size: 12px;
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow: visible;
+  }
+  .page-zero[data-workspace] .nav-links a {
+    padding: 6px 7px;
   }
   .site-header {
     padding: 14px 20px;
