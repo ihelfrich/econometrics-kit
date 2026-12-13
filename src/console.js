@@ -1322,6 +1322,10 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   $("console-model-count").textContent = models.length
     ? `${models.length} recent fitted ${models.length === 1 ? "model" : "models"}${audit.olderModels ? `; ${audit.olderModels} older (use estimates table to inspect them)` : ""}`
     : "No fitted models.";
+  $("console-model-overview-label").textContent = models.length
+    ? `${models.length} fitted ${models.length === 1 ? "model" : "models"}`
+    : "No fitted models";
+  $("console-model-overview").dataset.state = models.length ? "ready" : "empty";
   if (!models.length) {
     comparisonSelection = null;
     focusComparison = false;
@@ -1805,7 +1809,10 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   showCoefficients();
 }
 function jumpToModels() {
-  const drawer = $("drawer-models");
+  jumpToDrawer("drawer-models");
+}
+function jumpToDrawer(id) {
+  const drawer = $(id);
   // Let the jump use the drawer's full height before calculating scroll range.
   drawer.classList.add("console-jump-open");
   drawer.open = true;
@@ -1815,6 +1822,10 @@ function jumpToModels() {
 }
 $("console-inspect-models").addEventListener("click", jumpToModels);
 $("console-inspect-from-editor").addEventListener("click", jumpToModels);
+$("console-model-overview").addEventListener("click", jumpToModels);
+$("console-data-overview").addEventListener("click", () =>
+  jumpToDrawer(memoryNow.variables.length ? "drawer-variables" : "drawer-data"),
+);
 $("console-model-term-filter").addEventListener("input", showCoefficients);
 function showVariables(memory) {
   memoryNow = memory;
@@ -1958,6 +1969,15 @@ function showVariables(memory) {
   $("console-memory").textContent = memory.variables.length
     ? `${memory.observations.toLocaleString("en-US")} observations, ${memory.variables.length} variable${memory.variables.length === 1 ? "" : "s"}${memory.sortedBy.length ? `, sorted by ${memory.sortedBy.join(" ")}` : ""}.`
     : "No data in memory.";
+  $("console-data-overview-label").textContent = memory.variables.length
+    ? `${memory.observations.toLocaleString("en-US")} rows · ${memory.variables.length} variables`
+    : "Choose data";
+  $("console-data-overview-action").textContent = memory.variables.length
+    ? "Inspect variables →"
+    : "Add or inspect data →";
+  $("console-data-overview").dataset.state = memory.variables.length
+    ? "ready"
+    : "empty";
 }
 
 /** Shows the variables whose name or labels hold what is typed. */

@@ -62,6 +62,54 @@ test("Results introduces the working loop and clears the guide after a run", asy
   await expect(guide).toBeHidden();
 });
 
+test("analysis state leads from data to a fitted model and an export", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await expect(page.locator("#console-data-overview-label")).toHaveText(
+    "Choose data",
+  );
+  await expect(page.locator("#console-model-overview-label")).toHaveText(
+    "No fitted models",
+  );
+  await expect(page.locator("#console-save-state")).toContainText(
+    "Scripts are saved in this browser",
+  );
+  await page.locator("#console-data-overview").click();
+  await expect(page.locator("#drawer-data")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-data > summary")).toBeFocused();
+
+  await page
+    .locator("#console-source")
+    .fill("clear\nset obs 6\ngenerate x = _n\ngenerate y = 2 * x\nregress y x");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 5 commands");
+  await expect(page.locator("#console-data-overview-label")).toHaveText(
+    "6 rows · 2 variables",
+  );
+  await expect(page.locator("#console-model-overview-label")).toHaveText(
+    "1 fitted model",
+  );
+  await page.locator("#console-data-overview").click();
+  await expect(page.locator("#drawer-variables")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-variables > summary")).toBeFocused();
+  await page.locator("#console-model-overview").click();
+  await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-models > summary")).toBeFocused();
+  await expect(page.locator("#console-model-audit")).toContainText("regress");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#console-download-shortcut").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("analysis-project.zip");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize().width);
+  const scan = await new AxeBuilder({ page }).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test("A fitted model can be inspected from Results without storing it", async ({
   page,
 }) => {
@@ -2377,8 +2425,9 @@ test("the first screen is the editor, Run and Results; the rest is one step away
     }
     return count;
   });
-  // The short Results guide adds one working-loop cue without opening a drawer.
-  expect(words).toBeLessThan(90);
+  // The short Results guide and the three actionable session states remain
+  // visible without opening a drawer or crowding Run off the first viewport.
+  expect(words).toBeLessThan(115);
   expect(words).toBeGreaterThan(5);
 
   // The menu opens, offers its groups, and closes on Escape and after a choice.

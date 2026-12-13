@@ -17,7 +17,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=947153a6ca" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=10bfc6c626" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -47,6 +47,38 @@
         <h1>Console</h1>
         <p>Write commands, run them, and follow each result.</p>
       </header>
+      <section class="console-session-strip" aria-label="Analysis state">
+        <button
+          type="button"
+          class="console-session-step"
+          id="console-data-overview"
+        >
+          <span class="console-session-step-number">01 / DATA</span>
+          <strong id="console-data-overview-label">Choose data</strong>
+          <span id="console-data-overview-action">Add or inspect data →</span>
+        </button>
+        <button
+          type="button"
+          class="console-session-step"
+          id="console-model-overview"
+        >
+          <span class="console-session-step-number">02 / MODELS</span>
+          <strong id="console-model-overview-label">No fitted models</strong>
+          <span>Inspect results →</span>
+        </button>
+        <div class="console-session-step console-session-project">
+          <span class="console-session-step-number">03 / PROJECT</span>
+          <p id="console-save-state" role="status" aria-live="polite"></p>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-download-shortcut"
+            disabled
+          >
+            Download project ZIP
+          </button>
+        </div>
+      </section>
       <section
         class="console-editor"
         id="console-editor"
@@ -206,17 +238,6 @@
           </details>
         </div>
         <p id="console-status" role="status">Loading the interpreter…</p>
-        <div class="console-save-line">
-          <p id="console-save-state" role="status" aria-live="polite"></p>
-          <button
-            type="button"
-            class="quiet-button"
-            id="console-download-shortcut"
-            disabled
-          >
-            Download project ZIP
-          </button>
-        </div>
         <details id="console-action-trail" hidden>
           <summary>Analysis trail</summary>
           <pre
@@ -635,7 +656,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=947153a6ca"></script>
+    <script type="module" src="../assets/js/console.js?v=10bfc6c626"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>
