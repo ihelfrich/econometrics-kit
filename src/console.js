@@ -1261,7 +1261,12 @@ function sampleOverlapFigure(pair, order, inspectUnique) {
   figure.className = "console-sample-overlap";
   heading.textContent = "How the fitted samples overlap";
   figure.append(heading);
+  const state = document.createElement("span");
+  state.className = "console-sample-overlap-state";
+  heading.append(state);
   if (pair.overlap === null) {
+    state.textContent = "Overlap unavailable";
+    state.dataset.kind = "unknown";
     const unavailable = document.createElement("p");
     unavailable.textContent =
       "Fit-time row identities are unavailable for this pair, so sample overlap cannot be plotted.";
@@ -1283,12 +1288,17 @@ function sampleOverlapFigure(pair, order, inspectUnique) {
     !Number.isSafeInteger(total) ||
     total === 0
   ) {
+    state.textContent = "Overlap unavailable";
+    state.dataset.kind = "unknown";
     const unavailable = document.createElement("p");
     unavailable.textContent =
       "The fit-time row counts cannot form a reliable overlap chart.";
     figure.append(unavailable);
     return figure;
   }
+  state.textContent =
+    counts[0] || counts[2] ? "Different fitted rows" : "Same fitted rows";
+  state.dataset.kind = counts[0] || counts[2] ? "different" : "same";
   const bar = document.createElement("div"),
     legend = document.createElement("dl"),
     note = document.createElement("p");
@@ -1394,6 +1404,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   root.replaceChildren();
   const inspect = $("console-inspect-models");
   const jump = $("console-inspect-from-editor");
+  $("console-compare-jump").hidden = comparisons.length === 0;
   inspect.hidden = models.length === 0;
   inspect.textContent = `Inspect ${models.length === 1 ? "model" : `models (${models.length})`}`;
   jump.hidden = models.length === 0;
@@ -1769,7 +1780,10 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       allSummary = document.createElement("summary"),
       pairs = document.createElement("ul");
     workspace.className = "console-compare-workspace";
+    workspace.id = "console-comparison";
     compareHeading.textContent = "Compare two fits";
+    compareHeading.id = "console-comparison-title";
+    compareHeading.tabIndex = -1;
     controls.className = "console-compare-controls";
     selectedModels.className = "console-compare-models";
     overlap.className = "console-compare-overlap";
@@ -1937,9 +1951,9 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     workspace.append(
       compareHeading,
       controls,
-      selectedModels,
       overlap,
       summary,
+      selectedModels,
       discordant,
       download,
       all,
@@ -1962,6 +1976,12 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
 function jumpToModels() {
   jumpToDrawer("drawer-models");
 }
+$("console-compare-jump").addEventListener("click", () => {
+  const heading = $("console-comparison-title");
+  if (!heading) return;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: "start" });
+});
 function jumpToDrawer(id) {
   const drawer = $(id);
   // Let the jump use the drawer's full height before calculating scroll range.

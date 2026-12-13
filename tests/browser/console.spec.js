@@ -208,6 +208,7 @@ test("The editor offers a direct route to fitted models", async ({ page }) => {
   await expect(page.locator("#console-status")).toHaveText("Ready.");
   const jump = page.locator("#console-inspect-from-editor");
   await expect(jump).toBeHidden();
+  await expect(page.locator("#console-compare-jump")).toBeHidden();
   if ((page.viewportSize()?.width ?? 1000) <= 600) {
     expect(
       await page
@@ -226,6 +227,7 @@ test("The editor offers a direct route to fitted models", async ({ page }) => {
   await expect(page.locator("#drawer-models > summary")).toBeFocused();
   await expect(page.locator("#drawer-models > summary")).toBeInViewport();
   await expect(page.locator("#console-model-audit")).toContainText("regress");
+  await expect(page.locator("#console-compare-jump")).toBeHidden();
 });
 
 test("Models drawer distinguishes specification and sample changes", async ({
@@ -251,13 +253,30 @@ estimates store late`);
   await expect(page.locator("#console-model-count")).toHaveText(
     "2 recent fitted models",
   );
+  const compareJump = page.getByRole("button", {
+    name: "Compare fitted samples",
+  });
+  await expect(compareJump).toBeVisible();
+  await compareJump.click();
+  await expect(page.locator("#console-comparison-title")).toBeFocused();
   await expect(page.locator("#console-model-audit")).toContainText(
     "2 shared observations; 2 only in early; 2 only in late",
   );
   const overlap = page.locator(".console-sample-overlap");
-  await expect(overlap.locator("figcaption")).toHaveText(
+  await expect(overlap).toBeInViewport();
+  await expect(overlap.locator("figcaption")).toContainText(
     "How the fitted samples overlap",
   );
+  await expect(overlap.locator(".console-sample-overlap-state")).toHaveText(
+    "Different fitted rows",
+  );
+  const overlapTop = await overlap.evaluate(
+    (element) => element.getBoundingClientRect().top,
+  );
+  const cardsTop = await page
+    .locator(".console-compare-models")
+    .evaluate((element) => element.getBoundingClientRect().top);
+  expect(overlapTop).toBeLessThan(cardsTop);
   await expect(overlap.locator("dt")).toHaveText([
     "Only early",
     "Shared",
@@ -327,6 +346,9 @@ estimates store second`);
     "Only second",
   ]);
   await expect(overlap.locator("dd")).toHaveText(["4", "0", "4"]);
+  await expect(overlap.locator(".console-sample-overlap-state")).toHaveText(
+    "Different fitted rows",
+  );
   await expect(
     overlap.locator(".console-sample-overlap-shared").first(),
   ).toBeHidden();
@@ -676,6 +698,9 @@ estimates store second`);
   await expect(audit).toContainText("aweight = w2");
   await expect(audit).toContainText(
     "12 shared observations; 0 only in first; 0 only in second",
+  );
+  await expect(page.locator(".console-sample-overlap-state")).toHaveText(
+    "Same fitted rows",
   );
   await expect(audit).toContainText(
     "Also changed: weight expression, input weight values on 12 of 12 shared observations.",

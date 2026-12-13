@@ -278,6 +278,13 @@ partial overlap, zero shared rows, pair switching, row drill-down, phone
 layout, and an accessibility scan. These checks do not establish that a
 sample difference caused a coefficient difference.
 
+When at least two fits are available, a direct button at the top of Models
+opens the pairwise comparison and moves keyboard focus to its heading. The
+sample-overlap chart and changed-assumption summary appear before the detailed
+specification cards, so a phone user sees the sample evidence before scrolling
+through both models. A text badge distinguishes different fitted rows, the
+same fitted rows, and unavailable overlap; color is supplementary.
+
 ## Focused model comparison (draft candidate)
 
 A practitioner with several stored fits can choose any two in the Console's
