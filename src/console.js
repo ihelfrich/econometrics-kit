@@ -685,7 +685,10 @@ let known = null,
   // How the Variables list is ordered: by a column, or as in the data.
   variableOrder = null,
   modelAuditNow = { models: [], comparisons: [] },
-  plottedTerm = null;
+  plottedTerm = null,
+  comparisonSelection = null,
+  focusComparison = false,
+  previousModelCount = 0;
 const SVG_NS = "http://www.w3.org/2000/svg";
 function svgElement(tag, attributes, content) {
   const element = document.createElementNS(SVG_NS, tag);
@@ -945,7 +948,13 @@ function showCoefficientIntervals(models, term) {
 }
 function showCoefficients() {
   const root = $("console-coefficient-table"),
-    models = modelAuditNow.models ?? [],
+    allModels = modelAuditNow.models ?? [],
+    models =
+      focusComparison && comparisonSelection
+        ? comparisonSelection
+            .map((name) => allModels.find((model) => model.name === name))
+            .filter(Boolean)
+        : allModels,
     filter = $("console-model-term-filter").value.trim().toLowerCase(),
     names = [
       ...new Set(
@@ -985,7 +994,7 @@ function showCoefficients() {
     heading = document.createElement("tr"),
     body = document.createElement("tbody");
   description.className = "console-model-table-description";
-  description.textContent = `Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Check each model's coefficient scale and convergence above. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}${plotTerms.size ? " Select Plot beside a term to compare its intervals." : ""}`;
+  description.textContent = `${focusComparison && comparisonSelection ? `Focused on ${comparisonSelection.join(" and ")}. ` : ""}Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Inspect each specification for coefficient scale and convergence. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}${plotTerms.size ? " Select Plot beside a term to compare its intervals." : ""}`;
   caption.className = "sr-only";
   caption.textContent = description.textContent;
   table.append(caption);
@@ -1110,6 +1119,108 @@ async function appendSampleExclusions(
   }
 }
 
+function comparisonText(pair, order = [pair.a, pair.b]) {
+  const [first, second] = order,
+    onlyFirst = first === pair.a ? pair.onlyA : pair.onlyB,
+    onlySecond = second === pair.b ? pair.onlyB : pair.onlyA;
+  const description =
+    pair.overlap === null
+      ? `${first} and ${second}: sample identity unavailable.`
+      : `${first} and ${second}: ${pair.overlap} shared observations; ${onlyFirst} only in ${first}; ${onlySecond} only in ${second}.`;
+  const changed = [
+    pair.sameEstimator === false ? "estimator" : null,
+    pair.sameCoefficientScale === false ? "coefficient scale" : null,
+    pair.sameOutcome === false ? "outcome variable" : null,
+    pair.differentOutcomeRows
+      ? `outcome values on ${pair.differentOutcomeRows} of ${pair.outcomeRowsCompared} shared observations`
+      : null,
+    pair.differentDesignFingerprintRows
+      ? `predictor design fingerprints on ${pair.differentDesignFingerprintRows} of ${pair.designFingerprintRowsCompared} shared observations`
+      : null,
+    pair.sameTerms === false ? "terms or estimability" : null,
+    pair.sameCovarianceAndWeightType === false
+      ? "covariance choice or weight type"
+      : null,
+    pair.sameReference === false
+      ? "reference distribution or degrees of freedom"
+      : null,
+    pair.sameWeightExpression === false ? "weight expression" : null,
+    pair.differentInputWeightRows
+      ? `input weight values on ${pair.differentInputWeightRows} of ${pair.inputWeightRowsCompared} shared observations`
+      : null,
+  ].filter(Boolean);
+  const unknown = [
+    pair.sameEstimator,
+    pair.sameCoefficientScale,
+    pair.sameOutcome,
+    pair.sameOutcomeValues,
+    pair.sameDesignFingerprint,
+    pair.sameTerms,
+    pair.sameCovarianceAndWeightType,
+    pair.sameReference,
+    pair.sameWeightExpression,
+    pair.sameInputWeights,
+  ].some((value) => value === null);
+  return `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
+}
+
+function comparisonModelCard(model) {
+  const card = document.createElement("article"),
+    heading = document.createElement("h4"),
+    command = document.createElement("code"),
+    facts = document.createElement("dl"),
+    fit = model.fit,
+    convergence = model.convergence,
+    format = (value) =>
+      Number.isFinite(value) ? Number(value).toPrecision(4) : "unavailable",
+    fitMeasures =
+      fit && "withinRSquared" in fit
+        ? `Panel ${fit.panelEstimator ?? "estimator unavailable"}; ${fit.panels ?? "?"} panels; within R² ${format(fit.withinRSquared)}; between R² ${format(fit.betweenRSquared)}; overall R² ${format(fit.overallRSquared)}`
+        : fit
+          ? `R² ${format(fit.rSquared)}; adjusted R² ${format(fit.adjustedRSquared)}; root MSE ${format(fit.rootMse)}`
+          : convergence
+            ? `${convergence.converged ? "Converged" : "Did not converge"}; log likelihood ${format(convergence.logLikelihood)}; pseudo R² ${format(convergence.pseudoRSquared)}`
+            : "Fit measures unavailable";
+  card.className = "console-compare-model";
+  heading.textContent = model.name;
+  command.textContent =
+    model.specification ?? model.command ?? "Command unavailable";
+  const rows = [
+    [
+      "Sample",
+      `reported N ${model.observations ?? "unavailable"}${model.sampleAudit ? `; ${model.sampleAudit.distinctUsed} of ${model.sampleAudit.rowsInMemory} source rows at fit` : "; source-row route unavailable"}`,
+    ],
+    [
+      "Inference",
+      `${model.covariance ?? "covariance unavailable"}; ${model.reference ?? "reference unavailable"}${model.clusters !== null ? `; ${model.clusters} clusters` : ""}`,
+    ],
+    [
+      "Weights",
+      model.weight
+        ? `${model.weight}; ${model.weightExpression ?? "expression unavailable"}`
+        : "None recorded",
+    ],
+    ["Fit", fitMeasures],
+  ];
+  for (const [label, value] of rows) {
+    const row = document.createElement("div"),
+      term = document.createElement("dt"),
+      definition = document.createElement("dd");
+    term.textContent = label;
+    definition.textContent = value;
+    row.append(term, definition);
+    facts.append(row);
+  }
+  card.append(heading, command, facts);
+  if (model.warnings?.length) {
+    const warning = document.createElement("p");
+    warning.className = "console-compare-warning";
+    warning.textContent = model.warnings.join(" ");
+    card.append(warning);
+  }
+  return card;
+}
+
 function showModelAudit(audit = { models: [], comparisons: [] }) {
   modelAuditNow = audit;
   const root = $("console-model-audit"),
@@ -1123,6 +1234,9 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     ? `${models.length} recent fitted ${models.length === 1 ? "model" : "models"}${audit.olderModels ? `; ${audit.olderModels} older (use estimates table to inspect them)` : ""}`
     : "No fitted models.";
   if (!models.length) {
+    comparisonSelection = null;
+    focusComparison = false;
+    previousModelCount = 0;
     const prompt = document.createElement("p");
     prompt.textContent =
       "Run a model to inspect its sample, assumptions, and coefficients.";
@@ -1130,9 +1244,21 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     showCoefficients();
     return;
   }
+  if (models.length < 2) {
+    comparisonSelection = null;
+    focusComparison = false;
+  } else if (
+    !comparisonSelection ||
+    comparisonSelection[0] === comparisonSelection[1] ||
+    comparisonSelection.some(
+      (name) => !models.some((model) => model.name === name),
+    )
+  )
+    comparisonSelection = models.slice(-2).map((model) => model.name);
+  if (models.length > 3 && previousModelCount <= 3) focusComparison = true;
+  previousModelCount = models.length;
   const heading = document.createElement("h3");
   heading.textContent = "Specifications";
-  root.append(heading);
   const list = document.createElement("ul");
   list.className = "console-model-list";
   for (const [modelIndex, model] of models.entries()) {
@@ -1519,57 +1645,141 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     }
     list.append(item);
   }
-  root.append(list);
   if (comparisons.length) {
-    const compareHeading = document.createElement("h3"),
+    const workspace = document.createElement("section"),
+      compareHeading = document.createElement("h3"),
+      controls = document.createElement("div"),
+      selectedModels = document.createElement("div"),
+      summary = document.createElement("p"),
+      download = document.createElement("button"),
+      all = document.createElement("details"),
+      allSummary = document.createElement("summary"),
       pairs = document.createElement("ul");
-    compareHeading.textContent = "Sample overlap";
-    root.append(compareHeading);
+    workspace.className = "console-compare-workspace";
+    compareHeading.textContent = "Compare two fits";
+    controls.className = "console-compare-controls";
+    selectedModels.className = "console-compare-models";
+    summary.className = "console-compare-summary";
+    summary.setAttribute("role", "status");
+    download.type = "button";
+    download.className = "quiet-button";
+    download.textContent = "Download comparison summary";
+    all.className = "console-compare-all";
+    allSummary.textContent = `All ${comparisons.length} pairwise checks`;
+    all.append(allSummary);
+    const selectedPair = () =>
+      comparisons.find(
+        (pair) =>
+          (pair.a === comparisonSelection[0] &&
+            pair.b === comparisonSelection[1]) ||
+          (pair.b === comparisonSelection[0] &&
+            pair.a === comparisonSelection[1]),
+      );
+    const selected = () =>
+      comparisonSelection.map((name) =>
+        models.find((model) => model.name === name),
+      );
+    const render = () => {
+      selectedModels.replaceChildren(...selected().map(comparisonModelCard));
+      summary.textContent = comparisonText(selectedPair(), comparisonSelection);
+    };
+    const select = (side) => {
+      const label = document.createElement("label"),
+        field = document.createElement("select");
+      field.id = `console-compare-${side}`;
+      label.htmlFor = field.id;
+      label.textContent = side === "a" ? "First fit" : "Second fit";
+      for (const model of models) {
+        const option = document.createElement("option");
+        option.value = model.name;
+        option.textContent = model.name;
+        field.append(option);
+      }
+      field.value = comparisonSelection[side === "a" ? 0 : 1];
+      controls.append(label, field);
+      return field;
+    };
+    const first = select("a"),
+      second = select("b");
+    let focus;
+    if (models.length > 2) {
+      const label = document.createElement("label");
+      focus = document.createElement("input");
+      focus.type = "checkbox";
+      focus.id = "console-compare-focus";
+      focus.checked = focusComparison;
+      label.htmlFor = focus.id;
+      label.className = "console-compare-focus";
+      label.append(focus, " Focus this pair in the table and plot");
+      controls.append(label);
+      focus.addEventListener("change", () => {
+        focusComparison = focus.checked;
+        showCoefficients();
+      });
+    }
+    const update = (side) => {
+      const before = [...comparisonSelection];
+      comparisonSelection = [first.value, second.value];
+      if (comparisonSelection[0] === comparisonSelection[1]) {
+        if (side === "a") second.value = before[0];
+        else first.value = before[1];
+        comparisonSelection = [first.value, second.value];
+      }
+      if (focus) {
+        focusComparison = true;
+        focus.checked = true;
+      }
+      render();
+      showCoefficients();
+    };
+    first.addEventListener("change", () => update("a"));
+    second.addEventListener("change", () => update("b"));
+    render();
+    download.addEventListener("click", () => {
+      const chosen = selected(),
+        payload = {
+          format: "econometrics-kit-model-comparison",
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          models: chosen,
+          comparison: selectedPair(),
+          selectedOrder: [...comparisonSelection],
+          olderModelsOutsideView: audit.olderModels ?? 0,
+          note: "Fit-time summary only. Download the project ZIP to preserve data, scripts, and software version for a clean rerun.",
+        },
+        filePart = (name) =>
+          name.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 32) || "fit";
+      hand(
+        new TextEncoder().encode(JSON.stringify(payload, null, 2) + "\n"),
+        `model-comparison-${filePart(chosen[0].name)}-${filePart(chosen[1].name)}.json`,
+        "application/json",
+      );
+      status.textContent = `Downloaded the fit-time comparison of ${chosen[0].name} and ${chosen[1].name}. Download the project ZIP for a clean rerun.`;
+    });
     for (const pair of comparisons) {
       const item = document.createElement("li");
-      const description =
-        pair.overlap === null
-          ? `${pair.a} and ${pair.b}: sample identity unavailable.`
-          : `${pair.a} and ${pair.b}: ${pair.overlap} shared observations; ${pair.onlyA} only in ${pair.a}; ${pair.onlyB} only in ${pair.b}.`;
-      const changed = [
-        pair.sameEstimator === false ? "estimator" : null,
-        pair.sameCoefficientScale === false ? "coefficient scale" : null,
-        pair.sameOutcome === false ? "outcome variable" : null,
-        pair.differentOutcomeRows
-          ? `outcome values on ${pair.differentOutcomeRows} of ${pair.outcomeRowsCompared} shared observations`
-          : null,
-        pair.differentDesignFingerprintRows
-          ? `predictor design fingerprints on ${pair.differentDesignFingerprintRows} of ${pair.designFingerprintRowsCompared} shared observations`
-          : null,
-        pair.sameTerms === false ? "terms or estimability" : null,
-        pair.sameCovarianceAndWeightType === false
-          ? "covariance choice or weight type"
-          : null,
-        pair.sameReference === false
-          ? "reference distribution or degrees of freedom"
-          : null,
-        pair.sameWeightExpression === false ? "weight expression" : null,
-        pair.differentInputWeightRows
-          ? `input weight values on ${pair.differentInputWeightRows} of ${pair.inputWeightRowsCompared} shared observations`
-          : null,
-      ].filter(Boolean);
-      const unknown = [
-        pair.sameEstimator,
-        pair.sameCoefficientScale,
-        pair.sameOutcome,
-        pair.sameOutcomeValues,
-        pair.sameDesignFingerprint,
-        pair.sameTerms,
-        pair.sameCovarianceAndWeightType,
-        pair.sameReference,
-        pair.sameWeightExpression,
-        pair.sameInputWeights,
-      ].some((value) => value === null);
-      item.textContent = `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
+      item.textContent = comparisonText(pair);
       pairs.append(item);
     }
-    root.append(pairs);
+    all.append(pairs);
+    workspace.append(
+      compareHeading,
+      controls,
+      selectedModels,
+      summary,
+      download,
+      all,
+    );
+    root.append(workspace);
   }
+  if (models.length > 3) {
+    const specifications = document.createElement("details"),
+      summary = document.createElement("summary");
+    specifications.className = "console-compare-specifications";
+    summary.textContent = `Inspect all ${models.length} fitted specifications`;
+    specifications.append(summary, heading, list);
+    root.append(specifications);
+  } else root.append(heading, list);
   const note = document.createElement("p");
   note.textContent = `Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged. Differing predictor fingerprints establish changed fit-time design values; matching fingerprints cannot prove equality because hashes can collide.${models.some((model) => model.command === "xtreg") ? " Within, between, and overall panel R² summarize different variation; compare like measures and samples." : ""}`;
   root.append(note);

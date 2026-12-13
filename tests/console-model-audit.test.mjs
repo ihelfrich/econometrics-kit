@@ -3,6 +3,31 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("an unstored current fit has a distinct name beside a stored Current fit", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 6
+generate x = _n
+generate y = 2*x
+quietly regress y x
+estimates store Current
+quietly regress y x if x<=4`);
+  assert.equal(result.rc, 0);
+  const audit = result.memory.modelAudit;
+  assert.deepEqual(
+    audit.models.map(({ name }) => name),
+    ["Current", "Current (unstored)"],
+  );
+  assert.deepEqual(
+    [audit.comparisons[0].a, audit.comparisons[0].b],
+    ["Current", "Current (unstored)"],
+  );
+  assert.deepEqual(
+    [audit.comparisons[0].overlap, audit.comparisons[0].onlyA],
+    [4, 2],
+  );
+});
+
 test("nonlinear fits retain convergence, separation, and coefficient scale", () => {
   const session = createConsoleSession();
   const result = session.run(`clear

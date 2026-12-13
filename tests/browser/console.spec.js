@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import fs from "node:fs/promises";
 import { strFromU8, strToU8, unzipSync } from "fflate";
 import { zip } from "../../src/console-zip.js";
 import { projectZip } from "../../src/console-project.js";
@@ -122,6 +123,112 @@ estimates store late`);
   expect(results.violations).toEqual([]);
 });
 
+test("four fits can be focused, compared, and exported without borrowing current data", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate x = _n
+generate y = 2*x + mod(_n,2)
+quietly regress y x
+estimates store baseline
+quietly regress y x if x<=8
+estimates store early
+replace y = y+4 if x>8
+quietly regress y x
+estimates store shifted
+quietly regress y x if x>=4
+estimates store late`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 13 commands",
+  );
+  await drawer(page, "models");
+  const focus = page.locator("#console-compare-focus"),
+    table = page.locator("#console-coefficient-table"),
+    summary = page.locator(".console-compare-summary");
+  await expect(focus).toBeChecked();
+  await expect(page.locator("#console-compare-a")).toHaveValue("shifted");
+  await expect(page.locator("#console-compare-b")).toHaveValue("late");
+  await expect(table.locator("thead")).not.toContainText("baseline");
+  await expect(page.locator(".console-compare-all")).not.toHaveAttribute(
+    "open",
+  );
+  await expect(page.locator(".console-compare-all > summary")).toHaveText(
+    "All 6 pairwise checks",
+  );
+  const specifications = page.locator(".console-compare-specifications");
+  await expect(specifications).not.toHaveAttribute("open");
+  await expect(specifications.locator("> summary")).toHaveText(
+    "Inspect all 4 fitted specifications",
+  );
+  await specifications.locator("> summary").click();
+  await expect(specifications.locator(".console-model-card")).toHaveCount(4);
+  await specifications.locator("> summary").click();
+  await page.locator("#console-compare-a").selectOption("late");
+  await expect(page.locator("#console-compare-b")).toHaveValue("shifted");
+  await expect(summary).toContainText(
+    "late and shifted: 9 shared observations; 0 only in late; 3 only in shifted",
+  );
+  await page.locator("#console-compare-a").selectOption("baseline");
+  await page.locator("#console-compare-b").selectOption("early");
+  await expect(summary).toContainText(
+    "8 shared observations; 4 only in baseline; 0 only in early",
+  );
+  await expect(table.locator("thead")).toContainText("baseline");
+  await expect(table.locator("thead")).toContainText("early");
+  await expect(table.locator("thead")).not.toContainText("shifted");
+  const pairCards = page.locator(".console-compare-model");
+  await expect(pairCards).toHaveCount(2);
+  await expect(pairCards.first()).toContainText(
+    "reported N 12; 12 of 12 source rows at fit",
+  );
+  await expect(pairCards.last()).toContainText(
+    "reported N 8; 8 of 12 source rows at fit",
+  );
+  await expect(pairCards.first()).toContainText("R²");
+  await expect(pairCards.first()).toContainText("ols; t(10)");
+  await focus.uncheck();
+  await expect(table.locator("thead")).toContainText("shifted");
+  await focus.check();
+  const readComparison = async () => {
+    const wait = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Download comparison summary" })
+      .click();
+    const file = await wait;
+    expect(file.suggestedFilename()).toBe(
+      "model-comparison-baseline-early.json",
+    );
+    return JSON.parse(await fs.readFile(await file.path(), "utf8"));
+  };
+  const before = await readComparison();
+  expect(before.models.map((model) => model.name)).toEqual([
+    "baseline",
+    "early",
+  ]);
+  expect(before.selectedOrder).toEqual(["baseline", "early"]);
+  expect(before.comparison).toMatchObject({
+    overlap: 8,
+    onlyA: 4,
+    onlyB: 0,
+  });
+  expect(before.models[0].specification).toContain("regress y x");
+  expect(before.models[1].sampleAudit.distinctUsed).toBe(8);
+  await page.locator("#console-source").fill("replace y = y+50");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 1 command");
+  await expect(page.locator("#console-compare-a")).toHaveValue("baseline");
+  await expect(page.locator("#console-compare-b")).toHaveValue("early");
+  const after = await readComparison();
+  delete before.exportedAt;
+  delete after.exportedAt;
+  expect(after).toEqual(before);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("Models drawer keeps panel fit measures from each saved estimate", async ({
   page,
 }) => {
@@ -151,6 +258,15 @@ replace y = y + 10 if id == 1`);
   );
   await expect(summaries.last()).toHaveText(
     "Panel fit (random effects): 6 panels; within R² 0.561, between R² 0.934, overall R² 0.638.",
+  );
+  await expect(page.locator(".console-compare-model").first()).toContainText(
+    "within R² 0.56",
+  );
+  await expect(
+    page.locator(".console-compare-model").first(),
+  ).not.toContainText("NaN");
+  await expect(page.locator(".console-compare-model").last()).not.toContainText(
+    "NaN",
   );
   await expect(page.locator("#console-model-audit")).toContainText(
     "Within, between, and overall panel R² summarize different variation",
@@ -741,6 +857,12 @@ estimates store count`);
   await expect(audit).toContainText(
     "Also changed: estimator, coefficient scale",
   );
+  await expect(page.locator("#console-compare-focus")).toBeChecked();
+  await expect(plot).toContainText("Coefficient scale: log odds.");
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker"),
+  ).toHaveCount(2);
+  await page.locator("#console-compare-focus").uncheck();
   await expect(plot).toContainText(
     "A shared interval plot needs the same outcome and coefficient scale.",
   );
