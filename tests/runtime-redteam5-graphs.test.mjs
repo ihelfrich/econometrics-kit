@@ -44,7 +44,7 @@ function session(data = DATA) {
 }
 const texts = (svg) =>
   [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
-const PALETTE = ["#284f7b", "#ad552d", "#6f58a3", "#8a5a1e"];
+const PALETTE = ["#006e90", "#b93418", "#17191b", "#8a5a1e"];
 /**
  * The bars of a chart, along the category axis: where each starts, in
  * units of one bar's width from the first, its height against the
@@ -498,7 +498,7 @@ test("colours take Stata's intensity and opacity", () => {
     ["mcolor(navy*0.3%50)", "#bac8d4", 0.5],
     ["mcolor(navy*2)", "#0d2438", opaque],
     ['mcolor("255 0 0%50")', "#ff0000", 0.5],
-    ["mcolor(%30)", "#284f7b", 0.3],
+    ["mcolor(%30)", "#006e90", 0.3],
     ["mcolor(red*0.5%30)", "#ff8080", 0.3],
     ['mcolor("255 128 0*0.5")', "#ffc080", opaque],
     ["mcolor(red*300)", "#010000", opaque],
@@ -507,8 +507,8 @@ test("colours take Stata's intensity and opacity", () => {
     ["mcolor(red%0)", "#ff0000", 0],
     ["mcolor(red%33.3)", "#ff0000", 0.33],
     ["mcolor(red%100)", "#ff0000", opaque],
-    ["mcolor(red%130)", "#284f7b", opaque],
-    ["mcolor(red*-1)", "#284f7b", opaque],
+    ["mcolor(red%130)", "#006e90", opaque],
+    ["mcolor(red*-1)", "#006e90", opaque],
   ])
     assert.deepEqual(marker(run, options), [fill, opacity], options);
   // A text's colour: title(T, color(green*0.4)) is #99CC99.
@@ -922,8 +922,8 @@ test("colour names are Stata's, in lower case, and opacities whole percentages",
   assert.deepEqual(marker(run, "mcolor(red%50.9)"), ["#ff0000", 0.5]);
   assert.deepEqual(marker(run, "mcolor(red%50.5)"), ["#ff0000", 0.5]);
   assert.deepEqual(marker(run, "mcolor(red*0.9)"), ["#ff1919", 0.85]);
-  assert.deepEqual(marker(run, "mcolor(red%30%40)"), ["#284f7b", 0.85]);
-  assert.deepEqual(marker(run, "mcolor(red*0.5*0.5)"), ["#284f7b", 0.85]);
+  assert.deepEqual(marker(run, "mcolor(red%30%40)"), ["#006e90", 0.85]);
+  assert.deepEqual(marker(run, "mcolor(red*0.5*0.5)"), ["#006e90", 0.85]);
 });
 
 test("color(), mfcolor() and lcolor() colour histograms, fits, densities and markers as Stata does", () => {
@@ -968,7 +968,7 @@ test("color(), mfcolor() and lcolor() colour histograms, fits, densities and mar
   // mfcolor(red%30): the fill red at 0.30, the outline the marker's own.
   assert.match(
     run("scatter y z, mfcolor(red%30)").svg,
-    /<circle [^>]*fill="#ff0000" fill-opacity="0\.3" stroke="#284f7b"/,
+    /<circle [^>]*fill="#ff0000" fill-opacity="0\.3" stroke="#006e90"/,
   );
   // scatter color(red%40): the markers.
   assert.deepEqual(marker(run, "color(red%40)"), ["#ff0000", 0.4]);

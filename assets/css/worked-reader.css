@@ -382,7 +382,7 @@
   margin: 17px 0 0;
 }
 #example-feedback.correct {
-  color: #284f7b;
+  color: var(--analysis);
 }
 #example-feedback.revise {
   color: #853620;

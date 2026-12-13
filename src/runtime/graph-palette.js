@@ -1,13 +1,13 @@
-// Default series colours for original graphs. Marine blue carries the first
-// observed series; copper and violet separate comparisons without relying on
-// the green that used to dominate later series. Explicit named graph colours
-// remain available through graph-looks.js. Keep this in step with the
-// --series-* values in assets/css/learn.css so previews and exported SVGs agree.
+// Default series colors for original graphs. The six hues and values stay
+// separate on the Kit's light ground without relying on green or plum.
+// Explicit named graph colors remain available through graph-looks.js. Keep
+// this in step with --series-* in assets/css/design-tokens.css so previews
+// and exported SVGs agree.
 export const GRAPH_SERIES = Object.freeze([
-  "#284f7b",
-  "#ad552d",
-  "#6f58a3",
+  "#006e90",
+  "#b93418",
+  "#17191b",
   "#8a5a1e",
-  "#526173",
-  "#8b4b70",
+  "#3d5fbe",
+  "#b44e67",
 ]);

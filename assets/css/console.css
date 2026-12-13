@@ -34,7 +34,7 @@
 .console-window[data-scheme="night"] {
   --results-bg: #17191b;
   --results-ink: #f1f2f2;
-  --results-command: #ffca4b;
+  --results-command: var(--flash);
   --results-number: #d4d7d9;
   --results-error: #ff8a7b;
   --results-rule: #50545a;
@@ -312,7 +312,7 @@
   height: 14px;
   margin-top: -7px;
   border-radius: 50%;
-  background: linear-gradient(90deg, #17191b 50%, #ffca4b 50%);
+  background: linear-gradient(90deg, var(--ink) 50%, var(--flash) 50%);
   border: 1px solid #17191b;
 }
 .console-switch[aria-pressed="true"] {
@@ -3751,6 +3751,64 @@ th[aria-sort="descending"] .browse-sort::after {
 }
 .console-session-project {
   border-top-color: var(--flash);
+}
+/* The three route cards read as a sequence even before a model exists. Their
+   signals match the rest of the Kit: input, evidence, and saved work. */
+.console-heading {
+  padding: 28px 26px 22px;
+  border: 2px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--flash);
+  background:
+    linear-gradient(
+        90deg,
+        var(--ink) 0 72%,
+        var(--flash) 72% 88%,
+        var(--accent) 88%
+      )
+      top / 100% 5px no-repeat,
+    var(--white);
+}
+.console-session-strip {
+  gap: 12px;
+  padding-top: 4px;
+}
+.console-session-step {
+  border: 2px solid var(--ink);
+  border-top-width: 5px;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.console-session-step:first-child,
+.console-session-step:first-child[data-state="ready"] {
+  border-top-color: var(--flash);
+}
+.console-session-step:nth-child(2),
+.console-session-step:nth-child(2)[data-state="ready"] {
+  border-top-color: var(--signal-cyan);
+}
+.console-session-step:nth-child(2) .console-session-step-number {
+  color: var(--analysis);
+}
+.console-session-project {
+  border-top-color: var(--accent);
+  background-image: radial-gradient(var(--line) 0.7px, transparent 0.7px);
+}
+button.console-session-step:hover {
+  transform: translateY(-2px);
+  box-shadow: 4px 4px 0 var(--flash);
+  border-top-color: var(--accent);
+  background: var(--white);
+}
+.console-code:focus-within,
+.console-window:focus-within {
+  border-color: var(--analysis);
+  box-shadow: 0 0 0 3px var(--analysis-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .console-session-step {
+    transition: none;
+  }
 }
 @media (max-width: 600px) {
   .console-heading {

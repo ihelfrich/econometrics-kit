@@ -83,7 +83,7 @@ export function mountDiagnosticPlot(
     svgElement(
       "style",
       {},
-      "text{fill:#202124;font:11px ui-monospace,monospace}.console-diagnostic-grid{stroke:#b9bdc1;stroke-width:1}.console-diagnostic-zero{stroke:#202124;stroke-width:1.5;stroke-dasharray:5 4}.console-diagnostic-guide{stroke:#b43e1c;stroke-width:1.5;stroke-dasharray:4 4}circle{fill:#284f9b;fill-opacity:.66}circle.is-selected{fill:#b43e1c;fill-opacity:1;stroke:#202124;stroke-width:2}",
+      "text{fill:#17191b;font:11px ui-monospace,monospace}.console-diagnostic-grid{stroke:#a9afb0;stroke-width:1}.console-diagnostic-zero{stroke:#17191b;stroke-width:1.5;stroke-dasharray:5 4}.console-diagnostic-guide{stroke:#b93418;stroke-width:1.5;stroke-dasharray:4 4}circle{fill:#006e90;fill-opacity:.66}circle.is-selected{fill:#b93418;fill-opacity:1;stroke:#17191b;stroke-width:2}",
     ),
     svgElement("rect", {
       x: 0,

@@ -671,7 +671,7 @@
 }
 .home {
   --series-1: #242629;
-  --series-2: #b43e1c;
+  --series-2: var(--accent);
 }
 .home-hero {
   border-bottom: 2px solid var(--ink);
@@ -710,6 +710,27 @@
 .preview-commands button[aria-pressed="true"] {
   background: var(--ink);
   border-color: var(--ink);
+}
+.preview-sample {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 22px 12px;
+  padding: 8px 11px;
+  border-left: 4px solid var(--signal-cyan);
+  background: var(--analysis-soft);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.preview-sample strong {
+  font: 750 15px/1 var(--mono);
+  color: var(--analysis);
+}
+.preview-sample-arrow {
+  font-weight: 800;
+  color: var(--analysis);
 }
 #preview-command {
   background: var(--surface-muted);

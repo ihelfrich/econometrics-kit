@@ -51,6 +51,9 @@ test("homepage preview shows verified examples and leads to the workspace", asyn
   page,
 }) => {
   await page.goto("/");
+  await expect(page.locator(".preview-sample")).toContainText(
+    "22 plotted with both variables observed",
+  );
   const points = page.locator("#preview-result .preview-point");
   await expect(points).toHaveCount(22);
   await points.first().click();
@@ -80,8 +83,14 @@ test("homepage preview shows verified examples and leads to the workspace", asyn
   );
   await page.locator('[data-preview="regress"]').click();
   await expect(page.locator("#preview-result")).toContainText("5.277");
+  await expect(page.locator(".preview-sample")).toContainText(
+    "22 complete cases in the fitted model",
+  );
   await page.locator('[data-preview="summarize"]').click();
   await expect(page.locator("#preview-result")).toContainText("23");
+  await expect(page.locator(".preview-sample")).toContainText(
+    "23 per variable; the missing rows differ",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

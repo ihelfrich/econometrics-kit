@@ -73,9 +73,10 @@
   outline-offset: -3px;
 }
 .lab-switcher a[aria-current] {
-  color: var(--lab-accent-ink);
-  border-color: var(--lab-accent);
-  font-weight: 600;
+  color: var(--ink);
+  border-color: var(--accent);
+  border-bottom-width: 4px;
+  font-weight: 750;
 }
 .lab-switcher-all::before {
   content: "\2190\00a0";
@@ -1249,6 +1250,36 @@
   background: radial-gradient(var(--ink) 0.7px, transparent 1px) 0 0 / 11px 11px;
   opacity: 0.16;
   pointer-events: none;
+}
+.lab-heading {
+  padding: 27px 28px 25px;
+  border: 2px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--flash);
+  background:
+    linear-gradient(
+        90deg,
+        var(--ink) 0 72%,
+        var(--flash) 72% 88%,
+        var(--accent) 88%
+      )
+      top / 100% 5px no-repeat,
+    var(--white);
+}
+@media (max-width: 600px) {
+  .lab-heading {
+    padding-inline: 18px;
+  }
+}
+@media print {
+  .lab-heading {
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    box-shadow: none;
+    background: none;
+  }
+  .lab-heading::after {
+    display: none;
+  }
 }
 @media (max-width: 720px) {
   .lab-app .app-header nav {
