@@ -28,7 +28,7 @@
   max-width: 490px;
   font-size: 17px;
   line-height: 1.75;
-  color: #53645b;
+  color: var(--muted);
 }
 .home-actions {
   display: flex;
@@ -67,7 +67,7 @@
   margin-right: 5px;
 }
 .live-preview {
-  border: 1px solid #cbd7c8;
+  border: 1px solid #bfc3c8;
   background: white;
   border-radius: 10px;
   box-shadow: 0 16px 50px #233e2a0d;
@@ -79,15 +79,15 @@
   gap: 8px;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #e2e7dc;
-  background: #edf2e7;
+  border-bottom: 1px solid var(--line);
+  background: #e7e9eb;
   font-size: 12px;
   font-weight: 600;
 }
 .preview-dot {
   width: 7px;
   height: 7px;
-  background: #5f8864;
+  background: var(--series-2);
   border-radius: 50%;
 }
 .preview-badge {
@@ -97,7 +97,7 @@
   letter-spacing: 0.7px;
   text-transform: uppercase;
   background: #fff;
-  border: 1px solid #d4dece;
+  border: 1px solid #bfc3c8;
   border-radius: 4px;
   padding: 3px 7px;
 }
@@ -114,22 +114,22 @@
 .preview-commands button {
   font: 11px var(--mono);
   padding: 6px 10px;
-  border: 1px solid #dbe3d5;
+  border: 1px solid var(--line);
   border-radius: 4px;
 }
 .preview-commands button[aria-pressed="true"] {
-  background: #195b44;
+  background: var(--accent);
   color: #fff;
-  border-color: #195b44;
+  border-color: var(--accent);
 }
 #preview-command {
   font: 12px var(--mono);
   padding: 11px 14px;
-  background: #f0f5e9;
-  border: 1px solid #e1e8d8;
+  background: #e7e9eb;
+  border: 1px solid var(--line);
   margin: 15px 22px 10px;
   border-radius: 4px;
-  color: #21573e;
+  color: var(--accent-dark);
 }
 #preview-result {
   padding: 0 22px;
@@ -160,7 +160,7 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  border-top: 1px solid #edf0e8;
+  border-top: 1px solid var(--line);
   margin-top: 15px;
   line-height: 1.6;
 }
@@ -221,12 +221,12 @@
   font-size: 9px;
   text-transform: uppercase;
   letter-spacing: 1.2px;
-  color: var(--green);
+  color: var(--accent);
   font-weight: 600;
 }
 .path-arrow {
   font-size: 24px;
-  color: var(--green);
+  color: var(--accent);
   align-self: center;
 }
 .path-row:hover h3 {
@@ -234,9 +234,9 @@
   text-underline-offset: 4px;
 }
 .understanding-section {
-  background: #e9efdf;
-  border-top: 1px solid #d4dec9;
-  border-bottom: 1px solid #d4dec9;
+  background: #e7e9eb;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   padding: 65px max(6vw, calc((100vw - 1370px) / 2));
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -250,25 +250,25 @@
 .understanding-section > div > p:not(.eyebrow) {
   font-size: 14px;
   line-height: 1.8;
-  color: #52634e;
+  color: var(--muted);
   max-width: 430px;
 }
 .understanding-example {
-  background: #f9fcf4;
-  border: 1px solid #cbd8c0;
+  background: #f7f9fc;
+  border: 1px solid #bfc3c8;
   border-radius: 7px;
   padding: 23px 26px;
   max-width: 550px;
 }
 .example-label {
   font-size: 10px;
-  color: #5e7256;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 .understanding-example pre {
   font: 12px/1.8 var(--mono);
-  color: #28543b;
+  color: var(--accent);
   white-space: pre-wrap;
   margin: 20px 0;
 }
@@ -344,7 +344,7 @@
   bottom: 18px;
   font-weight: 400;
   font-size: 20px;
-  color: var(--green);
+  color: var(--accent);
 }
 .reference-links > a:hover h3 {
   text-decoration: underline;
@@ -373,9 +373,9 @@
   font:
     60px Georgia,
     serif;
-  color: var(--green);
-  border: 1px solid #c9d8c0;
-  background: #edf3e7;
+  color: var(--accent);
+  border: 1px solid #bfc3c8;
+  background: #e7e9eb;
   width: 85px;
   height: 85px;
   display: grid;
@@ -602,6 +602,239 @@
     font-size: 9px;
   }
 }
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .home .app-header {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 12px 20px 0;
+    gap: 10px 16px;
+  }
+  .home .app-header .header-start {
+    order: 1;
+  }
+  .home .app-header nav {
+    order: 2;
+    width: 100%;
+    height: 44px;
+    min-width: 0;
+    gap: 22px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    white-space: nowrap;
+  }
+  .home .app-header nav a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
 .understanding-section .eyebrow {
-  color: #52634e;
+  color: var(--muted);
+}
+#preview-result svg line {
+  stroke: var(--line);
+}
+#preview-result svg text {
+  fill: var(--muted);
+}
+#preview-result svg .preview-mark {
+  fill: var(--series-1);
+  stroke: #fff;
+  stroke-width: 1;
+  pointer-events: none;
+}
+#preview-result svg .preview-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2;
+}
+#preview-result svg .preview-point {
+  cursor: pointer;
+}
+#preview-result svg .preview-point:hover .preview-mark,
+#preview-result svg .preview-point.is-selected .preview-mark {
+  fill: var(--series-2);
+  stroke: #fff;
+  stroke-width: 2;
+}
+#preview-result svg .preview-point:focus {
+  outline: none;
+}
+#preview-result svg .preview-point:focus-visible .preview-hit {
+  stroke: var(--series-2);
+}
+
+.home h1 span {
+  box-decoration-break: clone;
+  background: linear-gradient(transparent 63%, var(--flash) 63%);
+}
+.home {
+  --series-1: #242629;
+  --series-2: var(--accent);
+}
+.home-hero {
+  border-bottom: 2px solid var(--ink);
+  position: relative;
+  isolation: isolate;
+}
+.home-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 28px;
+  width: 37%;
+  height: 210px;
+  background-image: radial-gradient(var(--ink) 0.7px, transparent 1px);
+  background-size: 11px 11px;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.live-preview {
+  border: 2px solid var(--ink);
+  box-shadow: 9px 9px 0 var(--flash);
+  transform: rotate(-0.5deg);
+}
+.preview-top {
+  background: var(--ink);
+  color: #fff;
+  border-bottom-color: var(--ink);
+}
+.preview-badge {
+  border-color: var(--flash);
+  background: var(--flash);
+  color: var(--ink);
+  font-weight: 700;
+}
+.preview-commands button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.preview-sample {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 22px 12px;
+  padding: 8px 11px;
+  border-left: 4px solid var(--signal-cyan);
+  background: var(--analysis-soft);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.preview-sample strong {
+  font: 750 15px/1 var(--mono);
+  color: var(--analysis);
+}
+.preview-sample-arrow {
+  font-weight: 800;
+  color: var(--analysis);
+}
+#preview-command {
+  background: var(--surface-muted);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.path-row {
+  padding-inline: 12px;
+  margin-inline: -12px;
+  transition: background-color 0.15s ease;
+}
+.path-row:hover,
+.path-row:focus-visible {
+  background: var(--warm);
+}
+.path-row:hover .path-arrow,
+.path-row:focus-visible .path-arrow {
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  .home-hero::before {
+    width: 50%;
+    height: 140px;
+    opacity: 0.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .path-row {
+    transition: none;
+  }
+}
+
+/* A high-contrast workbench beside the live data preview. */
+.home-hero {
+  gap: clamp(42px, 5vw, 90px);
+}
+.hero-text {
+  position: relative;
+  padding: clamp(28px, 3.4vw, 48px);
+  background: var(--ink);
+  color: var(--white);
+  box-shadow: 9px 9px 0 var(--flash);
+}
+.hero-text::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--flash) 0 72%,
+    var(--accent) 72% 100%
+  );
+}
+.hero-text .eyebrow {
+  color: var(--flash);
+}
+.home-hero h1 span {
+  color: var(--flash);
+  background: none;
+}
+.home-hero .hero-description,
+.home-hero .hero-detail,
+.home-hero .hero-facts {
+  color: #d9dcde;
+}
+.home-hero .hero-facts {
+  border-top-color: #72767b;
+}
+.home-hero .hero-facts strong {
+  color: var(--flash);
+}
+.home-hero .primary-button {
+  border-color: var(--flash);
+  background: var(--flash);
+  color: var(--ink);
+  font-weight: 750;
+}
+.home-hero .primary-button:hover,
+.home-hero .primary-button:focus-visible {
+  border-color: var(--white);
+  background: var(--white);
+  color: var(--ink);
+}
+.home-hero .text-link {
+  color: var(--white);
+  text-decoration-color: var(--flash);
+  text-decoration-thickness: 2px;
+}
+.home-hero .text-link:hover,
+.home-hero .text-link:focus-visible {
+  color: var(--flash);
+}
+@media (max-width: 700px) {
+  .home-hero {
+    padding-top: 32px;
+  }
+  .hero-text {
+    padding: 24px 22px;
+  }
+  .home-hero h1 {
+    margin-bottom: 18px;
+  }
+  .home-hero .hero-facts {
+    margin-top: 24px;
+  }
 }

@@ -13,6 +13,8 @@ import {
   design,
   hooks,
   invertSymmetric,
+  MAX_FIT_DIAGNOSTIC_ROWS,
+  panelEffect,
   quadratic,
   statisticCell,
   tableWidth,
@@ -20,7 +22,7 @@ import {
 } from "./estimation.js";
 import { count, perGroup, percentile } from "./reports.js";
 import { MISSING, isMissing, isStringType } from "./values.js";
-import { readVce } from "./vce.js";
+import { noCluster, readVce } from "./vce.js";
 import { evaluateAll } from "./expression.js";
 import { assumedWeights, genericWeight } from "./syntax.js";
 
@@ -893,14 +895,134 @@ function pivoted(columns, scale) {
 }
 // Least squares on columns given as arrays, weighted by w when it is
 // given; no constant is added. rss is the weighted sum of squares.
+function qrOls(columns, y, w) {
+  const n = y.length,
+    k = columns.length,
+    root = w ? w.map(Math.sqrt) : null,
+    q = [],
+    r = Array.from({ length: k }, () => new Array(k).fill(0));
+  for (let j = 0; j < k; j++) {
+    const v = Float64Array.from(
+      columns[j],
+      (value, i) => value * (root ? root[i] : 1),
+    );
+    const own = dot(v, v);
+    // A second pass suppresses loss of orthogonality when the two columns
+    // differ by very little. Normal equations square that condition number.
+    for (let pass = 0; pass < 2; pass++)
+      for (let i = 0; i < j; i++) {
+        const projected = dot(q[i], v);
+        r[i][j] += projected;
+        for (let row = 0; row < n; row++) v[row] -= projected * q[i][row];
+      }
+    const norm = Math.sqrt(dot(v, v));
+    if (!(own > 0) || !(norm > 1e-8 * Math.sqrt(own))) return null;
+    r[j][j] = norm;
+    for (let row = 0; row < n; row++) v[row] /= norm;
+    q.push(v);
+  }
+  const right = q.map((column) =>
+      column.reduce(
+        (total, value, i) => total + value * y[i] * (root ? root[i] : 1),
+        0,
+      ),
+    ),
+    b = new Array(k).fill(0),
+    triangularInverse = Array.from({ length: k }, () => new Array(k).fill(0));
+  for (let i = k - 1; i >= 0; i--) {
+    b[i] =
+      (right[i] -
+        r[i].reduce(
+          (total, value, j) => total + (j > i ? value * b[j] : 0),
+          0,
+        )) /
+      r[i][i];
+    for (let j = i; j < k; j++) {
+      let remainder = i === j ? 1 : 0;
+      for (let h = i + 1; h < k; h++)
+        remainder -= r[i][h] * triangularInverse[h][j];
+      triangularInverse[i][j] = remainder / r[i][i];
+    }
+  }
+  const inverse = triangularInverse.map((row) =>
+      triangularInverse.map((other) => dot(row, other)),
+    ),
+    residuals = y.map(
+      (value, i) =>
+        value -
+        b.reduce(
+          (total, coefficient, j) => total + coefficient * columns[j][i],
+          0,
+        ),
+    ),
+    rss = residuals.reduce(
+      (total, value, i) => total + (w ? w[i] : 1) * value * value,
+      0,
+    );
+  if (
+    b.some((value) => !Number.isFinite(value)) ||
+    inverse.some((row) => row.some((value) => !Number.isFinite(value))) ||
+    !Number.isFinite(rss)
+  )
+    return null;
+  return {
+    b,
+    inverse,
+    residuals,
+    rss,
+    k,
+    solve: "reorthogonalized QR",
+    orthogonal: q,
+    inverseR: triangularInverse,
+  };
+}
+
+function qrClusterCovariance(fit, clusters, members, w, scale) {
+  const size = fit.k,
+    meat = Array.from({ length: size }, () => new Array(size).fill(0));
+  // Map each cluster's orthogonal-design score to coefficient coordinates
+  // before taking outer products. This avoids cancellation in B M B.
+  for (const key of clusters) {
+    const scoreQ = new Array(size).fill(0);
+    for (const i of members.get(key)) {
+      const weightedResidual = Math.sqrt(w ? w[i] : 1) * fit.residuals[i];
+      for (let a = 0; a < size; a++)
+        scoreQ[a] += fit.orthogonal[a][i] * weightedResidual;
+    }
+    const influence = fit.inverseR.map((row) => dot(row, scoreQ));
+    for (let a = 0; a < size; a++)
+      for (let c = 0; c < size; c++) meat[a][c] += influence[a] * influence[c];
+  }
+  const covariance = meat.map((row) => row.map((value) => scale * value));
+  if (covariance.some((row) => row.some((value) => !Number.isFinite(value))))
+    throw new StataError(
+      "cluster covariance could not be computed reliably",
+      198,
+    );
+  return covariance;
+}
+
 function ols(columns, y, w = null) {
   const k = columns.length,
     cross = w
       ? (a, b) => a.reduce((t, v, i) => t + w[i] * v * b[i], 0)
       : (a, b) => a.reduce((t, v, i) => t + v * b[i], 0),
-    inverse = invertSymmetric(
-      columns.map((a) => columns.map((b) => cross(a, b))),
+    gram = columns.map((a) => columns.map((b) => cross(a, b))),
+    inverse = invertSymmetric(gram);
+  if (
+    !inverse ||
+    inverse.some((row) => row.some((value) => !Number.isFinite(value))) ||
+    gram.some(
+      (row, j) => !Number.isFinite(row[j]) || row[j] * inverse[j][j] > 1e7,
+    )
+  ) {
+    const stable = qrOls(columns, y, w);
+    if (stable) return stable;
+    throw new StataError(
+      "the regressors are too collinear to fit reliably",
+      198,
     );
+  }
   if (!inverse) throw new StataError("the regressors are collinear", 198);
   const xy = columns.map((c) => cross(c, y)),
     b = inverse.map((row) => row.reduce((t, v, j) => t + v * xy[j], 0)),
@@ -981,7 +1103,12 @@ function xtreg(session, text, ctx) {
       options.fe && !options.be && panel.time
         ? data.get(panel.time).data
         : null,
-    wtype = parsed.weight?.type ?? null;
+    wtype = parsed.weight?.type ?? null,
+    asked = readVce(session, options, /^conventional$/),
+    // Sampling weights and vce(robust) cluster on the panel unless the
+    // command names a larger cluster that contains each panel.
+    clustered = asked.robust || wtype === "pweight",
+    clusterVariable = clustered ? (asked.cluster ?? data.get(panel.id)) : null;
   // xtreg takes analytic, frequency and sampling weights with fe only.
   if (wtype && (options.be || !options.fe))
     throw new StataError("weights not allowed", 101);
@@ -994,25 +1121,27 @@ function xtreg(session, text, ctx) {
     // [w=exp] is an analytic weight, and Stata says so first.
     if (genericWeight(text)) ctx.out(assumedWeights(wtype));
   }
+  // Record the actual filtering order. Factor levels must still be expanded
+  // only after panel, cluster, and weight exclusions, as in the fit itself.
+  const selectedRows = session.rows(parsed, null),
+    panelRows = selectedRows.filter((i) => !isMissing(id[i])),
+    timeRows = feTime
+      ? panelRows.filter((i) => !isMissing(feTime[i]))
+      : panelRows,
+    clusterRows = clusterVariable
+      ? timeRows.filter((i) => !noCluster(clusterVariable, i))
+      : timeRows,
+    weightRows = weightOf
+      ? clusterRows.filter((i) => !isMissing(weightOf[i]) && weightOf[i] !== 0)
+      : clusterRows;
   const // The same model design as regress, so factor variables and
     // interactions are available.
     {
       dependent,
       columns,
       sample: rows,
-    } = design(
-      session,
-      parsed.anything,
-      session
-        .rows(parsed, null)
-        .filter(
-          (i) =>
-            !isMissing(id[i]) &&
-            (!feTime || !isMissing(feTime[i])) &&
-            (!weightOf || (!isMissing(weightOf[i]) && weightOf[i] !== 0)),
-        ),
-      true,
-    ),
+      missingVariables,
+    } = design(session, parsed.anything, weightRows, true, undefined, true),
     dep = dependent.name,
     candidates = columns.filter((c) => !c.base),
     N = rows.length,
@@ -1021,7 +1150,11 @@ function xtreg(session, text, ctx) {
     groupOf = rows.map((i) => id[i]),
     groups = [...new Set(groupOf)],
     G = groups.length,
-    members = new Map(groups.map((key) => [key, []]));
+    members = new Map(groups.map((key) => [key, []])),
+    clusterOf = clusterVariable ? rows.map((i) => clusterVariable.data[i]) : [],
+    clusterGroups = [...new Set(clusterOf)],
+    C = clusterGroups.length,
+    clusterMembers = new Map(clusterGroups.map((key) => [key, []]));
   // The within estimator needs two observations, and says so even with
   // none; the others need some observations and two panels.
   if (options.fe ? N < 2 : !N)
@@ -1032,6 +1165,17 @@ function xtreg(session, text, ctx) {
   if (!options.fe && G < 2)
     throw new StataError("insufficient observations", 2001);
   groupOf.forEach((key, i) => members.get(key).push(i));
+  clusterOf.forEach((key, i) => clusterMembers.get(key).push(i));
+  if (clustered && !options.be) {
+    if (C < 2)
+      throw new StataError(
+        `clustered inference needs at least two independent clusters; found ${C}`,
+        2001,
+      );
+    for (const indices of members.values())
+      if (indices.some((i) => clusterOf[i] !== clusterOf[indices[0]]))
+        throw new StataError("panels are not nested within clusters", 498);
+  }
   // Each observation's weight, in the order of rows: analytic weights
   // scaled to sum to the number of observations. A frequency weight counts
   // its observation that many times in the number of observations.
@@ -1126,15 +1270,7 @@ function xtreg(session, text, ctx) {
         : mean(values),
     // Not estimable with no residual degrees of freedom.
     sigmaE2 = dfFe > 0 ? within.rss / dfFe : NaN,
-    asked = readVce(session, options, /^conventional$/),
-    // Sampling weights imply standard errors clustered on the panel.
-    clustered = asked.robust || wtype === "pweight",
     level = options.level;
-  if (asked.cluster && asked.cluster.name !== panel.id)
-    throw new StataError(
-      `vce(cluster ${asked.cluster.name}) is not available yet; xtreg clusters on the panel variable here: vce(cluster ${panel.id})`,
-      198,
-    );
   // R-squared within, between and overall are the squared correlations of
   // the fitted and actual values in each form.
   const rsq = (b) => {
@@ -1284,28 +1420,38 @@ function xtreg(session, text, ctx) {
     let slopeV = within.inverse.map((row) => row.map((v) => v * sigmaE2));
     df = dfFe;
     if (clustered) {
-      const size = K,
-        meat = Array.from({ length: size }, () => new Array(size).fill(0));
-      for (const key of groups) {
-        const score = new Array(size).fill(0);
-        for (const i of members.get(key))
+      const scale = (C / (C - 1)) * ((nObs - 1) / (nObs - K - 1));
+      if (within.orthogonal) {
+        slopeV = qrClusterCovariance(
+          within,
+          clusterGroups,
+          clusterMembers,
+          wt,
+          scale,
+        );
+      } else {
+        const size = K,
+          meat = Array.from({ length: size }, () => new Array(size).fill(0));
+        for (const key of clusterGroups) {
+          const score = new Array(size).fill(0);
+          for (const i of clusterMembers.get(key))
+            for (let a = 0; a < size; a++)
+              score[a] +=
+                (wt ? wt[i] : 1) * (x[a][i] - xBar[a][i]) * within.residuals[i];
           for (let a = 0; a < size; a++)
-            score[a] +=
-              (wt ? wt[i] : 1) * (x[a][i] - xBar[a][i]) * within.residuals[i];
-        for (let a = 0; a < size; a++)
-          for (let c = 0; c < size; c++) meat[a][c] += score[a] * score[c];
-      }
-      const bm = within.inverse.map((row) =>
+            for (let c = 0; c < size; c++) meat[a][c] += score[a] * score[c];
+        }
+        const bm = within.inverse.map((row) =>
           meat[0].map((_, c) => row.reduce((t, v, k) => t + v * meat[k][c], 0)),
-        ),
-        scale = (G / (G - 1)) * ((nObs - 1) / (nObs - K - 1));
-      slopeV = bm.map((row) =>
-        within.inverse[0].map(
-          (_, c) =>
-            scale * row.reduce((t, v, k) => t + v * within.inverse[k][c], 0),
-        ),
-      );
-      df = G - 1;
+        );
+        slopeV = bm.map((row) =>
+          within.inverse[0].map(
+            (_, c) =>
+              scale * row.reduce((t, v, k) => t + v * within.inverse[k][c], 0),
+          ),
+        );
+      }
+      df = C - 1;
     }
     const xMeans = x.map(wmean),
       vx = slopeV.map((row) => row.reduce((t, v, j) => t + v * xMeans[j], 0)),
@@ -1330,8 +1476,14 @@ function xtreg(session, text, ctx) {
       uByObs = groupOf.map((key) => uOf.get(key)),
       inverse = invertSymmetric(slopeV);
     // With every regressor omitted the test has nothing to test.
-    statistic = K ? (inverse ? quadratic(b, inverse) / K : MISSING) : 0;
-    statLabel = `F(${K}, ${df})`;
+    statistic = K
+      ? clustered && C - 1 < K
+        ? MISSING
+        : inverse
+          ? quadratic(b, inverse) / K
+          : MISSING
+      : 0;
+    statLabel = `F(${clustered ? Math.min(K, C - 1) : K}, ${df})`;
     p = K ? Ftail(K, df, statistic) : MISSING;
     dist = "t";
     header = "Fixed-effects (within) regression";
@@ -1352,27 +1504,31 @@ function xtreg(session, text, ctx) {
           design,
           y.map((v, i) => v - yBar[i] + yMean),
           wt,
-        ),
-        size = K + 1,
-        meat = Array.from({ length: size }, () => new Array(size).fill(0));
-      for (const key of groups) {
-        const score = new Array(size).fill(0);
-        for (const i of members.get(key))
+        );
+      const scale = (C / (C - 1)) * ((nObs - 1) / (nObs - K - 1));
+      if (full.orthogonal)
+        V = qrClusterCovariance(full, clusterGroups, clusterMembers, wt, scale);
+      else {
+        const size = K + 1,
+          meat = Array.from({ length: size }, () => new Array(size).fill(0));
+        for (const key of clusterGroups) {
+          const score = new Array(size).fill(0);
+          for (const i of clusterMembers.get(key))
+            for (let a = 0; a < size; a++)
+              score[a] += (wt ? wt[i] : 1) * design[a][i] * full.residuals[i];
           for (let a = 0; a < size; a++)
-            score[a] += (wt ? wt[i] : 1) * design[a][i] * full.residuals[i];
-        for (let a = 0; a < size; a++)
-          for (let c = 0; c < size; c++) meat[a][c] += score[a] * score[c];
-      }
-      const bm = full.inverse.map((row) =>
+            for (let c = 0; c < size; c++) meat[a][c] += score[a] * score[c];
+        }
+        const bm = full.inverse.map((row) =>
           meat[0].map((_, c) => row.reduce((t, v, k) => t + v * meat[k][c], 0)),
-        ),
-        scale = (G / (G - 1)) * ((nObs - 1) / (nObs - K - 1));
-      V = bm.map((row) =>
-        full.inverse[0].map(
-          (_, c) =>
-            scale * row.reduce((t, v, k) => t + v * full.inverse[k][c], 0),
-        ),
-      );
+        );
+        V = bm.map((row) =>
+          full.inverse[0].map(
+            (_, c) =>
+              scale * row.reduce((t, v, k) => t + v * full.inverse[k][c], 0),
+          ),
+        );
+      }
       // With every regressor omitted the scores of the constant add to
       // zero in each panel: its variance, and the test, are not estimable.
       if (!K) {
@@ -1480,9 +1636,9 @@ function xtreg(session, text, ctx) {
       // The sandwich on the transformed regression, clustered on the panel.
       const size = K + 1,
         meat = Array.from({ length: size }, () => new Array(size).fill(0));
-      for (const key of groups) {
+      for (const key of clusterGroups) {
         const score = new Array(size).fill(0);
-        for (const i of members.get(key))
+        for (const i of clusterMembers.get(key))
           for (let a = 0; a < size; a++)
             score[a] += design[a][i] * gls.residuals[i];
         for (let a = 0; a < size; a++)
@@ -1494,7 +1650,7 @@ function xtreg(session, text, ctx) {
       V = bm.map((row) =>
         gls.inverse[0].map(
           (_, c) =>
-            (G / (G - 1)) *
+            (C / (C - 1)) *
             ((N - 1) / (N - K - 1)) *
             row.reduce((t, v, k) => t + v * gls.inverse[k][c], 0),
         ),
@@ -1504,8 +1660,11 @@ function xtreg(session, text, ctx) {
       V.slice(0, K).map((row) => row.slice(0, K)),
     );
     // With no regressors there is nothing to test: Wald chi2(0) is missing.
-    statistic = K && inverse ? quadratic(b, inverse) : MISSING;
-    statLabel = `Wald chi2(${K})`;
+    statistic =
+      K && inverse && (!clustered || C - 1 >= K)
+        ? quadratic(b, inverse)
+        : MISSING;
+    statLabel = `Wald chi2(${clustered ? Math.min(K, C - 1) : K})`;
     p = chi2tail(K, statistic);
     dist = "z";
     header = "Random-effects GLS regression";
@@ -1552,12 +1711,94 @@ function xtreg(session, text, ctx) {
     tail = (t) =>
       dist === "t" ? 2 * ttail(df, Math.abs(t)) : 2 * normal(-Math.abs(t));
   const fullNames = [...columns.map((c) => c.name), "_cons"],
+    modelDf = clustered && C - 1 < K ? (useFe ? 0 : C - 1) : K,
     // Where each coefficient of e(b) sits among those estimated, by column
     // and not by name: a variable named twice has two columns of one name,
     // the second omitted. -1 marks a base level or an omitted column.
     position = fullNames.map((_, k) =>
       k === columns.length ? K : active.indexOf(columns[k]),
     );
+  // Frisch-Waugh-Lovell: for a kept within slope j, the weighted sum of
+  // squares left after the other within regressors is 1 / (X'WX)^-1[j,j].
+  // Keep only these summaries, not another copy of the fit-time data.
+  const weightTotal = wt ? sum(wt) : N;
+  const withinVariation = useFe
+    ? position.map((at, k) => {
+        if (k === columns.length || at < 0) return null;
+        let raw = 0;
+        for (let i = 0; i < N; i++) {
+          const value = x[at][i] - xBar[at][i];
+          raw += (wt ? wt[i] : 1) * value * value;
+        }
+        const inverseDiagonal = within.inverse[at]?.[at],
+          conditional = 1 / inverseDiagonal,
+          share = conditional / raw;
+        if (
+          !(raw > 0) ||
+          !Number.isFinite(raw) ||
+          !(inverseDiagonal > 0) ||
+          !Number.isFinite(inverseDiagonal) ||
+          !Number.isFinite(conditional) ||
+          !Number.isFinite(share) ||
+          share < -1e-8 ||
+          share > 1 + 1e-8 ||
+          !(weightTotal > 0) ||
+          !Number.isFinite(weightTotal)
+        )
+          return null;
+        return {
+          rawWithinRms: Math.sqrt(raw / weightTotal),
+          conditionalWithinRms: Math.sqrt(conditional / weightTotal),
+          retainedShare: Math.max(0, Math.min(1, share)),
+        };
+      })
+    : null;
+  const weakWithinTerms = useFe
+    ? withinVariation.flatMap((held, k) =>
+        held?.retainedShare < 1e-6 ? [fullNames[k]] : [],
+      )
+    : [];
+  // A compact, fit-time route for every source observation. Each row keeps
+  // its first exclusion reason; no page of the data is copied into a model.
+  const exclusionReason = new Uint8Array(data.n).fill(1);
+  for (const [stage, accepted] of [
+    selectedRows,
+    panelRows,
+    timeRows,
+    clusterRows,
+    weightRows,
+    rows,
+  ].entries())
+    for (const row of accepted) exclusionReason[row] = stage + 2;
+  for (const row of rows) exclusionReason[row] = 0;
+  const fitRows = Uint32Array.from(rows);
+  let fitDiagnostics = null;
+  if (N <= MAX_FIT_DIAGNOSTIC_ROWS) {
+    const xb = new Float64Array(N),
+      fitted = new Float64Array(N),
+      residuals = new Float64Array(N),
+      totals = new Map(),
+      panelMode = useBe ? "be" : useFe ? "fe" : "re",
+      sigmaE = Math.sqrt(sigmaE2);
+    for (let i = 0; i < N; i++) {
+      xb[i] =
+        b.reduce((total, slope, k) => total + slope * x[k][i], 0) + constant;
+      const entry = totals.get(groupOf[i]) ?? [0, 0];
+      entry[0] += y[i] - xb[i];
+      entry[1]++;
+      totals.set(groupOf[i], entry);
+    }
+    let finiteDiagnostics = true;
+    for (let i = 0; i < N; i++) {
+      fitted[i] =
+        xb[i] + panelEffect(totals, groupOf[i], panelMode, sigmaU, sigmaE);
+      residuals[i] = y[i] - fitted[i];
+      finiteDiagnostics &&=
+        Number.isFinite(fitted[i]) && Number.isFinite(residuals[i]);
+    }
+    if (finiteDiagnostics)
+      fitDiagnostics = { rows: fitRows, fitted, residuals };
+  }
   session.estimates = {
     command: "xtreg",
     title: header,
@@ -1571,16 +1812,72 @@ function xtreg(session, text, ctx) {
     constant: true,
     estimable: position.map((at) => at >= 0),
     N: nObs,
-    df_m: K,
+    N_g: G,
+    df_m: modelDf,
     df_r: df,
     rank: K + 1,
     kind: "xtreg",
     xt: useBe ? "be" : useFe ? "fe" : "re",
     ivar: panel.id,
+    // Keep the three fitted panel summaries with this result. A later
+    // dataset or a different active estimate must not supply its R-squared.
+    r2_w: r2.within,
+    r2_b: r2.between,
+    r2_o: r2.overall,
+    withinVariation,
     sigma_u: sigmaU,
     sigma_e: finite(Math.sqrt(sigmaE2)),
     sample: rows,
+    // These fit-time values refer to source observations, before weight
+    // rescaling or frequency-weight expansion.
+    inputWeights: weightOf
+      ? {
+          rows: fitRows,
+          values: Float64Array.from(rows, (row) => weightOf[row]),
+        }
+      : null,
+    outcomeValues: {
+      rows: fitRows,
+      values: Float64Array.from(y),
+    },
+    fitDiagnostics,
+    sampleAudit: {
+      kind: "xtreg",
+      rowsInMemory: data.n,
+      selectedByCommand: selectedRows.length,
+      afterPanelId: panelRows.length,
+      afterTime: timeRows.length,
+      afterCluster: clusterRows.length,
+      afterWeight: weightRows.length,
+      completeCases: rows.length,
+      missingVariables,
+      panelVariable: panel.id,
+      timeVariable: feTime ? panel.time : null,
+      clusterVariable: clusterVariable?.name ?? null,
+      distinctUsed: rows.length,
+      exclusionReason,
+    },
     vce: clustered ? "cluster" : "conventional",
+    warnings: [
+      ...(clustered && C < 10
+        ? [
+            `Only ${C} independent clusters: conventional cluster-robust uncertainty and tests can be unreliable with few clusters. Check sensitivity with an inference method suited to the design.`,
+          ]
+        : []),
+      ...(weakWithinTerms.length
+        ? [
+            `Very little conditional within-panel variation remains for ${weakWithinTerms.join(", ")} after the other fitted slopes (under 0.0001% of raw within variation). Individual coefficients may be sensitive to small data changes; this does not assess exogeneity.`,
+          ]
+        : []),
+    ],
+    numericalSolve: within.solve ?? null,
+    ...(clustered
+      ? {
+          clustvar: clusterVariable.name,
+          clusterName: clusterVariable.name,
+          clusters: C,
+        }
+      : {}),
     wtype,
     wexp: wtype ? `= ${parsed.weight.exp}` : undefined,
     weights: wt,
@@ -1626,7 +1923,7 @@ function xtreg(session, text, ctx) {
   session.results.e = {
     N: nObs,
     N_g: G,
-    df_m: K,
+    df_m: modelDf,
     ...(dist === "t" ? { df_r: df, F: statistic } : { chi2: statistic }),
     p,
     r2_w: r2.within,
@@ -1646,7 +1943,13 @@ function xtreg(session, text, ctx) {
     model: useBe ? "be" : useFe ? "fe" : "re",
     vce: clustered ? "cluster" : "conventional",
     ...(wtype ? { wtype, wexp: `= ${parsed.weight.exp}` } : {}),
-    ...(clustered ? { vcetype: "Robust", N_clust: G, clustvar: panel.id } : {}),
+    ...(clustered
+      ? {
+          vcetype: "Robust",
+          N_clust: C,
+          clustvar: clusterVariable.name,
+        }
+      : {}),
   };
   // What each estimator's regression adds to e(): the between regression
   // its R-squared and log likelihood, and no variance components; the
@@ -1767,7 +2070,7 @@ function xtreg(session, text, ctx) {
       );
     else if (clustered)
       ctx.out(
-        `(Std. err. adjusted for ${count(G)} clusters in ${panel.id})`.padStart(
+        `(Std. err. adjusted for ${count(C)} clusters in ${clusterVariable.name})`.padStart(
           66 + w,
         ),
       );

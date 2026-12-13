@@ -365,3 +365,44 @@ test("on a phone the Variables list shows type, format and value label", async (
     expect(right).toBeLessThanOrEqual(edge + 1);
   }
 });
+
+test("on a phone the script and results remain easy to revisit", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "A phone's layout");
+  await ready(page);
+  await runFile(page, "sysuse study, clear\nsummarize hours", "Ran 2");
+  await expect(page.locator("#console-output")).toContainText("hours");
+  await expect(page.locator(".console-results-hint")).toBeVisible();
+  await expect(
+    page.locator(".console-record.is-arriving .console-command").first(),
+  ).toHaveCSS("animation-name", "none");
+  expect(
+    await page.locator("#console-output").evaluate((output) => {
+      output.scrollLeft = output.scrollWidth;
+      return output.scrollLeft;
+    }),
+  ).toBeGreaterThan(0);
+  await page.locator("#console-edit-script").click();
+  await expect(page.locator(".console-editor")).toBeFocused();
+  await expect(page.locator("#console-source")).toBeInViewport();
+  await page.locator("#console-see-results").click();
+  await expect(page.locator("#console-results")).toBeFocused();
+  await expect(page.locator("#console-output")).toBeInViewport();
+  await page.locator("#console-edit-script").click();
+  await page.locator("#console-mode-map").click();
+  await page.locator("#console-see-results").click();
+  await expect(page.locator("#console-edit-script")).toHaveText(
+    "Back to map ↑",
+  );
+  await page.locator("#console-edit-script").click();
+  await expect(page.locator(".console-editor")).toBeFocused();
+  await expect(page.locator("#console-map")).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+});

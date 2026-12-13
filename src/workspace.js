@@ -163,6 +163,9 @@ $("[data-export-notes]").addEventListener("click", () => {
     report(`Backup could not be created: ${error.message}`, true);
   }
 });
+$("#workspace-import-button").addEventListener("click", () =>
+  $("#workspace-import").click(),
+);
 $("#workspace-import").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   event.target.value = "";

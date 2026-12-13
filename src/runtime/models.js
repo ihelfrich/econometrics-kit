@@ -478,19 +478,18 @@ function maximumLikelihood(kind) {
       // no cluster, so a factor level they alone have is not a level of
       // the model, and its lowest level left is the base.
       weightOf = compiled ? evaluateAll(compiled, session.data.n) : null,
-      rows = session
-        .rows(parsed, null)
-        .filter(
-          (i) =>
-            (!weightOf || (!isMissing(weightOf[i]) && weightOf[i] !== 0)) &&
-            (!cluster || !noCluster(cluster, i)),
-        ),
+      selectedRows = session.rows(parsed, null),
+      afterWeight = selectedRows.filter(
+        (i) => !weightOf || (!isMissing(weightOf[i]) && weightOf[i] !== 0),
+      ),
+      rows = afterWeight.filter((i) => !cluster || !noCluster(cluster, i)),
       constant = options.constant !== false,
       {
         dependent,
         columns,
         sample: complete,
-      } = design(session, parsed.anything, rows, constant),
+        missingVariables,
+      } = design(session, parsed.anything, rows, constant, undefined, true),
       logged = !/\bnolog\b/.test(splitAtComma(text)[1] ?? "");
     // [w=exp] is a frequency weight, and Stata says so.
     if (wtype === "fweight" && bareWeight(text))
@@ -762,7 +761,17 @@ function maximumLikelihood(kind) {
       at = [
         ...columns.map((c) => active.indexOf(c)),
         ...(constant ? [size - 1] : []),
-      ];
+      ],
+      fitRows = Uint32Array.from(sample),
+      exclusionReason = new Uint8Array(session.data.n).fill(1);
+    for (const [stage, accepted] of [
+      selectedRows,
+      afterWeight,
+      rows,
+      complete,
+    ].entries())
+      for (const row of accepted) exclusionReason[row] = stage + 2;
+    for (const row of sample) exclusionReason[row] = 0;
     const model = {
       command: kind,
       title: family.title,
@@ -787,6 +796,45 @@ function maximumLikelihood(kind) {
       family,
       kind,
       sample,
+      inputWeights: weightOf
+        ? {
+            rows: fitRows,
+            values: Float64Array.from(sample, (row) => weightOf[row]),
+          }
+        : null,
+      outcomeValues: {
+        rows: fitRows,
+        values: Float64Array.from(y),
+      },
+      // Keep outcome-scale predictions with this fit. A later edit to the
+      // dataset must not redraw a stored model using today's observations.
+      // The cap matches the linear and panel diagnostic paths.
+      fitDiagnostics: (() => {
+        if (sample.length > 100_000) return null;
+        const fitted = new Float64Array(sample.length),
+          residuals = new Float64Array(sample.length);
+        for (let i = 0; i < sample.length; i++) {
+          const xb = x[i].reduce((sum, value, k) => sum + value * b[k], 0),
+            mean = family.mean(xb),
+            residual = y[i] - mean;
+          if (!Number.isFinite(mean) || !Number.isFinite(residual)) return null;
+          fitted[i] = mean;
+          residuals[i] = residual;
+        }
+        return { rows: fitRows, fitted, residuals };
+      })(),
+      sampleAudit: {
+        kind: "likelihood",
+        rowsInMemory: session.data.n,
+        selectedByCommand: selectedRows.length,
+        afterWeight: afterWeight.length,
+        afterCluster: rows.length,
+        completeCases: complete.length,
+        distinctUsed: sample.length,
+        missingVariables,
+        clusterVariable: cluster?.name ?? null,
+        exclusionReason,
+      },
       // The weight type and expression; for sampling and importance
       // weights, each observation's weight, in the order of sample.
       wtype,
@@ -831,7 +879,15 @@ function maximumLikelihood(kind) {
       side = (label, value) => `${label.padEnd(14)}=${value.padStart(pad)}`;
     // The exponentiated form asked for, which a prefix such as jackknife
     // reports too.
-    Object.assign(model, { chi2, p, r2_p: r2, eform: transform });
+    Object.assign(model, {
+      chi2,
+      p,
+      r2_p: r2,
+      eform: transform,
+      converged,
+      iterations: Math.max(0, log.length - 1),
+      perfectExcluded: complete.length - sample.length,
+    });
     session.estimates = model;
     session.results.e = {
       N: n,

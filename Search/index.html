@@ -2,15 +2,30 @@
 <html lang="en">
   <head>
     <script src="../assets/js/legacy-location.js"></script>
+    <script defer src="../assets/js/app-nav.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Site Search | Econometrics Kit</title>
     <link rel="stylesheet" href="../assets/css/site.css" />
   </head>
-  <body class="page-zero" data-search-page data-index-src="../assets/data/site-index.json" data-base="../">
+  <body
+    class="page-zero"
+    data-search-page
+    data-index-src="../assets/data/site-index.json"
+    data-base="../"
+  >
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-            <nav class="nav" aria-label="Main navigation"><a class="brand" href="../index.html">Econometrics Kit</a><div class="nav-links"><a href="../Learn/">Practice</a><a href="../ScriptLibrary/builder.html">Do-file builder</a><a href="../ZeroToHero/">Applied lessons</a><a href="../ScriptLibrary/">Scripts</a><a href="../Glossary/">Concepts</a><a href="../Search/">Search</a><a href="../index.html#reference-title">All resources</a></div></nav>
+      <nav class="nav" aria-label="Main navigation">
+        <a class="brand" href="../index.html">Econometrics Kit</a>
+        <div class="nav-links">
+          <a href="../Learn/">Practice</a><a href="../Console/">Console</a
+          ><a href="../ScriptLibrary/builder.html">Script builder</a
+          ><a href="../Labs/">Analysis labs</a
+          ><a href="../ScriptLibrary/" aria-current="page">Reference</a
+          ><a href="../Workspace/">Saved work</a>
+        </div>
+      </nav>
     </header>
 
     <main id="main">
@@ -19,7 +34,8 @@
           <span class="eyebrow">Site search</span>
           <h1>Find modules, datasets, scripts, and projects</h1>
           <p class="lead">
-            Search across the full Econometrics Kit library. Filter by type, tags, or level.
+            Search across the full Econometrics Kit library. Filter by type,
+            tags, or level.
           </p>
           <div class="filter-bar">
             <input
@@ -30,11 +46,25 @@
               aria-label="Search Econometrics Kit"
             />
             <div class="filter-chips" data-site-filters>
-              <button class="filter-chip active" data-filter="all" type="button">All</button>
-              <button class="filter-chip" data-filter="module" type="button">Modules</button>
-              <button class="filter-chip" data-filter="dataset" type="button">Datasets</button>
-              <button class="filter-chip" data-filter="project" type="button">Projects</button>
-              <button class="filter-chip" data-filter="script" type="button">Scripts</button>
+              <button
+                class="filter-chip active"
+                data-filter="all"
+                type="button"
+              >
+                All
+              </button>
+              <button class="filter-chip" data-filter="module" type="button">
+                Modules
+              </button>
+              <button class="filter-chip" data-filter="dataset" type="button">
+                Datasets
+              </button>
+              <button class="filter-chip" data-filter="project" type="button">
+                Projects
+              </button>
+              <button class="filter-chip" data-filter="script" type="button">
+                Scripts
+              </button>
             </div>
           </div>
         </div>

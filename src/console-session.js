@@ -16,6 +16,13 @@ import { createLogs, isLogMark } from "./console-log.js";
 import { changed } from "./runtime/data-commands.js";
 import { coefficientSpace, stripeName } from "./runtime/estimation.js";
 import { plainText } from "./runtime/files.js";
+import {
+  modelAudit,
+  modelDiagnosticPoint,
+  modelDiagnosticRows,
+  pairSampleRows,
+  sampleExclusions,
+} from "./console-model-audit.js";
 
 /**
  * What ends a run that is put back after Stop at the point where Stop
@@ -71,6 +78,7 @@ export function createConsoleSession() {
   };
   const memory = () => ({
     observations: session.data.n,
+    modelAudit: modelAudit(session),
     // Whether the data differ from what was last saved or loaded, as
     // c(changed) says, so that the page can ask before replacing them.
     changed: changed(session),
@@ -126,6 +134,18 @@ export function createConsoleSession() {
   reset();
   return {
     reset,
+    sampleExclusions(request) {
+      return sampleExclusions(session, request);
+    },
+    pairSampleRows(request) {
+      return pairSampleRows(session, request);
+    },
+    modelDiagnosticRows(request) {
+      return modelDiagnosticRows(session, request);
+    },
+    modelDiagnosticPoint(request) {
+      return modelDiagnosticPoint(session, request);
+    },
     /**
      * A text file, as text or as the bytes the picker read. Bytes are
      * decoded as import delimited's scan decodes them (UTF-8, UTF-16 with
@@ -208,15 +228,18 @@ export function createConsoleSession() {
       return { name, bytes: writeDta(file) };
     },
     /** The data in memory as the bytes of a .dta file. */
-    exportData() {
+    exportData(now = new Date()) {
       const data = session.data;
       return {
         // The file keeps the dataset's notes and characteristics.
-        bytes: writeDta({
-          ...data.snapshot(),
-          notes: data.notes,
-          chars: data.chars,
-        }),
+        bytes: writeDta(
+          {
+            ...data.snapshot(),
+            notes: data.notes,
+            chars: data.chars,
+          },
+          now,
+        ),
         memory: memory(),
       };
     },

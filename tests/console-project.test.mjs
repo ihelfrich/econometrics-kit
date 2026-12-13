@@ -7,7 +7,457 @@ import { Dataset } from "../src/runtime/store.js";
 import { MISSING } from "../src/runtime/values.js";
 import { readDta, writeDta } from "../src/console-dta.js";
 import { crc32, zip } from "../src/console-zip.js";
-import { localise, projectZip } from "../src/console-project.js";
+import {
+  actionTrail,
+  describeActionTrail,
+} from "../src/console-action-trail.js";
+import {
+  captureReplay,
+  replayFile,
+  replayJournal,
+  runReplay,
+  sha256,
+} from "../src/console-replay.js";
+import {
+  localise,
+  projectZip,
+  readProjectZip,
+} from "../src/console-project.js";
+
+test("an exported project reopens with original commands and referenced data", () => {
+  const csv = new TextEncoder().encode(
+    "year,mortality_rate\n2013,400\n2014,395\n",
+  );
+  const script =
+    'import delimited using "panel.csv", clear asdouble\nregress mortality_rate year\n';
+  const archive = projectZip(
+    [{ name: "main.do", text: script }],
+    [{ name: "panel.csv", data: csv }],
+    new Date(),
+    "",
+    ". regress mortality_rate year\nNumber of obs = 2\n",
+  );
+  assert.match(
+    new TextDecoder().decode(
+      unzip(archive).get("analysis-project/session/results.log"),
+    ),
+    /Number of obs = 2/,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(reopened.scripts, [{ name: "main.do", text: script }]);
+  assert.deepEqual([...reopened.files[0].data], [...csv]);
+  assert.equal(reopened.files[0].name, "panel.csv");
+  assert.equal(reopened.engineVersion, "2.0.0");
+  assert.equal(reopened.enteredCommands, "");
+  assert.equal(reopened.actionHistory, null);
+  assert.equal(reopened.replay, null);
+  assert.equal(reopened.savedModelAudit, null);
+  const broken = archive.slice();
+  broken[80] ^= 1;
+  assert.throws(() => readProjectZip(broken), /checksum|complete|directory/);
+  assert.throws(() => readProjectZip(archive.subarray(0, -10)), /directory/);
+  assert.throws(
+    () =>
+      readProjectZip(
+        zip([{ name: "analysis-project/../unsafe.do", data: "x" }]),
+      ),
+    /unsafe or duplicate name/,
+  );
+});
+
+test("reopening rejects commands that disagree with the archived do-files", () => {
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1\n" }],
+    [],
+    new Date("2026-12-12T12:00:00Z"),
+    "display 2\n",
+  );
+  const original = unzip(archive);
+  const changed = (name, data) =>
+    zip(
+      [...original].map(([entry, bytes]) => ({
+        name: entry,
+        data: entry === name ? data : bytes,
+      })),
+    );
+  assert.throws(
+    () => readProjectZip(changed("analysis-project/main.do", "display 9\r\n")),
+    /do-file main\.do differs from its manifest/,
+  );
+  assert.throws(
+    () =>
+      readProjectZip(
+        changed(
+          "analysis-project/session/entered-commands.do",
+          "display 9\r\n",
+        ),
+      ),
+    /command history differs from its do-file/,
+  );
+});
+
+test("project ZIP preserves fit-time model audit without restoring a live fit", () => {
+  const session = createConsoleSession();
+  const fitted = session.run(
+    "clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nquietly regress y x if x <= 5\nestimates store second",
+  );
+  assert.equal(fitted.rc, 0);
+  const audit = fitted.memory.modelAudit;
+  assert.equal(audit.models.length, 2);
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1" }],
+    [],
+    new Date("2026-12-12T12:00:00Z"),
+    "",
+    "",
+    null,
+    null,
+    audit,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(
+    reopened.savedModelAudit.audit.models,
+    audit.models.map(({ sampleMarkerChanged, ...fit }) => fit),
+  );
+  assert.deepEqual(
+    reopened.savedModelAudit.audit.comparisons,
+    audit.comparisons,
+  );
+  assert.equal(reopened.savedModelAudit.engineVersion, reopened.engineVersion);
+  assert.match(
+    new TextDecoder().decode(unzip(archive).get("analysis-project/README.txt")),
+    /read-only snapshot/,
+  );
+  assert.equal(reopened.replay, null);
+  const invalid = zip([
+    {
+      name: "analysis-project/session/project.json",
+      data: JSON.stringify({
+        format: "econometrics-kit-project",
+        formatVersion: 1,
+        scripts: [{ name: "main.do", text: "display 1" }],
+        files: [],
+      }),
+    },
+    { name: "analysis-project/main.do", data: "display 1" },
+    { name: "analysis-project/session/model-audit.json", data: "{}" },
+  ]);
+  assert.throws(
+    () => readProjectZip(invalid),
+    /model audit has invalid entries/,
+  );
+});
+
+test("replay archive keeps an earlier removed file and reuses the current file", async () => {
+  const old = new TextEncoder().encode("x\n1\n"),
+    current = new TextEncoder().encode("x\n2\n"),
+    added = [{ name: "current.csv", data: current }];
+  const captured = await captureReplay(
+    [
+      {
+        kind: "run",
+        source: "import delimited using old.csv, clear",
+        doFile: true,
+        rc: 0,
+        records: 1,
+        outputHash: "0".repeat(64),
+      },
+      { kind: "remove", name: "old.csv" },
+      {
+        kind: "take",
+        name: "current.csv",
+        file: new Blob([current]),
+        as: "text",
+      },
+      {
+        kind: "run",
+        source: "import delimited using current.csv, clear",
+        doFile: true,
+        rc: 0,
+        records: 1,
+        outputHash: "0".repeat(64),
+      },
+    ],
+    new Map([["old.csv", { blob: new Blob([old]), made: false }]]),
+    added,
+    () => "text",
+    { models: [], comparisons: [] },
+  );
+  assert.equal(captured.manifest.startingFiles[0].ref.source, "payload");
+  assert.equal(captured.manifest.steps[2].ref.source, "project");
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1" }],
+    added,
+    new Date(),
+    "",
+    "",
+    null,
+    captured,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(
+    await replayFile(
+      reopened.replay.manifest.startingFiles[0].ref,
+      reopened.files,
+      reopened.replay.payload,
+    ),
+    old,
+  );
+  assert.deepEqual(
+    await replayFile(
+      reopened.replay.manifest.steps[2].ref,
+      reopened.files,
+      reopened.replay.payload,
+    ),
+    current,
+  );
+  const altered = reopened.replay.payload.slice();
+  altered[0] ^= 1;
+  await assert.rejects(
+    () =>
+      replayFile(
+        reopened.replay.manifest.startingFiles[0].ref,
+        reopened.files,
+        altered,
+      ),
+    /differs from its replay fingerprint/,
+  );
+});
+
+test("a clean replay checks output and preserves the active session on mismatch", async () => {
+  const active = createConsoleSession();
+  active.run("display 84");
+  const original = createConsoleSession();
+  const first = original.run("display 42");
+  const finalData = original.exportData(new Date(0));
+  const journal = [
+    {
+      kind: "run",
+      source: "display 42",
+      doFile: false,
+      rc: first.rc,
+      records: first.output.length,
+      outputHash: await sha256(JSON.stringify(first.output)),
+    },
+  ];
+  const saved = await captureReplay(
+    journal,
+    new Map(),
+    [],
+    () => "text",
+    first.memory.modelAudit,
+    {
+      dataSha256: await sha256(finalData.bytes),
+      memorySha256: await sha256(JSON.stringify(finalData.memory)),
+    },
+  );
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 42" }],
+    [],
+    new Date(),
+    "",
+    "",
+    null,
+    saved,
+  );
+  const opened = readProjectZip(archive);
+  const scratch = createConsoleSession();
+  const send = async (message) => {
+    if (message.kind === "reset") return scratch.reset(message.dataset);
+    if (message.kind === "run")
+      return scratch.run(message.source, { doFile: message.doFile });
+    if (message.kind === "export") return scratch.exportData(new Date(0));
+    throw Error(`Unexpected ${message.kind}`);
+  };
+  const checked = await runReplay(opened.replay, opened.files, send);
+  assert.equal(checked.outcomes.length, 1);
+  assert.deepEqual(checked.memory.modelAudit, first.memory.modelAudit);
+  const savedDataHash = opened.replay.manifest.expectedDataSha256;
+  opened.replay.manifest.expectedDataSha256 = "0".repeat(64);
+  await assert.rejects(
+    () => runReplay(opened.replay, opened.files, send),
+    /recreated data differ/,
+  );
+  opened.replay.manifest.expectedDataSha256 = savedDataHash;
+  opened.replay.manifest.steps[0].expectedOutputHash = "0".repeat(64);
+  await assert.rejects(
+    () => runReplay(opened.replay, opened.files, send),
+    /different results/,
+  );
+  assert.match(active.run("display 7").output.at(-1).lines.join(" "), /7/);
+});
+
+test("a clean replay reads an earlier removed file version in order", async () => {
+  const old = new TextEncoder().encode("x,y\n1,3\n2,5\n"),
+    current = new TextEncoder().encode("x,y\n1,10\n2,20\n");
+  const firstSession = createConsoleSession();
+  firstSession.addFile("panel.csv", old);
+  firstSession.reset("");
+  const first = firstSession.run(
+    "import delimited using panel.csv, clear\nregress y x",
+  );
+  firstSession.removeFile("panel.csv");
+  firstSession.addFile("panel.csv", current);
+  const second = firstSession.run(
+    "import delimited using panel.csv, clear\nregress y x",
+  );
+  const ran = async (source, result) => ({
+    kind: "run",
+    source,
+    doFile: false,
+    rc: result.rc,
+    records: result.output.length,
+    outputHash: await sha256(JSON.stringify(result.output)),
+  });
+  const captured = await captureReplay(
+    [
+      await ran("import delimited using panel.csv, clear\nregress y x", first),
+      { kind: "remove", name: "panel.csv" },
+      {
+        kind: "take",
+        name: "panel.csv",
+        as: "text",
+        file: new Blob([current]),
+      },
+      await ran("import delimited using panel.csv, clear\nregress y x", second),
+    ],
+    new Map([["panel.csv", { blob: new Blob([old]), made: false }]]),
+    [{ name: "panel.csv", data: current }],
+    () => "text",
+    second.memory.modelAudit,
+  );
+  const opened = readProjectZip(
+    projectZip(
+      [{ name: "main.do", text: "regress y x" }],
+      [{ name: "panel.csv", data: current }],
+      new Date(),
+      "",
+      "",
+      null,
+      captured,
+    ),
+  );
+  assert.equal(opened.replay.manifest.startingFiles[0].ref.source, "payload");
+  const restored = await replayJournal(opened.replay, opened.files);
+  assert.deepEqual(
+    new Uint8Array(await restored.base.get("panel.csv").blob.arrayBuffer()),
+    old,
+  );
+  assert.deepEqual(
+    new Uint8Array(await restored.steps[2].file.arrayBuffer()),
+    current,
+  );
+  const scratch = createConsoleSession();
+  const send = async (message) => {
+    if (message.kind === "reset") return scratch.reset(message.dataset);
+    if (message.kind === "run")
+      return scratch.run(message.source, { doFile: message.doFile });
+    if (message.kind === "take")
+      return scratch.addFile(
+        message.name,
+        new Uint8Array(await message.file.arrayBuffer()),
+      );
+    if (message.kind === "remove") return scratch.removeFile(message.name);
+    throw Error(`Unexpected ${message.kind}`);
+  };
+  const checked = await runReplay(opened.replay, opened.files, send);
+  assert.equal(checked.outcomes.length, 2);
+  assert.deepEqual(checked.memory.modelAudit, second.memory.modelAudit);
+});
+
+test("project ZIP keeps entered commands and their referenced dataset", () => {
+  const typed = "sysuse wages, clear\ndisplay 6 * 7\nsummarize absent";
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1" }],
+    [],
+    new Date(),
+    typed,
+  );
+  const entries = unzip(archive);
+  const portable = new TextDecoder().decode(
+    entries.get("analysis-project/session/entered-commands.do"),
+  );
+  assert.match(portable, /use "data\/wages\.dta", clear/);
+  assert.match(portable, /summarize absent/);
+  assert.ok(entries.has("analysis-project/data/wages.dta"));
+  assert.equal(readProjectZip(archive).enteredCommands, typed);
+  assert.match(
+    new TextDecoder().decode(entries.get("analysis-project/README.txt")),
+    /failed/,
+  );
+});
+
+test("project ZIP preserves the ordered analysis trail and earlier file fingerprints", async () => {
+  const bytes = new TextEncoder().encode("x,y\n1,2\n");
+  const trail = await actionTrail(
+    [
+      { kind: "take", name: "old.csv", file: new Blob([bytes]) },
+      {
+        kind: "file",
+        name: "main.do",
+        text: "import delimited using old.csv, clear",
+      },
+      { kind: "run", source: "do main.do", doFile: false, rc: 0 },
+      { kind: "remove", name: "old.csv" },
+      { kind: "run", source: "summarize absent", doFile: false, rc: 111 },
+    ],
+    new Map(),
+  );
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1" }],
+    [],
+    new Date(),
+    "",
+    "",
+    trail,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(reopened.actionHistory, trail);
+  assert.deepEqual(
+    reopened.actionHistory.sessions[0].events.map((event) => event.kind),
+    ["file", "script", "run", "remove", "run"],
+  );
+  assert.equal(
+    reopened.actionHistory.sessions[0].events[0].sha256,
+    "81bf9fa83c6f7f151bd491a98cd7d933de3965289e3ebd77c6c425f7eaa16392",
+  );
+  assert.match(describeActionTrail(reopened.actionHistory), /return code 111/);
+  assert.match(
+    describeActionTrail(reopened.actionHistory, 300),
+    /Display limited/,
+  );
+  assert.match(
+    new TextDecoder().decode(unzip(archive).get("analysis-project/README.txt")),
+    /not a replay plan/,
+  );
+  assert.throws(
+    () =>
+      projectZip(
+        [{ name: "main.do", text: "display 1" }],
+        [],
+        new Date(),
+        "",
+        "",
+        {
+          ...trail,
+          sessions: [
+            {
+              startingFiles: [],
+              events: [
+                {
+                  kind: "file",
+                  name: "../outside",
+                  bytes: 1,
+                  sha256: "0".repeat(64),
+                },
+              ],
+            },
+          ],
+        },
+      ),
+    /action trail has invalid entries/,
+  );
+});
 import { build, doName, files } from "../src/console-map-model.js";
 
 const fixture = (name) =>
@@ -164,7 +614,7 @@ test("a zip written here is one any unzip program reads", () => {
   assert.equal(crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
 });
 
-test("a downloaded project uses the data folder in place of sysuse", () => {
+test("a downloaded project keeps unreferenced files and localises sysuse", () => {
   const used = new Set();
   assert.equal(
     localise(
@@ -198,6 +648,8 @@ test("a downloaded project uses the data folder in place of sysuse", () => {
       "analysis-project/more.do",
       "analysis-project/data/trade.dta",
       "analysis-project/mine.csv",
+      "analysis-project/unused.csv",
+      "analysis-project/session/project.json",
       "analysis-project/README.txt",
     ],
   );
@@ -206,12 +658,57 @@ test("a downloaded project uses the data folder in place of sysuse", () => {
     'use "data/trade.dta", clear\r\ndo "more.do"\r\n',
   );
   assert.match(text("analysis-project/README.txt"), /do main\.do/);
+  assert.equal(text("analysis-project/unused.csv"), "x\n1\n");
+  assert.deepEqual(
+    readProjectZip(
+      projectZip(
+        [{ name: "main.do", text: "display 1" }],
+        [{ name: "unused.csv", data: "x\n1\n" }],
+      ),
+    ).files.map((file) => file.name),
+    ["unused.csv"],
+  );
   // The dataset in the folder is the one sysuse loads here.
   const trade = readDta(back.get("analysis-project/data/trade.dta")),
     data = new Dataset();
   data.restore({ defaultType: "float", ...trade });
   assert.equal(data.n, 240);
   assert.equal(trade.variables[2].label, "Exports (millions)");
+});
+
+test("project export refuses archives that cannot reopen and keeps a user's README", () => {
+  const scripts = [{ name: "main.do", text: "display 1" }];
+  assert.throws(
+    () =>
+      projectZip(
+        scripts,
+        Array.from({ length: 98 }, (_, i) => ({
+          name: `extra-${i}.txt`,
+          data: "x",
+        })),
+      ),
+    /more than 100 ZIP entries/,
+  );
+  assert.throws(
+    () =>
+      projectZip(scripts, [
+        { name: "large.csv", data: new Uint8Array(60_000_000) },
+      ]),
+    /60 MB reopen limit/,
+  );
+  const archive = projectZip(scripts, [
+    { name: "README.txt", data: "my own notes\n" },
+  ]);
+  const contents = unzip(archive);
+  assert.equal(
+    new TextDecoder().decode(contents.get("analysis-project/README.txt")),
+    "my own notes\n",
+  );
+  assert.ok(contents.has("analysis-project/session/README.txt"));
+  assert.equal(
+    new TextDecoder().decode(readProjectZip(archive).files[0].data),
+    "my own notes\n",
+  );
 });
 
 test("a map with Start a do-file steps writes several files that run together", () => {

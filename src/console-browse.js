@@ -160,10 +160,14 @@ export function mountBrowser({ drawer, ask, run, onOpen }) {
         show();
         return;
       }
-      // Leaving for another cell: only this one is drawn again, so that
-      // the click that left it still reaches the cell it was on.
-      cell.textContent = "";
-      cell.append(cellButton(cell, row, k));
+      // Keep the old cell's height stable through the destination click.
+      // Replacing its input during blur can shift a later row between
+      // pointerdown and mouseup, swallowing that click.
+      setTimeout(() => {
+        if (!cell.isConnected) return;
+        cell.textContent = "";
+        cell.append(cellButton(cell, row, k));
+      }, 0);
     };
     input.addEventListener("keydown", async (event) => {
       if (event.key === "Escape") {

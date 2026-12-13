@@ -12,6 +12,7 @@
 // leaves r() as the student's commands left it, and results are read with
 // display, which does the same.
 import { EXPECTED_COLUMNS } from "./lab-steps.js";
+import { projectComparisonPlot } from "./lab-plot.js";
 
 const count = (n) => Number(n).toLocaleString("en-US");
 const rows = (n, one = "row", many = "rows") =>
@@ -132,6 +133,9 @@ function asker(session) {
         clusters: ask.number("e(N_clust)"),
         b: Object.fromEntries(
           coefficients.map((name) => [name, ask.number(`_b[${name}]`)]),
+        ),
+        se: Object.fromEntries(
+          coefficients.map((name) => [name, ask.number(`_se[${name}]`)]),
         ),
       };
     },
@@ -948,7 +952,7 @@ const REPORT = {
       }`,
     };
   },
-  robustness(f) {
+  robustness(f, audit) {
     const models = [
       ["baseline", "Pooled, industry and year dummies"],
       ["firm_fe", "Firm fixed effects"],
@@ -957,16 +961,68 @@ const REPORT = {
       ["uncapped", "Ratios not capped"],
     ].filter(([name]) => f[name]);
     if (!models.length) return null;
+    const audited = new Map(
+      (audit?.models ?? []).map((model) => [model.name, model]),
+    );
+    const overlap = (name) => {
+      if (
+        !audited.get("baseline")?.sampleKnown ||
+        !audited.get(name)?.sampleKnown
+      )
+        return "Not available";
+      if (name === "baseline") return "Reference sample";
+      const pair = audit.comparisons?.find(
+        (each) =>
+          (each.a === "baseline" && each.b === name) ||
+          (each.b === "baseline" && each.a === name),
+      );
+      if (
+        !pair ||
+        ![pair.overlap, pair.onlyA, pair.onlyB].every(
+          (value) => Number.isSafeInteger(value) && value >= 0,
+        )
+      )
+        return "Not available";
+      const onlyBaseline = pair.a === "baseline" ? pair.onlyA : pair.onlyB;
+      const onlyModel = pair.a === "baseline" ? pair.onlyB : pair.onlyA;
+      return [
+        `${count(pair.overlap)} shared`,
+        onlyBaseline === 0 && onlyModel === 0 ? "same rows" : null,
+        onlyModel ? `+${count(onlyModel)} only here` : null,
+        onlyBaseline ? `−${count(onlyBaseline)} only baseline` : null,
+      ]
+        .filter(Boolean)
+        .join("; ");
+    };
+    const inference = (model) =>
+      model.vce === "cluster"
+        ? `${model.clustvar || "Unspecified"}${model.clusters === null ? " clusters" : ` (${count(model.clusters)} clusters)`}`
+        : model.vce || "Not reported";
     return {
       title: "The chair coefficient, model by model",
-      head: ["Model", "What it is", "Chair proxy", "Firm-years"],
+      plot: projectComparisonPlot(
+        audit,
+        models.map(([name]) => name),
+      ),
+      head: [
+        "Model",
+        "Intended check",
+        "Chair proxy",
+        "Chair SE",
+        "Firm-years",
+        "Fit-time overlap",
+        "Inference",
+      ],
       rows: models.map(([name, what]) => [
         name,
         what,
         fixed3(f[name].b.dual_proxy),
+        fixed3(f[name].se?.dual_proxy),
         f[name].N === null ? "." : count(f[name].N),
+        overlap(name),
+        inference(f[name]),
       ]),
-      note: "Compare the first two rows. The pooled coefficient uses differences between firms; the fixed-effects coefficient uses only changes within a firm.",
+      note: "The pooled coefficient uses differences between and within firms; firm fixed effects use within-firm changes. Overlap compares distinct source rows recorded when each model was fitted: ‘only here’ means this model alone used them, and ‘only baseline’ means the baseline alone used them. Run the project in Console and open Models to inspect individual rows and exclusion reasons. Inference names the stored covariance method.",
     };
   },
 };
@@ -976,13 +1032,13 @@ const REPORT = {
  * { checks: [{ label, ok, why, advisory }], passed, report }. A step is
  * passed when every check that is not advisory holds.
  */
-export function assess(id, facts) {
+export function assess(id, facts, audit = null) {
   const c = checker(facts);
   ASSESS[id](facts, c);
   return {
     checks: c.list,
     passed: c.list.every((check) => check.ok || check.advisory),
-    report: REPORT[id]?.(facts) ?? null,
+    report: REPORT[id]?.(facts, audit) ?? null,
   };
 }
 

@@ -38,6 +38,14 @@ test("poisson fits 160,000 observations instead of overflowing the stack", () =>
     const out = s.run(command);
     assert.equal(out.rc, 0, `${command}\n${text(out)}`);
     assert.match(text(out), /Number of obs\s+=\s+160,000/, command);
+    assert.throws(
+      () =>
+        s.modelDiagnosticRows({
+          modelIndex: 0,
+          modelName: "Current",
+        }),
+      /at most 100,000 distinct source rows/,
+    );
   }
   // The coefficients are those of the model that made the data.
   const shown = s.run("poisson y x d\ndisplay %6.3f _b[x] %6.3f _b[d]");

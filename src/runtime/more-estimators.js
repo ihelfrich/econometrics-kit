@@ -1111,17 +1111,20 @@ function areg(session, text, ctx) {
       198,
     );
   const robust = asked.robust || wtype === "pweight",
-    { dependent, columns, sample } = design(
+    selectedRows = session.rows(parsed, null),
+    { dependent, columns, sample, missingVariables } = design(
       session,
       parsed.anything,
-      session.rows(parsed, null),
+      selectedRows,
+      true,
+      undefined,
       true,
     );
-  let rows = sample.filter(
-      (i) =>
-        !noCluster(absorb, i) &&
-        !(asked.cluster && noCluster(asked.cluster, i)),
-    ),
+  const afterAbsorb = sample.filter((i) => !noCluster(absorb, i)),
+    afterCluster = asked.cluster
+      ? afterAbsorb.filter((i) => !noCluster(asked.cluster, i))
+      : afterAbsorb;
+  let rows = afterCluster,
     raw = null;
   if (wtype) {
     const all = evaluateAll(session.compile(parsed.weight.exp), session.data.n);
@@ -1371,6 +1374,8 @@ function areg(session, text, ctx) {
       k === columns.length ? size : kept.indexOf(active.indexOf(columns[k])),
     ),
     vce = hc2 ? "hc2" : asked.cluster ? "cluster" : robust ? "robust" : "ols",
+    fitRows = Uint32Array.from(rows),
+    exclusionReason = new Uint8Array(session.data.n).fill(1),
     model = {
       command: "areg",
       title: "Linear regression, absorbing indicators",
@@ -1405,6 +1410,32 @@ function areg(session, text, ctx) {
       // Each observation's weight, which margins averages with.
       ...(w ? { weights: w } : {}),
       sample: rows,
+      // Preserve the inputs actually supplied to this absorbed fit. The
+      // scaled estimation weights above are not the user's input weights.
+      inputWeights: raw
+        ? {
+            rows: fitRows,
+            values: Float64Array.from(raw),
+          }
+        : null,
+      outcomeValues: {
+        rows: fitRows,
+        values: Float64Array.from(y),
+      },
+      sampleAudit: {
+        kind: "areg",
+        rowsInMemory: session.data.n,
+        selectedByCommand: selectedRows.length,
+        completeCases: sample.length,
+        afterAbsorb: afterAbsorb.length,
+        afterCluster: afterCluster.length,
+        afterWeight: rows.length,
+        missingVariables,
+        absorbVariable: absorb.name,
+        clusterVariable: asked.cluster?.name ?? null,
+        distinctUsed: rows.length,
+        exclusionReason,
+      },
       level: options.level,
     },
     p = isMissing(F) ? MISSING : Ftail(dfModel, dfR, F),
@@ -1427,6 +1458,15 @@ function areg(session, text, ctx) {
     // ends at column 78, as Stata's coefficient-table header sets it.
     width = Math.max(...values.map(([, v]) => v.length)) + 1,
     left = [model.title, `Absorbed variable: ${absorb.name}`];
+  // A row keeps its first exclusion stage in the order areg applied it.
+  for (const [stage, accepted] of [
+    selectedRows,
+    sample,
+    afterAbsorb,
+    afterCluster,
+  ].entries())
+    for (const row of accepted) exclusionReason[row] = stage + 2;
+  for (const row of rows) exclusionReason[row] = 0;
   session.estimates = model;
   session.results.e = aregResults(session, model, {
     text,

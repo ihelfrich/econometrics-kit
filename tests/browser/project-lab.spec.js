@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
+import { readProjectZip } from "../../src/console-project.js";
 
 // The project lab: twelve guided steps on one Stata session in a worker,
 // on the simulated panel or on a file the student opens.
@@ -45,6 +46,99 @@ async function typed(page, command) {
   await idle(page);
 }
 
+test("opens the lab data and commands directly in Console without running them", async ({
+  page,
+  context,
+}) => {
+  await ready(page);
+  await page.locator("#step-editor").fill('display "draft-preserved"');
+  await page.evaluate(() =>
+    localStorage.setItem("stataverse:console:mode", "map"),
+  );
+  const newTab = context.waitForEvent("page");
+  await page.locator("#project-open-console").click();
+  const consolePage = await newTab;
+  await expect(consolePage.locator("#console-status")).toContainText(
+    "Opened panel-project.do",
+    { timeout: 60000 },
+  );
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /use "panel\.dta", clear/,
+  );
+  await expect(consolePage.locator("#console-source")).not.toHaveValue(
+    /draft-preserved/,
+  );
+  await expect(
+    consolePage.locator("#console-tabs").getByRole("button", {
+      name: "lab-editor-drafts.do",
+    }),
+  ).toBeVisible();
+  await expect(consolePage.locator("#console-mode-write")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const arrival = consolePage.locator("#console-project-arrival");
+  await expect(arrival).toBeVisible();
+  await expect(arrival).toBeInViewport();
+  await expect(arrival).toContainText("the analysis commands have not run");
+  await expect(arrival).toContainText("Saved step edits");
+  const arrivalAudit = await new AxeBuilder({ page: consolePage })
+    .include("#console-project-arrival")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(arrivalAudit.violations).toEqual([]);
+  await expect(
+    arrival.getByRole("button", { name: "Inspect data" }),
+  ).toBeVisible();
+  await arrival.getByRole("button", { name: "Review do-file" }).click();
+  await expect(consolePage.locator("#console-editor")).toBeFocused();
+  await arrival.getByRole("button", { name: "Inspect data" }).click();
+  await expect(consolePage.locator("#drawer-variables")).toHaveAttribute(
+    "open",
+    "",
+  );
+  await expect(consolePage.locator("#console-output")).toContainText(
+    "Contains data from panel.dta",
+  );
+  await consolePage
+    .locator("#console-tabs")
+    .getByRole("button", { name: "lab-editor-drafts.do" })
+    .click();
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /draft-preserved/,
+  );
+  await expect(page.locator("#project-copy-status")).toContainText(
+    "new Console tab",
+  );
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-project-ready",
+    "true",
+  );
+  await arrival.getByRole("button", { name: "Run do-file" }).click();
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /use "panel\.dta", clear/,
+  );
+  await expect(consolePage.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+    { timeout: 60000 },
+  );
+  await expect(arrival).toBeHidden();
+  await consolePage
+    .locator("#console-tabs")
+    .getByRole("button", { name: "lab-editor-drafts.do" })
+    .click();
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /display "draft-preserved"/,
+  );
+  await expect(consolePage.locator("#console-output")).not.toContainText(
+    "draft-preserved",
+  );
+  await consolePage.reload();
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /draft-preserved/,
+  );
+});
+
 test("every step completes with its worked lines, and the session comes back after a reload", async ({
   page,
 }) => {
@@ -57,6 +151,9 @@ test("every step completes with its worked lines, and the session comes back aft
   for (let number = 1; number <= 12; number++) {
     await expect(page.locator("#step-kicker")).toContainText(
       `Step ${number} of 12`,
+    );
+    await expect(page.locator(".project-open-step")).toHaveText(
+      `Open step ${number} ↓`,
     );
     await useWorked(page);
     await runStep(page);
@@ -77,6 +174,61 @@ test("every step completes with its worked lines, and the session comes back aft
   await expect(page.locator("#step-report")).toContainText(
     "The chair coefficient, model by model",
   );
+  const plot = page.locator("#step-report .project-plot");
+  await expect(plot).toBeVisible();
+  await expect(plot.locator(".project-plot-group")).toHaveCount(2);
+  await expect(plot.locator("[data-plot-model]")).toHaveCount(5);
+  await expect(plot.locator('[data-plot-model="baseline"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await plot.locator('[data-plot-model="firm_fe"]').click();
+  await expect(plot.locator(".project-plot-selection")).toContainText(
+    "5,804 shared; same rows",
+  );
+  await expect(page.locator('[data-row-model="firm_fe"]')).toHaveClass(
+    /is-selected/,
+  );
+  await plot.locator('[data-plot-model="all_fees"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(plot.locator(".project-plot-selection")).toContainText(
+    "5,804 shared; +518 only here",
+  );
+  await expect(page.locator("#step-report thead")).toContainText(
+    "Fit-time overlap",
+  );
+  await expect(page.locator("#step-report thead")).toContainText("Chair SE");
+  await expect(page.locator("#step-report thead")).toContainText("Inference");
+  await expect(page.locator("#step-report tbody")).toContainText(
+    "5,804 shared; +518 only here",
+  );
+  await expect(page.locator("#step-report tbody")).toContainText(
+    "5,557 shared; −247 only baseline",
+  );
+  await expect(page.locator("#step-report tbody")).toContainText(
+    "firmid (690 clusters)",
+  );
+  await expect(page.locator("#step-report")).toContainText(
+    "Overlap compares distinct source rows recorded when each model was fitted",
+  );
+  const comparisonAudit = await new AxeBuilder({ page })
+    .include("#step-report")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(comparisonAudit.violations).toEqual([]);
+  if ((await page.evaluate(() => window.innerWidth)) <= 600) {
+    const comparison = page.locator("#step-report .project-table-wrap");
+    expect(
+      await comparison.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    await expect(
+      page.locator(
+        '#step-report tbody tr:nth-child(3) td[data-label="Inference"]',
+      ),
+    ).toBeVisible();
+  }
   await step(page, 12).click();
   // Stata's own output is in the Results pane.
   const output = page.locator("#project-output");
@@ -99,6 +251,40 @@ test("every step completes with its worked lines, and the session comes back aft
   expect(text).toContain(
     "est table baseline firm_fe all_fees date_screen uncapped",
   );
+  const projectDownload = page.waitForEvent("download");
+  await page.locator("#export-project").click();
+  const projectFile = await projectDownload;
+  expect(projectFile.suggestedFilename()).toBe("panel-project-console.zip");
+  const opened = readProjectZip(
+    new Uint8Array(await fs.readFile(await projectFile.path())),
+  );
+  expect(opened.files.map((entry) => entry.name)).toContain("panel.dta");
+  expect(opened.scripts[0].text).toContain(
+    "est table baseline firm_fe all_fees date_screen uncapped",
+  );
+  expect(opened.scripts[0].text.match(/use "panel\.dta", clear/g)).toHaveLength(
+    1,
+  );
+  const consolePage = await page.context().newPage();
+  await consolePage.goto("/Console/");
+  await expect(consolePage.locator("#console-status")).toHaveText("Ready.");
+  await consolePage.locator("#console-project-file").setInputFiles({
+    name: projectFile.suggestedFilename(),
+    mimeType: "application/zip",
+    buffer: Buffer.from(await fs.readFile(await projectFile.path())),
+  });
+  await expect(consolePage.locator("#console-status")).toContainText(
+    "Opened panel-project.do",
+  );
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /est table baseline firm_fe all_fees date_screen uncapped/,
+  );
+  await consolePage.locator("#console-run").click();
+  await expect(consolePage.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+    { timeout: 60000 },
+  );
+  await consolePage.close();
 
   // Progress on the simulated panel is kept, and the session is run again.
   await page.reload();
@@ -400,6 +586,26 @@ test("a CSV copy of the panel opens as the student's own file and is not kept", 
   await useWorked(page);
   await runStep(page);
   await expect(page.locator("#step-verdict")).toHaveClass(/is-done/);
+  await step(page, 2).click();
+  await page.locator("#step-editor").fill('display "my-extra-draft"');
+  const ownProjectDownload = page.waitForEvent("download");
+  await page.locator("#project-console-project").click();
+  const ownProjectFile = await ownProjectDownload;
+  const ownProject = readProjectZip(
+    new Uint8Array(await fs.readFile(await ownProjectFile.path())),
+  );
+  expect(ownProject.files.map((entry) => entry.name)).toContain("my panel.csv");
+  expect(ownProject.scripts[0].text).toContain(
+    'import delimited using "my panel.csv", clear',
+  );
+  expect(ownProject.scripts[0].text).toContain(
+    "tostring fiscal_ye, replace format(%04.0f)",
+  );
+  expect(ownProject.scripts.map(({ name }) => name)).toContain(
+    "lab-editor-drafts.do",
+  );
+  expect(ownProject.scripts[1].text).toContain('display "my-extra-draft"');
+  expect(ownProject.scripts[0].text).not.toContain("my-extra-draft");
   // The date screen, which reads both repaired columns, passes its checks.
   await step(page, 11).click();
   await page.locator("#project-restart").click();
@@ -439,8 +645,24 @@ test("at 360 pixels the lab fits, its shortcuts work and it passes an accessibil
   await page.setViewportSize({ width: 360, height: 740 });
   await ready(page);
   expect(await overflow(page)).toBe(0);
+  const openFile = await page.locator("#project-open").boundingBox();
+  const downloadCsv = await page.locator("#project-csv").boundingBox();
+  expect(Math.abs(openFile.y - downloadCsv.y)).toBeLessThan(4);
+  await expect(page.locator(".project-data-guide")).toContainText(
+    "never uploaded",
+  );
+  await expect(page.locator(".project-columns")).not.toHaveAttribute(
+    "open",
+    "",
+  );
   const audit = await new AxeBuilder({ page }).analyze();
   expect(audit.violations).toEqual([]);
+  await expect(page.locator(".project-howto")).not.toHaveAttribute("open", "");
+  await page.locator(".project-howto summary").click();
+  await expect(page.locator(".project-howto")).toHaveAttribute("open", "");
+  await page.locator(".project-howto summary").click();
+  await page.locator(".project-open-step").click();
+  await expect(page.locator("#project-step")).toBeFocused();
   await expect(page.locator(".lab-mobile-nav")).toBeVisible();
   await page.locator('.lab-mobile-nav [data-jump="project-step"]').click();
   await expect(page.locator("#project-step")).toBeFocused();

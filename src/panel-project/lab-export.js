@@ -40,7 +40,13 @@ const tidy = (text) =>
  * `load` is the lines that load a student's own file; without it the file
  * is the bundled panel and the use line names a placeholder.
  */
-export function doFileOf({ timeline, load = "", fileName = "", date = "" }) {
+export function doFileOf({
+  timeline,
+  load = "",
+  fileName = "",
+  date = "",
+  includeLoad = false,
+}) {
   const own = !!load,
     parts = [
       [
@@ -53,6 +59,10 @@ export function doFileOf({ timeline, load = "", fileName = "", date = "" }) {
       ].join("\n"),
       SESSION_HEADER,
     ];
+  if (includeLoad && !load)
+    throw new Error("A portable project needs its data-loading commands.");
+  if (includeLoad)
+    parts.push(`* The exact data source used in the lab\n${load}`);
   if (!own)
     parts.push(
       [
@@ -76,13 +86,43 @@ export function doFileOf({ timeline, load = "", fileName = "", date = "" }) {
     typed = false;
     const step = LAB_STEPS.find((each) => each.id === entry.step);
     // The bundled panel's own use line gives way to the placeholder above.
-    const text = own
+    let text = own
       ? entry.text
       : entry.text
           .split("\n")
           .filter((line) => line.trim() !== PANEL_LOAD)
           .join("\n");
+    if (includeLoad && text.startsWith(load))
+      text = text.slice(load.length).replace(/^\s*\n/, "");
     parts.push(`*** ${step.number}. ${step.title}\n${tidy(text)}`);
   }
   return `${parts.filter(Boolean).join("\n\n")}\n`;
+}
+
+/** Preserve edited step text separately from the commands that ran. */
+export function editorDraftsOf({ editors = {}, timeline = [] }) {
+  const lastRun = new Map();
+  for (const entry of timeline)
+    if (entry.kind === "step") lastRun.set(entry.step, entry.text);
+  const drafts = LAB_STEPS.flatMap((step) => {
+    const value = editors[step.id];
+    if (
+      typeof value !== "string" ||
+      !value.trim() ||
+      value === lastRun.get(step.id)
+    )
+      return [];
+    return [{ step, value }];
+  });
+  if (!drafts.length) return null;
+  return [
+    "* Project Lab step editor text",
+    "* These lines were saved from the editors, not verified as a complete analysis.",
+    "* Some may contain blanks or failed attempts. Review before running.",
+    "* panel-project.do separately holds the commands that ran successfully.",
+    ...drafts.map(
+      ({ step, value }) => `\n* Step ${step.number}. ${step.title}\n${value}`,
+    ),
+    "",
+  ].join("\n");
 }

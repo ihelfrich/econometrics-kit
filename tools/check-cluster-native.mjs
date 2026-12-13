@@ -10,7 +10,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import prettier from "prettier";
 
-const NAMES = "firm year cl reg cls z x1 x2 yb cnt y".split(" ");
+const NAMES = "firm year cl reg c2 cls z x1 x2 yb cnt y w".split(" ");
 
 /** 48 rows: 12 firms over 4 years, in 8 clusters and 4 regions. */
 export function clusterData() {
@@ -31,6 +31,7 @@ export function clusterData() {
       year: (i % 4) + 1,
       cl,
       reg: ((firm - 1) % 4) + 1,
+      c2: Math.ceil((((firm - 1) % 4) + 1) / 2),
       cls: "g" + String.fromCharCode(96 + cl),
       z,
       x1,
@@ -38,6 +39,7 @@ export function clusterData() {
       yb: x1 * 0.4 - x2 * 0.3 + e * 3 > 1.2 ? 1 : 0,
       cnt: Math.max(0, Math.round(1 + 0.3 * x1 + 2 * e + u())),
       y: round(1 + 0.8 * x1 - 0.5 * x2 + 4 * e, 2),
+      w: 1 + Math.floor((firm - 1) / 4),
     });
   }
   return {
@@ -68,6 +70,13 @@ export const COMMANDS = [
   "xtreg y x1 x2, fe vce(cluster firm)",
   "xtreg y x1 x2, re vce(cluster firm)",
   "xtreg y x1 x2, fe vce(robust)",
+  "xtreg y x1 x2, fe vce(cluster reg)",
+  "xtreg y x1 x2, re vce(cluster cl)",
+  "xtreg y x1 x2 [aw=w], fe vce(cluster reg)",
+  "xtreg y x1 x2 [pw=w], fe vce(cluster reg)",
+  "xtreg y x1 x2 [fw=w], fe vce(cluster reg)",
+  "xtreg y x1 x2, fe vce(cluster c2)",
+  "xtreg y x1 x2, re vce(cluster c2)",
 ];
 
 const KEEP = /adjusted for|^\s+(x1|x2|_cons) \|/;
@@ -76,7 +85,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { rows } = clusterData(),
     folder = await fs.mkdtemp(path.join(os.tmpdir(), "stataverse-cluster-")),
     input = [
-      "input double(firm year cl reg) str2 cls double(z x1 x2 yb cnt y)",
+      "input double(firm year cl reg c2) str2 cls double(z x1 x2 yb cnt y w)",
       ...rows.map((row) =>
         NAMES.map((n) => (n === "cls" ? `"${row[n]}"` : row[n])).join(" "),
       ),
@@ -131,7 +140,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           };
         });
     if (cases.length !== COMMANDS.length || cases.some((c) => c.rc))
-      throw new Error("Stata did not run every command");
+      throw new Error(
+        `Stata returned ${cases.length}/${COMMANDS.length} cases; failures: ${cases
+          .filter((entry) => entry.rc)
+          .map((entry) => `${entry.command} (r${entry.rc})`)
+          .join(", ")}`,
+      );
     await fs.writeFile(
       "tests/fixtures/stata-runtime-cluster.json",
       await prettier.format(

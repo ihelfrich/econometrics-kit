@@ -126,9 +126,9 @@ test("a refusal gets an honest hint, never the generic r(198) one", () => {
       /rest of the message says what runs here/,
     ],
     [
-      "xtreg y x, fe vce(cluster region)",
-      "vce(cluster region) is not available yet; xtreg clusters on the panel variable here: vce(cluster state)",
-      /Leave out vce\(cluster region\), or do as the rest of the message says/,
+      "xtreg y x, fe vce(cluster state region)",
+      "vce(cluster state region) is not available yet",
+      /Leave out vce\(cluster state region\)/,
     ],
     [
       "xtreg y x, fe vce(bootstrap, reps(5))",

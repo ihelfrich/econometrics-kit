@@ -1,0 +1,90 @@
+# Econometrics Kit visual system
+
+The interface uses a high-contrast grayscale foundation with a limited color
+overlay. The design takes a cue from [Stamen Toner's black-and-white map](https://stamen.com/work/maps-stamen-com/)
+structure, where a color overlay becomes easy to see. It does not use Stamen
+tiles, artwork, or branding. Dark navigation, clear rules, and restrained
+surfaces organize dense empirical work. Vermilion identifies actions;
+yellow marks progress, active navigation, and brief points of emphasis.
+Deep cyan identifies model analysis and sample information without making the
+whole interface blue. A small halftone field and print-offset edge on the home preview
+add energy without competing with axes, labels, or results. Color should carry
+a specific change in meaning or clearly frame a working surface.
+
+The shared UI tokens live in `assets/css/design-tokens.css`, imported by the
+tool stylesheet (`learn.css`) and content-library stylesheet (`site.css`). The
+mounted website mirrors the core values as `--p-kit-*` in its `src/styles/tokens.css`.
+
+| Role                 | Token             | Color     | Use                                         |
+| -------------------- | ----------------- | --------- | ------------------------------------------- |
+| Main text and chrome | `--ink`           | `#17191b` | Results, headings, navigation               |
+| Secondary text       | `--muted`         | `#474d51` | Descriptions and metadata                   |
+| Work surface         | `--paper`         | `#e8e9e6` | Shared cool-neutral page background         |
+| Quiet surface        | `--surface-muted` | `#dfe2e0` | Sidebars and supporting controls            |
+| Primary action       | `--accent`        | `#b93418` | Links, selected controls, principal buttons |
+| Strong action        | `--accent-dark`   | `#92270f` | Hover and pressed controls                  |
+| Quiet action         | `--accent-soft`   | `#ffe5d9` | Selected rows and restrained emphasis       |
+| Brief highlight      | `--flash`         | `#ffd039` | Active navigation and the home headline     |
+| Model analysis       | `--analysis`      | `#006e90` | Model state and sample records, with labels |
+| Bright analysis edge | `--signal-cyan`   | `#00b4dc` | Small borders and markers only              |
+| Boundary             | `--line`          | `#a9afb0` | Dividers and input borders                  |
+| Warning              | `--warning`       | `#80520b` | Actual cautions                             |
+| Error                | `--red`           | `#a32927` | Failed operations and invalid input         |
+
+At normal text size, white on vermilion has a contrast ratio of 5.89:1, white
+on deep cyan 5.78:1, ink on yellow 12.03:1, and muted ink on paper 7.04:1.
+The black-and-white base makes a small
+amount of color more salient through simultaneous contrast. Keep all selection,
+exclusion, warning, and comparison states identifiable with text, shape, or
+position as well. The Night Results choice now uses a charcoal scheme with
+yellow commands and light numeric text, and a
+saved `classic` Results preference still opens as Night Results.
+
+Console and lab headings share a charcoal, yellow, and vermilion rule with a
+quiet observation-dot field, a white reading surface, and a hard yellow edge.
+The Console route cards mark data in yellow, model evidence in cyan, and
+project export in vermilion. The Home preview shows the change from 24 rows
+in memory to 23 per variable in summaries or 22 complete plotted and fitted
+observations. The count never treats a fitted association as an intervention.
+On phones, separate 44 px buttons reveal earlier and later routes. Their
+accessible labels stay fixed, while disabled states show when the row reaches
+either end. Swiping and keyboard scrolling remain available.
+
+The Console's first-run Results guide sits in the result surface, disappears
+as soon as output arrives, and remains readable on a narrow screen. In the
+panel project, a dark completed step, vermilion current-step ring, and yellow
+data-source rule separate progress from selection. The top-right project
+action exports the same portable ZIP as the lab's lower handoff section.
+When a project opens in Console, a charcoal arrival panel names the imported
+do-file and makes the next step explicit. A project without recorded replay
+offers review, data inspection when data are in memory, and a deliberate run.
+A project with recorded replay offers clean verification and treats saved
+results as a read-only snapshot. On phones the panel moves into view after
+data import, so the next action is not stranded above Results.
+
+## Data graphics and observation inspection
+
+Categorical statistical charts use six series colors: deep cyan (`#006e90`),
+vermilion (`#b93418`), ink (`#17191b`), ochre (`#8a5a1e`), vivid blue
+(`#3d5fbe`), and coral rose (`#b44e67`). They are separate from the shell's action
+color because a six-group graph cannot use one interface accent. The runtime
+palette in `src/runtime/graph-palette.js` matches the `--series-*` tokens.
+Explicit graph color names and options retain their established meanings.
+Series require labels, legends, or accessible descriptions; hue alone cannot
+carry statistical meaning.
+
+The landing scatterplot intentionally uses dark marks and a vermilion selected
+mark, like a color overlay on a monochrome base. A reader can select a
+fictional observation by pointer, Enter, or Space. One Tab stop enters the
+plot, and arrow keys move between observations. A live text line reports the
+selected values. Transparent hit areas support touch; when areas overlap, the
+pointer selects the nearest visible mark.
+
+Graphics in the Console keep honest scales, uncertainty, legends, and exported
+colors. A later chart pass should evaluate line styles, symbol shapes, and
+accessible descriptions for analyses with many groups. The visual shell alone
+does not establish that every chart is distinguishable for every viewer.
+
+Render Home, Practice, Console, and a lab at desktop and phone widths. Check
+keyboard focus, reduced motion, horizontal overflow, and WCAG AA contrast in
+the actual browser states. The stated ratios do not replace rendered checks.

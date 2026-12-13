@@ -46,7 +46,7 @@
 }
 .example-order {
   font: 12px var(--mono);
-  color: var(--green);
+  color: var(--accent);
   padding-top: 4px;
 }
 .example-list-row .eyebrow {
@@ -148,9 +148,9 @@
   min-width: 16px;
 }
 #example-sections a[aria-current="step"] {
-  background: var(--mint);
-  border-left-color: var(--green);
-  color: var(--green-dark);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+  color: var(--accent-dark);
   font-weight: 600;
 }
 .example-outline label {
@@ -200,7 +200,7 @@
 #example-matches button > span {
   display: block;
   font: 11px/1.7 var(--sans);
-  color: var(--green);
+  color: var(--accent);
 }
 .example-offline-note {
   margin-top: 26px;
@@ -382,7 +382,7 @@
   margin: 17px 0 0;
 }
 #example-feedback.correct {
-  color: #216145;
+  color: var(--analysis);
 }
 #example-feedback.revise {
   color: #853620;

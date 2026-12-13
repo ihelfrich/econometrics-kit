@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <script src="../assets/js/legacy-location.js"></script>
+    <script defer src="../assets/js/app-nav.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Workspace | Econometrics Kit</title>
@@ -13,12 +14,11 @@
       <nav class="nav" aria-label="Main navigation">
         <a class="brand" href="../index.html">Econometrics Kit</a>
         <div class="nav-links">
-          <a href="../Learn/">Practice</a
-          ><a href="../ScriptLibrary/builder.html">Do-file builder</a
-          ><a href="../ZeroToHero/">Applied lessons</a
-          ><a href="../ScriptLibrary/">Scripts</a
-          ><a href="../Glossary/">Concepts</a><a href="../Search/">Search</a
-          ><a href="../index.html#reference-title">All resources</a>
+          <a href="../Learn/">Practice</a><a href="../Console/">Console</a
+          ><a href="../ScriptLibrary/builder.html">Script builder</a
+          ><a href="../Labs/">Analysis labs</a
+          ><a href="../ScriptLibrary/">Reference</a
+          ><a href="../Workspace/" aria-current="page">Saved work</a>
         </div>
       </nav>
     </header>
@@ -38,7 +38,7 @@
 
       <section class="section">
         <div class="workspace-grid">
-          <article class="workspace-card">
+          <article class="workspace-card workspace-profile">
             <h2>Profile</h2>
             <p class="muted">Optional details, stored only on this device.</p>
             <label class="field-label" for="workspace-name">Name</label>
@@ -69,7 +69,7 @@
             />
           </article>
 
-          <article class="workspace-card">
+          <article class="workspace-card workspace-progress">
             <h2>Progress snapshot</h2>
             <p class="muted">A quick view of saved module progress.</p>
             <div class="workspace-stats" data-progress-summary>
@@ -87,7 +87,7 @@
             <div id="lab-resume-links" class="workspace-actions"></div>
           </article>
 
-          <article class="workspace-card">
+          <article class="workspace-card workspace-backup">
             <h2>Export or import</h2>
             <p class="muted">
               Move your saved learning work between browsers. Imports replace
@@ -98,9 +98,13 @@
               <button class="btn primary" type="button" data-export-notes>
                 Export workspace
               </button>
-              <label class="btn ghost" for="workspace-import"
-                >Import workspace</label
+              <button
+                class="btn ghost"
+                type="button"
+                id="workspace-import-button"
               >
+                Import workspace
+              </button>
               <input
                 id="workspace-import"
                 class="file-input"

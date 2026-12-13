@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import fs from "node:fs/promises";
+import { strFromU8, strToU8, unzipSync } from "fflate";
+import { zip } from "../../src/console-zip.js";
+import { projectZip } from "../../src/console-project.js";
 
 // Controls that are not needed at first sit in the More menu and in drawers.
 async function menu(page, selector) {
@@ -24,6 +28,1716 @@ async function addAfter(card, kind) {
   await openCard(card);
   await card.locator(".map-add").selectOption(kind);
 }
+
+test("fit-time diagnostic plot links sampled marks to surviving source rows", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 4
+generate x = _n
+generate y = 2 in 1
+replace y = 4 in 2
+replace y = 5 in 3
+replace y = 8 in 4
+regress y x
+estimates store initial
+gsort -x
+replace y = 100 in 2
+drop in 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+  );
+  await drawer(page, "models");
+  const diagnostic = page.locator(".console-model-diagnostics");
+  await diagnostic.locator("summary").click();
+  const plot = diagnostic.locator(".console-diagnostic-plot");
+  await expect(plot.locator("svg circle")).toHaveCount(4);
+  await expect(plot.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation 3: fitted 5.700, residual -0.7000. Current observation 1",
+  );
+  await expect(
+    plot.locator(".console-diagnostic-decomposition strong"),
+  ).toHaveText(["5.000", "5.700", "-0.7000"]);
+  await expect(plot.locator(".console-diagnostic-guide")).toHaveCount(2);
+  const plotWidth = Number(
+    (await plot.locator("svg").getAttribute("viewBox")).split(" ")[2],
+  );
+  if (page.viewportSize().width < 500) {
+    expect(plotWidth).toBeLessThanOrEqual(390);
+    const axisLabel = await plot.locator("svg text").first().boundingBox();
+    expect(axisLabel.height).toBeGreaterThanOrEqual(9);
+  } else expect(plotWidth).toBe(640);
+  await plot.locator("svg circle").nth(1).scrollIntoViewIfNeeded();
+  const mark = await plot.locator("svg circle").nth(1).boundingBox();
+  await page.mouse.click(mark.x + mark.width + 7, mark.y + mark.height + 7);
+  await expect(plot.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation 2: fitted 3.800, residual 0.2000. Current observation 2",
+  );
+  await expect(
+    plot.locator(".console-diagnostic-decomposition strong"),
+  ).toHaveText(["4.000", "3.800", "0.2000"]);
+  await plot.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toHaveText("Showing browse in 2");
+  await plot.locator("svg circle").nth(3).click();
+  await expect(plot.locator(".console-diagnostic-readout")).toContainText(
+    "The source row is no longer in the current data.",
+  );
+  await expect(
+    plot.getByRole("button", { name: "View current row" }),
+  ).toBeHidden();
+  await plot.focus();
+  await plot.press("ArrowRight");
+  await expect(plot.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation 1",
+  );
+  const download = page.waitForEvent("download");
+  await plot.getByRole("button", { name: "Download plotted SVG" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("fit-time-residuals.svg");
+  const svg = await fs.readFile(await file.path(), "utf8");
+  expect(svg).toContain("Residuals against fitted values");
+  expect(svg.match(/<circle/g)).toHaveLength(4);
+  expect(svg).toContain("Selected fit observation 1");
+  expect(svg.match(/console-diagnostic-guide/g).length).toBeGreaterThan(2);
+  expect(svg).not.toContain('aria-hidden="true"');
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+test("panel models expose conditional observation diagnostics with the between-effects limit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + sin(_n/3) + id/10
+generate y = 2 + .5*x + .3*id + .1*cos(_n)
+xtset id t
+xtreg y x, fe
+estimates store fixed
+xtreg y x, re
+estimates store random
+xtreg y x, be
+estimates store between`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+  );
+  await drawer(page, "models");
+  for (const [name, mode] of [
+    ["fixed", "FE"],
+    ["random", "RE"],
+    ["between", "BE"],
+  ]) {
+    const card = page.locator(".console-model-card").filter({
+      has: page.locator("strong", { hasText: name }),
+    });
+    const diagnostic = card.locator(".console-model-diagnostics");
+    await diagnostic.locator("summary").click();
+    await expect(diagnostic.locator("summary")).toContainText(
+      `${mode} observation residuals and conditional fitted values`,
+    );
+    await expect(diagnostic.locator(".console-diagnostic-note")).toContainText(
+      "Fitted is xb plus the estimated panel effect (xbu)",
+    );
+    await expect(
+      diagnostic.locator(".console-diagnostic-plot svg circle"),
+    ).toHaveCount(24);
+    await expect(
+      diagnostic.locator(".console-diagnostic-decomposition strong"),
+    ).toHaveCount(3);
+    if (mode === "BE")
+      await expect(
+        diagnostic.locator(".console-diagnostic-note"),
+      ).toContainText(
+        "these dots are source observations, not the group-mean estimation residuals",
+      );
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("nonlinear fits expose outcome-scale diagnostics without relabeling the link index", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 30
+generate double x = (_n-15)/6
+generate yb = mod(_n,3)==0 | (x>0 & mod(_n,5)==0)
+generate yc = mod(_n,4)
+quietly logit yb x
+estimates store logit_fit
+quietly probit yb x
+estimates store probit_fit
+quietly poisson yc x
+estimates store poisson_fit`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+  );
+  await drawer(page, "models");
+  for (const [name, description, axis] of [
+    ["logit_fit", "logistic probability", "Predicted probability"],
+    ["probit_fit", "normal-CDF probability", "Predicted probability"],
+    ["poisson_fit", "Poisson conditional mean count", "Predicted mean count"],
+  ]) {
+    const card = page.locator(".console-model-card").filter({
+      has: page.locator("strong", { hasText: name }),
+    });
+    const diagnostic = card.locator(".console-model-diagnostics");
+    await diagnostic.locator("summary").click();
+    await expect(diagnostic.locator(".console-diagnostic-note")).toContainText(
+      description,
+    );
+    await expect(
+      diagnostic.locator("svg text").filter({ hasText: axis }),
+    ).toBeVisible();
+    await expect(diagnostic.locator("svg circle")).toHaveCount(30);
+    await expect(
+      diagnostic.locator(".console-diagnostic-decomposition strong"),
+    ).toHaveCount(3);
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("Models explains fitted factor and interaction terms after a later rename", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate double x = _n/4
+generate byte g = mod(_n,3)
+generate double y = 1 + .6*x + .2*g + sin(_n)
+quietly regress y x i.g c.x#i.g
+estimates store original
+rename x z`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+  );
+  await drawer(page, "models");
+  const card = page.locator(".console-model-card").filter({
+      has: page.locator("strong", { hasText: "original" }),
+    }),
+    details = card.locator(".console-model-term-construction"),
+    explore = card.getByRole("navigation", { name: "Explore original fit" });
+  await expect(explore.getByRole("button")).toHaveCount(4);
+  await explore.getByRole("button", { name: "Terms ↓" }).click();
+  await expect(details).toHaveAttribute("open", "");
+  await expect(details.locator("summary")).toBeFocused();
+  await expect(details).toContainText(
+    "They do not reconstruct earlier data cleaning",
+  );
+  await expect(details.locator(".console-model-term-list")).toContainText(
+    "an indicator that g equals 1 multiplied by the value of x",
+  );
+  await expect(
+    details.locator(".console-model-term-status.is-base").first(),
+  ).toContainText("Reference");
+  await details
+    .getByRole("searchbox", { name: "Find terms in original" })
+    .fill("g equals 1");
+  await expect(details.locator(".console-model-term-list > div")).toHaveCount(
+    2,
+  );
+  const preparation = card.locator(".console-model-preparation");
+  await explore.getByRole("button", { name: "Preparation ↓" }).click();
+  await expect(preparation).toHaveAttribute("open", "");
+  await expect(preparation.locator("summary")).toBeFocused();
+  await expect(preparation).toContainText("does not prove variable lineage");
+  await expect(preparation.locator("li")).toHaveCount(5);
+  await expect(preparation.locator("ol")).toContainText(
+    "generate double x = _n/4",
+  );
+  await expect(preparation.locator("ol")).not.toContainText("rename x z");
+  await preparation
+    .getByRole("searchbox", { name: "Find preparation commands for original" })
+    .fill("generate double x");
+  await expect(preparation.locator("li")).toHaveCount(1);
+  await explore.getByRole("button", { name: "Sample ↓" }).click();
+  await expect(card.locator(".console-sample-route")).toHaveAttribute(
+    "open",
+    "",
+  );
+  await explore.getByRole("button", { name: "Plot ↓" }).click();
+  await expect(card.locator(".console-model-diagnostics")).toHaveAttribute(
+    "open",
+    "",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 780 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  for (const button of await explore.getByRole("button").all())
+    expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+});
+
+test("a saved classic Results preference opens the Night results view", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("stataverse:console:scheme", "classic"),
+  );
+  await page.goto("/Console/");
+  await expect(page.locator("#console-window")).toHaveAttribute(
+    "data-scheme",
+    "night",
+  );
+  await expect(page.locator("#console-scheme")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#console-scheme")).toHaveText("Night results");
+});
+
+test("Results starts the current script and clears the guide after a run", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const guide = page.locator(".console-empty-state");
+  await expect(guide).toBeVisible();
+  await expect(guide).toContainText("Export the project");
+  const firstRun = page.getByRole("button", { name: "Run current script" });
+  await expect(firstRun).toBeEnabled();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.locator("#console-source").fill("display 2 + 2");
+  await firstRun.click();
+  await expect(page.locator("#console-output")).toContainText("4");
+  await expect(guide).toBeHidden();
+});
+
+test("analysis state leads from data to a fitted model and an export", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await expect(page.locator("#console-data-overview-label")).toHaveText(
+    "Choose data",
+  );
+  await expect(page.locator("#console-model-overview-label")).toHaveText(
+    "No fitted models",
+  );
+  await expect(page.locator("#console-save-state")).toContainText(
+    "Scripts are saved in this browser",
+  );
+  await page.locator("#console-data-overview").click();
+  await expect(page.locator("#drawer-data")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-data > summary")).toBeFocused();
+
+  await page
+    .locator("#console-source")
+    .fill("clear\nset obs 6\ngenerate x = _n\ngenerate y = 2 * x\nregress y x");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 5 commands");
+  await expect(page.locator("#console-data-overview-label")).toHaveText(
+    "6 rows · 2 variables",
+  );
+  await expect(page.locator("#console-model-overview-label")).toHaveText(
+    "1 fitted model",
+  );
+  await page.locator("#console-data-overview").click();
+  await expect(page.locator("#drawer-variables")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-variables > summary")).toBeFocused();
+  await page.locator("#console-model-overview").click();
+  await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-models > summary")).toBeFocused();
+  await expect(page.locator("#console-model-audit")).toContainText("regress");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#console-download-shortcut").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("analysis-project.zip");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize().width);
+  const scan = await new AxeBuilder({ page }).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
+test("A fitted model can be inspected from Results without storing it", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const inspect = page.locator("#console-inspect-models");
+  await expect(inspect).toBeHidden();
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "Run a model to inspect its sample",
+  );
+  await page
+    .locator("#console-source")
+    .fill("clear\nset obs 6\ngenerate x = _n\ngenerate y = 2 * x\nregress y x");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 5 commands");
+  await expect(inspect).toHaveText("Inspect model");
+  await inspect.click();
+  await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-models > summary")).toBeFocused();
+  await expect(page.locator("#drawer-models > summary")).toBeInViewport();
+  expect(
+    await page
+      .locator("#drawer-models > summary")
+      .evaluate((summary) => summary.getBoundingClientRect().top),
+  ).toBeLessThan(150);
+  await expect(page.locator("#console-model-audit")).toBeVisible();
+  await expect(page.locator("#console-model-audit")).toContainText("regress");
+  await expect(page.locator("#console-model-audit h3")).toHaveText(
+    "Fitted model",
+  );
+  const facts = page.locator(".console-model-facts");
+  await expect(facts.locator("dt")).toHaveText([
+    "Estimator",
+    "Outcome",
+    "Reported N",
+    "Inference",
+    "R²",
+    "Root MSE",
+  ]);
+  await expect(facts).toContainText("ols covariance");
+  await expect(page.locator(".console-model-fit-data")).not.toHaveAttribute(
+    "open",
+  );
+  await expect(page.locator(".console-compare-method-note")).toHaveCount(0);
+  await expect(page.locator("#console-model-tools")).toBeHidden();
+  await expect(page.locator("#console-coefficient-table")).toContainText("x");
+  const tableWidth = await page
+    .locator(".console-model-table-single")
+    .evaluate((table) => table.getBoundingClientRect().width);
+  expect(tableWidth).toBeGreaterThan(
+    page.viewportSize().width <= 650 ? 280 : 600,
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize().width);
+  await page.locator(".console-model-fit-data > summary").click();
+  await expect(page.locator(".console-model-fit-data")).toContainText(
+    "Predictor fingerprint at fit",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("the default model keeps its three coefficients in the first inspection view", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await page.locator("#console-inspect-models").click();
+  await expect(
+    page.locator(".console-model-table-single tbody tr"),
+  ).toHaveCount(3);
+  const position = await page.evaluate(() => ({
+    modelTop: document.querySelector("#drawer-models").getBoundingClientRect()
+      .top,
+    lastCoefficientBottom: document
+      .querySelector(".console-model-table-single tbody tr:last-child")
+      .getBoundingClientRect().bottom,
+    viewportHeight: innerHeight,
+  }));
+  expect(position.modelTop).toBeGreaterThanOrEqual(-2);
+  expect(position.lastCoefficientBottom).toBeLessThanOrEqual(
+    position.viewportHeight,
+  );
+});
+
+test("The editor offers a direct route to fitted models", async ({ page }) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const jump = page.locator("#console-inspect-from-editor");
+  await expect(jump).toBeHidden();
+  await expect(page.locator("#console-compare-jump")).toBeHidden();
+  if ((page.viewportSize()?.width ?? 1000) <= 600) {
+    expect(
+      await page
+        .locator("#console-output")
+        .evaluate((node) => node.getBoundingClientRect().height),
+    ).toBeLessThan(360);
+  }
+  await page
+    .locator("#console-source")
+    .fill("clear\nset obs 6\ngenerate x = _n\ngenerate y = 2 * x\nregress y x");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 5 commands");
+  await expect(jump).toHaveText("Model ↓");
+  await jump.click();
+  await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-models > summary")).toBeFocused();
+  await expect(page.locator("#drawer-models > summary")).toBeInViewport();
+  await expect(page.locator("#console-model-audit")).toContainText("regress");
+  await expect(page.locator("#console-compare-jump")).toBeHidden();
+});
+
+test("Models drawer distinguishes specification and sample changes", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 6
+generate x = _n
+generate y = 2 * x
+quietly regress y x if x <= 4
+estimates store early
+gsort -x
+quietly regress y x if x >= 3
+estimates store late`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await expect(page.locator("#console-inspect-models")).toHaveText(
+    "Inspect models (2)",
+  );
+  await page.locator("#console-inspect-models").click();
+  await expect(page.locator("#console-model-count")).toHaveText(
+    "2 recent fitted models",
+  );
+  const compareJump = page.getByRole("button", {
+    name: "Compare fitted samples",
+  });
+  await expect(compareJump).toBeVisible();
+  await compareJump.click();
+  await expect(page.locator("#console-comparison-title")).toBeFocused();
+  const changeMap = page.locator(".console-compare-change-map");
+  await expect(changeMap.locator("dt")).toContainText([
+    "Sample",
+    "Outcome",
+    "Design",
+    "Weights",
+    "Inference",
+  ]);
+  await expect(
+    changeMap.locator(".console-compare-change-list > div").first(),
+  ).toHaveAttribute("data-state", "changed");
+  await expect(changeMap).toContainText("2 shared rows");
+  await expect(changeMap).toContainText("Neither fit records weights");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "2 shared observations; 2 only in early; 2 only in late",
+  );
+  const overlap = page.locator(".console-sample-overlap");
+  await expect(overlap).toBeInViewport();
+  await page.locator(".console-compare-summary > summary").click();
+  await expect(page.locator(".console-compare-summary")).toHaveAttribute(
+    "open",
+    "",
+  );
+  await expect(overlap.locator("figcaption")).toContainText(
+    "How the fitted samples overlap",
+  );
+  await expect(overlap.locator(".console-sample-overlap-state")).toHaveText(
+    "Different fitted rows",
+  );
+  const overlapTop = await overlap.evaluate(
+    (element) => element.getBoundingClientRect().top,
+  );
+  const cardsTop = await page
+    .locator(".console-compare-models")
+    .evaluate((element) => element.getBoundingClientRect().top);
+  expect(overlapTop).toBeLessThan(cardsTop);
+  await expect(overlap.locator("dt")).toHaveText([
+    "Only early",
+    "Shared",
+    "Only late",
+  ]);
+  await expect(overlap.locator("dd")).toHaveText(["2", "2", "2"]);
+  await expect(overlap).toContainText(
+    "6 distinct source rows across the two fits",
+  );
+  const widths = await overlap
+    .locator(".console-sample-overlap-bar span")
+    .evaluateAll((segments) =>
+      segments.map((segment) => segment.getBoundingClientRect().width),
+    );
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
+  const onlyEarly = overlap.getByRole("button", {
+    name: "Only early: inspect 2 source rows",
+  });
+  await onlyEarly.click();
+  const earlyRows = page.locator(".console-compare-discordant-rows").first();
+  await expect(earlyRows.locator("li")).toHaveCount(2);
+  await expect(earlyRows).toBeFocused();
+  await onlyEarly.click();
+  await expect(earlyRows.locator("li")).toHaveCount(2);
+  await expect(page.locator(".console-compare-summary")).toContainText(
+    "Rows only in early did not enter late: 2 outside this command's if, in, or by selection",
+  );
+  await expect(page.locator(".console-compare-summary")).toContainText(
+    "Rows only in late did not enter early: 2 outside this command's if, in, or by selection",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "covariance choice, weight type, reference distribution, and input weights on shared observations match",
+  );
+  await expect(page.locator("#console-coefficient-table")).toContainText("x");
+  await expect(page.locator("#console-coefficient-table")).toContainText(
+    "early",
+  );
+  await expect(page.locator("#console-coefficient-table")).toContainText(
+    "late",
+  );
+  await page.locator("#console-model-term-filter").fill("x");
+  await expect(page.locator("#console-coefficient-table tbody tr")).toHaveCount(
+    1,
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("sample overlap shows zero shared rows explicitly", async ({ page }) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 10
+generate x = _n
+generate y = x + mod(_n, 2)
+quietly regress y x if x <= 4
+estimates store first
+quietly regress y x if x >= 7
+estimates store second`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 8 commands");
+  await page.locator("#console-inspect-models").click();
+  const overlap = page.locator(".console-sample-overlap");
+  await expect(overlap.locator("dt")).toHaveText([
+    "Only first",
+    "Shared",
+    "Only second",
+  ]);
+  await expect(overlap.locator("dd")).toHaveText(["4", "0", "4"]);
+  await expect(overlap.locator(".console-sample-overlap-state")).toHaveText(
+    "Different fitted rows",
+  );
+  await expect(
+    overlap.locator(".console-sample-overlap-shared").first(),
+  ).toBeHidden();
+  await expect(overlap).toContainText("8 distinct source rows");
+  await expect(overlap).not.toContainText("unavailable");
+  await expect(
+    page.locator('.console-compare-change-list > div[data-state="unknown"] dt'),
+  ).toContainText(["Outcome", "Design"]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
+test("Models comparison opens the actual rows unique to each fit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 8
+generate x = _n
+generate y = 2*x
+generate z = x
+replace z = . in 7
+quietly regress y x
+estimates store broad
+quietly regress y x z if _n<=7
+estimates store narrow`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-inspect-models")).toHaveText(
+    "Inspect models (2)",
+  );
+  await page.locator("#console-inspect-models").click();
+  await page
+    .getByRole("button", { name: "Inspect 2 rows only in broad" })
+    .click();
+  const rows = page.locator(".console-compare-discordant-rows li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(
+    "Fit observation 7 · missing outcome or predictor value in narrow · current observation 7",
+  );
+  await expect(rows.last()).toContainText(
+    "Fit observation 8 · outside this command's if, in, or by selection in narrow · current observation 8",
+  );
+  await rows.first().getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#drawer-browse")).toHaveAttribute("open", "");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models comparison explains panel ID attrition in the interface and export", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate id = ceil(_n/3)
+generate t = mod(_n-1,3)+1
+generate x = _n
+generate y = 2*x+id
+replace id = . in 5
+quietly regress y x
+estimates store pooled
+xtset id t
+quietly xtreg y x, fe
+estimates store panel`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 12 commands",
+  );
+  await page.locator("#console-inspect-models").click();
+  await expect(page.locator(".console-compare-summary")).toContainText(
+    "Rows only in pooled did not enter panel: 1 missing panel ID id",
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download comparison summary" }).click(),
+  ]);
+  const exported = JSON.parse(await fs.readFile(await download.path(), "utf8"));
+  expect(exported.comparison.onlyAReasons).toEqual([
+    { stage: 2, reason: "missing panel ID id", count: 1 },
+  ]);
+});
+
+test("four fits can be focused, compared, and exported without borrowing current data", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate x = _n
+generate y = 2*x + mod(_n,2)
+quietly regress y x
+estimates store baseline
+quietly regress y x if x<=8
+estimates store early
+replace y = y+4 if x>8
+quietly regress y x
+estimates store shifted
+quietly regress y x if x>=4
+estimates store late`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 13 commands",
+  );
+  await drawer(page, "models");
+  const focus = page.locator("#console-compare-focus"),
+    table = page.locator("#console-coefficient-table"),
+    summary = page.locator(".console-compare-summary");
+  await expect(focus).toBeChecked();
+  await expect(page.locator("#console-compare-a")).toHaveValue("shifted");
+  await expect(page.locator("#console-compare-b")).toHaveValue("late");
+  await expect(table.locator("thead")).not.toContainText("baseline");
+  await expect(page.locator(".console-compare-all")).not.toHaveAttribute(
+    "open",
+  );
+  await expect(page.locator(".console-compare-all > summary")).toHaveText(
+    "All 6 pairwise checks",
+  );
+  const specifications = page.locator(".console-compare-specifications");
+  await expect(specifications).not.toHaveAttribute("open");
+  await expect(specifications.locator("> summary")).toHaveText(
+    "Inspect all 4 fitted specifications",
+  );
+  await specifications.locator("> summary").click();
+  await expect(specifications.locator(".console-model-card")).toHaveCount(4);
+  await specifications.locator("> summary").click();
+  await page.locator("#console-compare-a").selectOption("late");
+  await expect(page.locator("#console-compare-b")).toHaveValue("shifted");
+  const changeMap = page.locator(".console-compare-change-map");
+  await expect(changeMap.locator('[data-state="changed"] dt')).toContainText([
+    "Sample",
+    "Inference",
+  ]);
+  await expect(summary).toContainText(
+    "late and shifted: 9 shared observations; 0 only in late; 3 only in shifted",
+  );
+  await expect(
+    page.locator(".console-compare-method-note"),
+  ).not.toHaveAttribute("open");
+  await expect(page.locator(".console-sample-overlap dt")).toHaveText([
+    "Only late",
+    "Shared",
+    "Only shifted",
+  ]);
+  await expect(page.locator(".console-sample-overlap dd")).toHaveText([
+    "0",
+    "9",
+    "3",
+  ]);
+  await expect(
+    page.locator(".console-sample-overlap-bar .console-sample-overlap-first"),
+  ).toBeHidden();
+  await page.locator("#console-compare-a").selectOption("baseline");
+  await page.locator("#console-compare-b").selectOption("early");
+  await expect(changeMap.locator('[data-state="changed"] dt')).toContainText([
+    "Sample",
+    "Inference",
+  ]);
+  await expect(changeMap).toContainText("Reference: t(10) versus t(6)");
+  await expect(summary).toContainText(
+    "8 shared observations; 4 only in baseline; 0 only in early",
+  );
+  await expect(page.locator(".console-sample-overlap dt")).toHaveText([
+    "Only baseline",
+    "Shared",
+    "Only early",
+  ]);
+  await expect(page.locator(".console-sample-overlap dd")).toHaveText([
+    "4",
+    "8",
+    "0",
+  ]);
+  await expect(table.locator("thead")).toContainText("baseline");
+  await expect(table.locator("thead")).toContainText("early");
+  await expect(table.locator("thead")).not.toContainText("shifted");
+  const pairCards = page.locator(".console-compare-model");
+  await expect(pairCards).toHaveCount(2);
+  await expect(pairCards.first()).toContainText(
+    "reported N 12; 12 of 12 source rows at fit",
+  );
+  await expect(pairCards.last()).toContainText(
+    "reported N 8; 8 of 12 source rows at fit",
+  );
+  await expect(pairCards.first()).toContainText("R²");
+  await expect(pairCards.first()).toContainText("ols; t(10)");
+  await focus.uncheck();
+  await expect(table.locator("thead")).toContainText("shifted");
+  await focus.check();
+  const readComparison = async () => {
+    const wait = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Download comparison summary" })
+      .click();
+    const file = await wait;
+    expect(file.suggestedFilename()).toBe(
+      "model-comparison-baseline-early.json",
+    );
+    return JSON.parse(await fs.readFile(await file.path(), "utf8"));
+  };
+  const before = await readComparison();
+  expect(before.models.map((model) => model.name)).toEqual([
+    "baseline",
+    "early",
+  ]);
+  expect(before.selectedOrder).toEqual(["baseline", "early"]);
+  expect(before.comparison).toMatchObject({
+    overlap: 8,
+    onlyA: 4,
+    onlyB: 0,
+  });
+  expect(before.models[0].specification).toContain("regress y x");
+  expect(before.models[1].sampleAudit.distinctUsed).toBe(8);
+  await page.locator("#console-source").fill("replace y = y+50");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 1 command");
+  await expect(page.locator("#console-compare-a")).toHaveValue("baseline");
+  await expect(page.locator("#console-compare-b")).toHaveValue("early");
+  const after = await readComparison();
+  delete before.exportedAt;
+  delete after.exportedAt;
+  expect(after).toEqual(before);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("Models drawer keeps panel fit measures from each saved estimate", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + id/3
+generate y = 1 + 0.8*x + mod(_n,3) + id/5
+xtset id t
+quietly xtreg y x, fe
+estimates store within
+quietly xtreg y x, re
+estimates store random
+replace y = y + 10 if id == 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 12 commands",
+  );
+  await drawer(page, "models");
+  const summaries = page.locator(".console-model-panel-fit");
+  await expect(summaries).toHaveCount(2);
+  await expect(summaries.first()).toHaveText(
+    "Panel fit (fixed effects): 6 panels; within R² 0.561, between R² 0.934, overall R² 0.638.",
+  );
+  await expect(summaries.last()).toHaveText(
+    "Panel fit (random effects): 6 panels; within R² 0.561, between R² 0.934, overall R² 0.638.",
+  );
+  await expect(page.locator(".console-compare-model").first()).toContainText(
+    "within R² 0.56",
+  );
+  await expect(
+    page.locator(".console-compare-model").first(),
+  ).not.toContainText("NaN");
+  await expect(page.locator(".console-compare-model").last()).not.toContainText(
+    "NaN",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "Within, between, and overall panel R² summarize different variation",
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("Models drawer explains conditional within variation for FE slopes", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + id/3 + mod(_n,3)/5
+generate z = 0.7*t + sin(_n) + id/4
+generate w = 1 + mod(id,3)
+generate y = 1 + 0.8*x - 0.4*z + id/5 + mod(_n,3)
+xtset id t
+quietly xtreg y x z [aw=w], fe
+estimates store weighted
+replace y = y + 10 if id == 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 12 commands",
+  );
+  await drawer(page, "models");
+  const variation = page.locator(".console-model-within-variation").first();
+  await expect(variation).toHaveCount(1);
+  await variation.locator("summary").click();
+  await expect(variation).toContainText("34.2% retained");
+  await expect(variation).toContainText("raw RMS 1.129");
+  await expect(variation).toContainText("conditional RMS 0.6607");
+  await expect(variation.locator("meter")).toHaveCount(2);
+  await expect(variation).toContainText(
+    "does not establish exogeneity or a causal effect",
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("Models drawer flags weak conditional within variation after a saved fit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 240
+generate id = ceil(_n/6)
+generate t = mod(_n-1,6)+1
+generate double x = t + sin(_n)
+generate double z = x + 1e-5*cos(2*_n)
+generate double y = 1 + 0.5*x - 0.3*z + id/5 + sin(3*_n)
+generate w = 1 + mod(id,3)
+xtset id t
+quietly xtreg y x z [aw=w], fe
+estimates store narrow
+replace y = y + 4 if id == 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 12 commands",
+  );
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText(
+    "Very little conditional within-panel variation remains for x, z",
+  );
+  const variation = audit.locator(".console-model-within-variation").first();
+  await variation.locator("summary").click();
+  await expect(variation).toContainText("1.42e-9% retained");
+  await expect(variation).toContainText("conditional RMS");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("Models drawer exposes fitted commands and distinguishes weight expressions", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate x = _n
+generate y = 1 + x + mod(_n, 2)
+generate w1 = 1 + _n
+generate w2 = 2 + _n
+quietly regress y x [aw=w1]
+estimates store first
+quietly regress y x [aw=w2]
+estimates store second`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 10 commands",
+  );
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText("aweight = w1");
+  await expect(audit).toContainText("aweight = w2");
+  await expect(audit).toContainText(
+    "12 shared observations; 0 only in first; 0 only in second",
+  );
+  await expect(page.locator(".console-sample-overlap-state")).toHaveText(
+    "Same fitted rows",
+  );
+  await expect(audit).toContainText(
+    "Also changed: weight expression, input weight values on 12 of 12 shared observations.",
+  );
+  await expect(audit).toContainText(
+    "Input weights at fit: 2 to 13 across 12 distinct source observations",
+  );
+  const commands = audit.locator(".console-model-command");
+  await expect(commands).toHaveCount(2);
+  await commands.first().locator("summary").click();
+  await expect(commands.first().locator("code")).toHaveText(
+    "regress y x [aw=w1]",
+  );
+  await expect(commands.last().locator("code")).toHaveText(
+    "regress y x [aw=w2]",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer detects changed weights behind the same expression", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 8
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = _n + 1
+quietly regress y x [aw=w]
+estimates store first
+replace w = w + 1 if _n <= 3
+quietly regress y x [aw=w]
+estimates store second`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 10 commands",
+  );
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText(
+    "Input weights at fit: 2 to 9 across 8 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Input weights at fit: 3 to 9 across 8 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Also changed: input weight values on 3 of 8 shared observations.",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer detects changed outcomes behind the same variable name", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page
+    .locator("#console-source")
+    .fill(
+      `clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nreplace y = y + 2 if _n <= 3\nquietly regress y x\nestimates store second`,
+    );
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText(
+    "Outcome at fit: 2 to 8 across 8 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Outcome at fit: 4 to 8 across 8 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Also changed: outcome values on 3 of 8 shared observations.",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer audits absorbed and panel fit inputs and intervals", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate id = ceil(_n/3)
+generate t = mod(_n-1,3)+1
+generate x = _n
+generate y = 2*x + id + t + mod(_n,2)
+generate w = id + 1
+quietly areg y x [aw=w], absorb(id)
+estimates store absorbed
+xtset id t
+replace y = y + 4 if t == 2
+replace w = w + 1 if id == 1
+quietly xtreg y x [aw=w], fe
+estimates store panel`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 14 commands",
+  );
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText("Outcome at fit:");
+  await expect(audit).toContainText("Input weights at fit:");
+  await expect(audit).toContainText(
+    "outcome values on 4 of 12 shared observations",
+  );
+  await expect(audit).toContainText(
+    "input weight values on 3 of 12 shared observations",
+  );
+  await page.locator("#console-model-term-filter").fill("x");
+  await expect(page.locator("#console-coefficient-table")).toContainText(
+    "95% CI",
+  );
+  await expect(
+    page.locator(
+      "#console-interval-plot svg:visible .console-interval-whisker",
+    ),
+  ).toHaveCount(2);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer flags changed fitted predictor inputs", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page
+    .locator("#console-source")
+    .fill(
+      `clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nreplace x = x + 2 if _n <= 3\nquietly regress y x\nestimates store second`,
+    );
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit");
+  await expect(audit).toContainText(
+    "Predictor fingerprint at fit: 1 realized design column",
+  );
+  await expect(audit).toContainText(
+    "Also changed: predictor design fingerprints on 3 of 8 shared observations.",
+  );
+  await expect(audit).toContainText(
+    "matching fingerprints cannot prove equality because hashes can collide",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("panel models show higher-level clustering and interval references", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate region = ceil(firm / 2)
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3) + firm / 5
+xtset firm year
+quietly xtreg y x, fe vce(cluster region)
+estimates store within
+quietly xtreg y x, re vce(cluster region)`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 11 commands",
+  );
+  await drawer(page, "models");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "clustered by region",
+  );
+  const modelCards = page.locator(".console-model-card");
+  await expect(
+    modelCards.first().locator(".console-model-facts dd").first(),
+  ).toHaveText("xtreg, fe");
+  await expect(
+    modelCards.last().locator(".console-model-facts dd").first(),
+  ).toHaveText("xtreg, re");
+  await expect(
+    modelCards.first().locator(".console-model-facts"),
+  ).toContainText("3 clusters");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "3 clusters",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText("t(2)");
+  await expect(page.locator("#console-model-audit")).toContainText("normal");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "Only 3 independent clusters",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "Also changed: reference distribution or degrees of freedom.",
+  );
+  await expect(page.locator("#console-coefficient-table")).toContainText("x");
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+test("Models drawer explains panel fit exclusions after the data change", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate region = ceil(firm / 2)
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3) + firm / 5
+generate w = 1
+replace firm = . if _n == 3
+replace year = . if _n == 4
+replace region = . if _n == 5
+replace w = 0 if _n == 6
+replace y = . if _n == 7
+replace x = . if _n == 8
+xtset firm year
+quietly xtreg y x [aw=w] if _n >= 2, fe vce(cluster region)
+estimates store within
+replace y = y + 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 18 commands",
+  );
+  await drawer(page, "models");
+  const route = page.locator(".console-sample-route");
+  await expect(route.locator("summary")).toHaveText(
+    "Sample route: 17 of 24 rows in memory at fit",
+  );
+  const overview = page.locator(".console-model-sample-overview");
+  await expect(overview).toContainText(
+    "17 of 24 source rows used at fit · 7 excluded",
+  );
+  await expect(overview.locator("meter")).toHaveAttribute("value", "17");
+  await expect(overview.locator("meter")).toHaveAttribute("max", "24");
+  await route.locator("summary").click();
+  const stages = route.locator(".console-sample-stages > li");
+  await expect(stages.first()).toContainText("23 of 24 source rows remain");
+  await expect(stages.last()).toContainText("17 of 24 source rows remain");
+  await expect(stages.last().locator("meter")).toHaveAttribute("value", "17");
+  for (const note of [
+    "1 outside this command's if, in, or by selection",
+    "1 missing panel ID firm",
+    "1 missing time value year",
+    "1 missing cluster value region",
+    "1 missing or zero weight",
+    "2 missing outcome or predictor value",
+    "1 missing outcome y",
+    "1 missing predictor x",
+  ])
+    await expect(route).toContainText(note);
+  const cluster = route.locator("> ul > li").filter({
+    hasText: "missing cluster value region",
+  });
+  await cluster
+    .getByRole("button", {
+      name: /Inspect observations excluded for missing cluster value/,
+    })
+    .click();
+  await expect(cluster).toContainText(
+    "Fit observation 4; current observation 4",
+  );
+  await cluster.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toHaveText("Showing browse in 4");
+  await expect(page.locator("#browse-table tbody tr")).toHaveCount(1);
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+test("Models drawer explains absorbed fit exclusions and opens a source row", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate group = ceil(_n/4)
+generate year = mod(_n-1,4)+1
+generate region = ceil(group/2)
+generate x = year + group/3
+generate y = 1 + 0.8*x + mod(_n,3) + group/5
+generate w = 1
+replace y = . if _n == 3
+replace x = . if _n == 4
+replace group = . if _n == 5
+replace region = . if _n == 6
+replace w = 0 if _n == 7
+quietly areg y x [aw=w] if _n >= 2, absorb(group) vce(cluster region)
+estimates store absorbed
+replace y = y + 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 16 commands",
+  );
+  await drawer(page, "models");
+  const route = page.locator(".console-sample-route");
+  await expect(route.locator("summary")).toHaveText(
+    "Sample route: 18 of 24 rows in memory at fit",
+  );
+  await route.locator("summary").click();
+  for (const note of [
+    "1 outside this command's if, in, or by selection",
+    "2 missing outcome or predictor value",
+    "1 missing outcome y",
+    "1 missing predictor x",
+    "1 missing absorbed ID group",
+    "1 missing cluster value region",
+    "1 missing or zero weight",
+  ])
+    await expect(route).toContainText(note);
+  const absorbed = route.locator("> ul > li").filter({
+    hasText: "missing absorbed ID group",
+  });
+  await absorbed.getByRole("button", { name: /Inspect observations/ }).click();
+  await expect(absorbed).toContainText(
+    "Fit observation 5; current observation 5",
+  );
+  await absorbed.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toHaveText("Showing browse in 5");
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+test("excluded panel rows remain inspectable when the worker is unavailable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new Error("Test blocked worker");
+      }
+    };
+  });
+  await page.goto("/Console/");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-console-runner",
+    "page",
+  );
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate firm = ceil(_n / 4)
+generate year = mod(_n - 1, 4) + 1
+generate region = ceil(firm / 2)
+generate x = year + firm / 3
+generate y = 1 + 0.8*x + mod(_n, 3) + firm / 5
+replace region = . if _n == 5
+xtset firm year
+quietly xtreg y x, fe vce(cluster region)`);
+  await page.locator("#console-run").click();
+  await drawer(page, "models");
+  const route = page.locator(".console-sample-route");
+  await route.locator("summary").click();
+  const cluster = route.locator("> ul > li").filter({
+    hasText: "missing cluster value region",
+  });
+  await cluster
+    .getByRole("button", {
+      name: /Inspect observations excluded for missing cluster value/,
+    })
+    .click();
+  await expect(cluster).toContainText(
+    "Fit observation 5; current observation 5",
+  );
+});
+
+test("Models drawer compares fit-time 95% intervals on one coefficient", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate x = _n
+generate group = ceil(_n / 3)
+generate double y = 1 + 0.7*x + mod(_n, 3)
+quietly regress y x
+estimates store conventional
+quietly regress y x, vce(cluster group)
+estimates store clustered`);
+  await page.locator("#console-run").click();
+  await drawer(page, "models");
+  const plot = page.locator("#console-interval-plot");
+  await expect(plot).toBeVisible();
+  await expect(plot).toContainText("95% intervals for x");
+  await expect(page.locator("#console-model-term-filter")).toHaveValue("");
+  await expect(plot.locator("svg:visible")).toHaveAttribute(
+    "aria-label",
+    /95% confidence intervals for x, outcome y.*conventional.*clustered/,
+  );
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker"),
+  ).toHaveCount(2);
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker").first(),
+  ).toHaveAttribute("stroke", "#006e90");
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker").last(),
+  ).toHaveAttribute("stroke", "#b93418");
+  const table = page.locator("#console-coefficient-table");
+  await expect(table.locator(".console-model-table-description")).toBeVisible();
+  expect(
+    await table
+      .locator(".console-model-table-description")
+      .evaluate(
+        (description) => description.scrollWidth <= description.clientWidth,
+      ),
+  ).toBe(true);
+  await table.getByRole("button", { name: "Plot intervals for _cons" }).click();
+  await expect(plot).toContainText("95% intervals for _cons");
+  await expect(plot.locator("h3")).toBeFocused();
+  await table.getByRole("button", { name: "Plot intervals for x" }).click();
+  await expect(plot).toContainText("95% intervals for x");
+  if (page.viewportSize().width <= 650)
+    await expect(table.locator(".console-model-table-hint")).toBeVisible();
+  await expect(table).toContainText("95% CI [0.50654, 0.83751]");
+  await expect(table).toContainText("95% CI [0.63132, 0.71274]");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "12 shared observations",
+  );
+  await page
+    .locator("#console-source")
+    .fill("quietly regress y x if x <= 8\nestimates store restricted");
+  await page.locator("#console-run").click();
+  await expect(plot).toContainText("The plotted fits use different samples.");
+  await expect(plot.locator(".console-interval-context li")).toHaveCount(3);
+  await expect(plot).toContainText(
+    "conventional: reported N=12; reference fit; ols; t(10).",
+  );
+  await expect(plot).toContainText(
+    "clustered: reported N=12; 12 shared source rows; 0 only in this fit; clustered by group; t(3).",
+  );
+  await expect(plot).toContainText(
+    "restricted: reported N=8; 8 shared source rows; 0 only in this fit; ols; t(6).",
+  );
+  await expect(plot.locator("svg:visible")).toHaveAttribute(
+    "aria-label",
+    /restricted:.*reported N=8 · 8 shared; ols; t\(6\)/,
+  );
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker"),
+  ).toHaveCount(3);
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker").last(),
+  ).toHaveAttribute("stroke", "#17191b");
+  const waiting = page.waitForEvent("download");
+  await plot.getByRole("button", { name: "Download SVG" }).click();
+  const artifact = await waiting;
+  expect(artifact.suggestedFilename()).toBe("coefficient-x-95-ci.svg");
+  const svg = await (
+    await import("node:fs/promises")
+  ).readFile(await artifact.path(), "utf8");
+  expect(svg).toContain("<svg");
+  expect(svg).toContain("<style");
+  expect(svg).toContain("95% intervals for x");
+  expect(svg).toContain("The plotted fits use different samples.");
+  expect(svg).toContain('stroke="#b93418"');
+  expect(svg).toContain('stroke="#17191b"');
+  expect(svg).toContain("reported N=8 · 8 shared");
+  expect(svg).toContain("clustered by group");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer keeps nonlinear convergence and coefficient scales explicit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 100
+generate x = (_n-50)/10
+generate y = mod(_n,3) == 0 | (x > 0 & mod(_n,5) == 0)
+generate z = _n == 1
+replace y = 1 in 1
+quietly logit y x z
+estimates store separated
+quietly logit y x if _n <= 80
+estimates store restricted`);
+  await page.locator("#console-run").click();
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit"),
+    plot = page.locator("#console-interval-plot");
+  await expect(audit).toContainText(
+    "1 complete-case row was excluded by perfect prediction.",
+  );
+  await expect(audit).toContainText("log odds coefficients");
+  await page.locator("#console-model-term-filter").fill("x");
+  await expect(plot).toContainText("Coefficient scale: log odds.");
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker"),
+  ).toHaveCount(2);
+  await page.locator("#console-source").fill(`quietly logit y x, iterate(1)
+estimates store stopped
+quietly poisson y x
+estimates store count`);
+  await page.locator("#console-run").click();
+  await expect(audit).toContainText(
+    "Convergence not achieved after 1 iteration.",
+  );
+  await expect(audit).toContainText("95% intervals are suppressed.");
+  await expect(audit).toContainText("log mean coefficients");
+  await expect(audit).toContainText(
+    "Also changed: estimator, coefficient scale",
+  );
+  await expect(page.locator("#console-compare-focus")).toBeChecked();
+  await expect(plot).toContainText("Coefficient scale: log odds.");
+  await expect(
+    plot.locator("svg:visible .console-interval-whisker"),
+  ).toHaveCount(2);
+  await page.locator("#console-compare-focus").uncheck();
+  await expect(plot).toContainText(
+    "A shared interval plot needs the same outcome and coefficient scale.",
+  );
+  await expect(plot.locator("svg")).toHaveCount(0);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer traces nonlinear sample exclusions after data changes", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 30
+generate x = (_n-15)/5
+generate y = 2*(mod(_n,3)==0)
+generate z = _n==7
+replace y = 2 in 7
+generate w = 1
+generate g = ceil(_n/5)
+replace w = . in 2
+replace g = . in 3
+replace y = . in 4
+replace x = . in 5
+replace w = 0 in 6
+quietly logit y x z if _n<=25 [pw=w], vce(cluster g)
+estimates store binary`);
+  await page.locator("#console-run").click();
+  await drawer(page, "models");
+  const audit = page.locator("#console-model-audit"),
+    route = audit.locator(".console-sample-route").first();
+  await expect(audit).toContainText(
+    "Input weights at fit: 1 to 1 across 19 distinct source observations",
+  );
+  await expect(audit).toContainText(
+    "Outcome at fit: 0 to 1 across 19 distinct source observations",
+  );
+  await expect(route.locator("summary")).toContainText(
+    "19 of 30 rows in memory at fit",
+  );
+  await route.locator("summary").click();
+  for (const reason of [
+    "5 outside this command's if, in, or by selection",
+    "2 missing or zero weight",
+    "1 missing cluster value g",
+    "2 missing outcome or predictor value",
+    "1 excluded by perfect prediction",
+  ])
+    await expect(route).toContainText(reason);
+  await expect(route).toContainText("1 missing outcome y");
+  await expect(route).toContainText("1 missing predictor x");
+  const exclusion = () =>
+    route.getByRole("button", {
+      name: "Inspect observations excluded for excluded by perfect prediction in binary",
+    });
+  await exclusion().click();
+  await expect(route).toContainText("Fit observation 7; current observation 7");
+  await page.locator("#console-source").fill("gsort -x");
+  await page.locator("#console-run").click();
+  await route.locator("summary").click();
+  await exclusion().click();
+  await expect(route).toContainText(
+    "Fit observation 7; current observation 24",
+  );
+  await page.locator("#console-source").fill("drop if z == 1");
+  await page.locator("#console-run").click();
+  await route.locator("summary").click();
+  await exclusion().click();
+  await expect(route).toContainText(
+    "Fit observation 7; no longer in the data in memory.",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer explains fit-time exclusions and inference after data changes", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate x = _n
+generate y = 2 * x
+generate g = ceil(_n / 3)
+generate w = 1
+replace y = . if _n == 3
+replace x = . if _n == 4
+replace g = . if _n == 5
+replace w = 0 if _n == 6
+quietly regress y x [aw=w] if _n >= 2, vce(cluster g)
+estimates store checked
+replace y = y + 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 13 commands",
+  );
+  await drawer(page, "models");
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "3 clusters",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "t(2) reference",
+  );
+  await expect(page.locator("#console-model-audit")).toContainText("R² 1.000");
+  const route = page.locator(".console-sample-route");
+  await expect(route.locator("summary")).toHaveText(
+    "Sample route: 7 of 12 rows in memory at fit",
+  );
+  await route.locator("summary").click();
+  for (const note of [
+    "1 outside this command's if, in, or by selection",
+    "2 missing outcome or predictor value",
+    "1 missing outcome y",
+    "1 missing predictor x",
+    "1 missing cluster value",
+    "1 missing, zero, or disallowed weight",
+  ])
+    await expect(route).toContainText(note);
+  const cluster = route.locator("> ul > li").filter({
+    hasText: "missing cluster value",
+  });
+  await cluster
+    .getByRole("button", {
+      name: /Inspect observations excluded for missing cluster value/,
+    })
+    .click();
+  await expect(cluster).toContainText(
+    "Fit observation 5; current observation 5",
+  );
+  await cluster.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toHaveText("Showing browse in 5");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("Models drawer warns when a failed fit changes the active sample marker", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 8
+generate x = _n
+generate y = 2 * x
+quietly regress y x
+estimates store good
+regress y x if _n == 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-output")).toContainText("r(2001)");
+  await drawer(page, "models");
+  const warning = page.locator(".console-model-sample-warning");
+  await expect(warning).toContainText(
+    "The active e(sample) marker differs from this fit's sample",
+  );
+  await page.locator("#console-source").fill("estimates restore good");
+  await page.locator("#console-run").click();
+  await expect(warning).toHaveCount(0);
+});
+
+test("an excessive frequency weight reports the limit and keeps the prior model visible", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 4
+generate x = _n
+generate y = x + mod(_n, 2)
+generate w = 1
+quietly regress y x
+estimates store good
+replace w = 500001 if _n == 1
+regress y x [fw=w]`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-output")).toContainText(
+    "frequency weights exceed 500,000 expanded rows in browser regress",
+  );
+  await drawer(page, "models");
+  await expect(page.locator("#console-model-count")).toHaveText(
+    "1 recent fitted model",
+  );
+  await expect(page.locator(".console-sample-route summary")).toHaveText(
+    "Sample route: 4 of 4 rows in memory at fit",
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("script storage failure stays visible and project export still works", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "stataverse:console:project:v1")
+        throw new DOMException("Storage full", "QuotaExceededError");
+      return window.originalSetItem.call(this, key, value);
+    };
+  });
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const notice = page.locator("#console-save-state");
+  await expect(notice).toContainText("Scripts are not being saved");
+  await page.locator("#console-source").fill("display 42");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 1 command");
+  await expect(notice).toContainText("Download the project ZIP before leaving");
+  const waiting = page.waitForEvent("download");
+  await page.locator("#console-download-shortcut").click();
+  const download = await waiting;
+  await expect(page.locator("#console-status")).toContainText(
+    "Downloaded analysis-project.zip",
+  );
+  const bytes = Buffer.concat(
+    await (await download.createReadStream()).toArray(),
+  );
+  expect(strFromU8(unzipSync(bytes)["analysis-project/main.do"])).toBe(
+    "display 42",
+  );
+  await page.evaluate(() => {
+    Storage.prototype.setItem = window.originalSetItem;
+  });
+  await page.locator("#console-source").fill("display 43");
+  await expect(notice).toContainText("Scripts are saved in this browser");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
 
 for (const fallback of [false, true])
   test(`the console runs a do-file on the new runtime through ${fallback ? "the page" : "a worker"}`, async ({
@@ -121,6 +1835,7 @@ test("a long do-file can be stopped, which keeps every command that finished, as
     );
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toHaveText("Running…");
+  await expect(page.locator("#console-download-shortcut")).toBeDisabled();
   const stop = page.locator("#console-stop");
   await expect(stop).toBeVisible();
   // Stopped once the loop is running, as the progress line says.
@@ -301,23 +2016,23 @@ test("the console's command line, examples and editor tools work", async ({
   await page.locator(".console-name", { hasText: "attendance" }).click();
   await expect(source).toHaveValue("summarize attendance");
 
-  // The classic colours are kept for the next visit.
+  // Night results is kept for the next visit.
   const scheme = page.locator("#console-scheme");
   await menu(page);
   await scheme.click();
   await expect(page.locator("#console-window")).toHaveAttribute(
     "data-scheme",
-    "classic",
+    "night",
   );
   await expect(page.locator(".console-number").first()).toBeVisible();
   await expect(page.locator("#console-window")).toHaveCSS(
     "background-color",
-    "rgb(0, 0, 0)",
+    "rgb(23, 25, 27)",
   );
-  const classic = await new AxeBuilder({ page })
+  const night = await new AxeBuilder({ page })
     .include("#console-window")
     .analyze();
-  expect(classic.violations.map((v) => v.id)).toEqual([]);
+  expect(night.violations.map((v) => v.id)).toEqual([]);
   await page.reload();
   await expect(status).toHaveText("Ready.");
   await expect(scheme).toHaveAttribute("aria-pressed", "true");
@@ -573,13 +2288,520 @@ test("a project has several do-files, a menu of patterns, and downloads as a fol
     expect(text).toContain(name);
   // On the student's computer sysuse becomes use of the copy in data/.
   expect(text).toContain('use "data/labor.dta", clear');
-  expect(text).not.toContain("sysuse labor");
+  const portableScript = strFromU8(
+    unzipSync(Buffer.concat(bytes))["analysis-project/main.do"],
+  );
+  expect(portableScript).not.toContain("sysuse labor");
 
   await page.locator(".console-tab", { hasText: "clean_data.do" }).click();
   await menu(page, "#console-tab-delete");
   await expect(page.locator(".console-tab")).toHaveText(["main.do"]);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("a downloaded project reopens in a fresh browser and reruns with its CSV", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-file").setInputFiles({
+    name: "panel.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("x,y\n1,3\n2,5\n3,7\n4,9\n"),
+  });
+  await expect(page.locator("#console-status")).toContainText(
+    "Added panel.csv",
+  );
+  await page.locator("#console-file").setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Keep this unreferenced file.\n"),
+  });
+  await expect(page.locator("#console-status")).toContainText(
+    "Added notes.txt",
+  );
+  await page.locator("#drawer-data > summary").click();
+  const notesDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download notes.txt" }).click();
+  const savedNotes = await notesDownload;
+  expect(savedNotes.suggestedFilename()).toBe("notes.txt");
+  expect(
+    Buffer.concat(
+      await (await savedNotes.createReadStream()).toArray(),
+    ).toString(),
+  ).toBe("Keep this unreferenced file.\n");
+  await menu(page);
+  await page.locator("#console-tab-name").fill("panel_analysis");
+  await page.locator("#console-tab-name").press("Enter");
+  await page
+    .locator("#console-source")
+    .fill(
+      'import delimited using "panel.csv", clear asdouble\nregress y x\nestimates store line',
+    );
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 3 commands");
+  const pending = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const download = await pending;
+  const archive = Buffer.concat(
+    await (await download.createReadStream()).toArray(),
+  );
+  expect(
+    strFromU8(unzipSync(archive)["analysis-project/session/results.log"]),
+  ).toContain(". regress y x");
+  expect(strFromU8(unzipSync(archive)["analysis-project/notes.txt"])).toBe(
+    "Keep this unreferenced file.\n",
+  );
+  expect(
+    unzipSync(archive)["analysis-project/session/replay.json"],
+  ).toBeDefined();
+  const savedAudit = JSON.parse(
+    strFromU8(unzipSync(archive)["analysis-project/session/model-audit.json"]),
+  );
+  expect(savedAudit.audit.models[0].specification).toBe("regress y x");
+  expect(savedAudit.audit.models[0].observations).toBe(4);
+  expect(savedAudit.audit.models[0].termConstruction.terms).toEqual([
+    { term: "x", construction: "the value of x", status: "estimated" },
+    {
+      term: "_cons",
+      construction: "A constant equal to 1",
+      status: "estimated",
+    },
+  ]);
+  expect(
+    savedAudit.audit.models[0].preparationTrail.commands.map(
+      (entry) => entry.text,
+    ),
+  ).toEqual([
+    'import delimited using "panel.csv", clear',
+    'import delimited using "panel.csv", clear asdouble',
+  ]);
+
+  const context = await page.context().browser().newContext();
+  try {
+    const reopened = await context.newPage();
+    await reopened.goto("/Console/");
+    await expect(reopened.locator("#console-status")).toHaveText("Ready.");
+    await reopened.locator("#console-source").fill("display 99");
+    await reopened.locator("#console-file").setInputFiles({
+      name: "prior.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Only in the previous session.\n"),
+    });
+    await expect(reopened.locator("#console-own")).toContainText("prior.txt");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "prior.txt is in memory now",
+    );
+    const beforeOpenMemory = await reopened
+      .locator("#console-memory")
+      .innerText();
+    await reopened.locator("#console-project-file").setInputFiles({
+      name: "analysis-project.zip",
+      mimeType: "application/zip",
+      buffer: archive,
+    });
+    await expect(reopened.locator("#console-status")).toContainText(
+      "Opened panel_analysis.do, entered_commands.do from a project made with Econometrics Kit",
+    );
+    const arrival = reopened.locator("#console-project-arrival");
+    await expect(arrival).toContainText(
+      "saved results as a read-only snapshot",
+    );
+    await expect(
+      arrival.getByRole("button", { name: "Inspect data" }),
+    ).toBeHidden();
+    await expect(reopened.locator("#console-saved-model-audit")).toBeVisible();
+    await reopened.locator("#console-saved-model-audit > summary").click();
+    await expect(
+      reopened.locator("#console-saved-model-audit-content"),
+    ).toContainText("regress y x");
+    await expect(reopened.locator("#console-saved-model-audit")).toContainText(
+      "Opening the ZIP does not restore live estimates",
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeOpenMemory,
+    );
+    const command = reopened.locator("#console-command");
+    for (const text of ["clear", "set obs 2", "generate z = _n"]) {
+      await command.fill(text);
+      await command.press("Enter");
+    }
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "2 observations, 1 variable",
+    );
+    const beforeVerify = await reopened.locator("#console-memory").innerText();
+    await arrival.getByRole("button", { name: "Verify clean rerun" }).click();
+    await expect(reopened.locator("#console-status")).toContainText(
+      /Clean rerun verified: \d+ saved runs/,
+    );
+    await expect(arrival).toBeHidden();
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeVerify,
+    );
+    await menu(reopened, "#console-discard-replay");
+    await expect(reopened.locator("#console-verify-project")).toHaveText(
+      "Verify clean rerun of opened project",
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeVerify,
+    );
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "Clean rerun verified",
+    );
+    let dismissReturnFiles = false;
+    reopened.on("dialog", (dialog) => {
+      if (dismissReturnFiles && dialog.message().startsWith("Files changed"))
+        dialog.dismiss();
+      else dialog.accept();
+    });
+    await reopened.evaluate(() => {
+      window.originalFilePut = IDBObjectStore.prototype.put;
+      let writes = 0;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (++writes === 2)
+          throw new DOMException("Storage full", "QuotaExceededError");
+        return window.originalFilePut.apply(this, args);
+      };
+    });
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "could not save its files",
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeVerify,
+    );
+    const failedVisit = await context.newPage();
+    await failedVisit.goto("/Console/");
+    await expect(failedVisit.locator("#console-own")).toContainText(
+      "prior.txt",
+    );
+    await expect(failedVisit.locator("#console-own")).toContainText(
+      "panel.csv",
+    );
+    await failedVisit.close();
+    await reopened.evaluate(() => {
+      IDBObjectStore.prototype.put = window.originalFilePut;
+    });
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "Using the verified project",
+    );
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "4 observations, 3 variables",
+    );
+    const adoptedVisit = await context.newPage();
+    await adoptedVisit.goto("/Console/");
+    await expect(adoptedVisit.locator("#console-own")).toContainText(
+      "panel.csv",
+    );
+    await expect(adoptedVisit.locator("#console-own")).toContainText(
+      "notes.txt",
+    );
+    await expect(adoptedVisit.locator("#console-own")).not.toContainText(
+      "prior.txt",
+    );
+    await adoptedVisit.close();
+    await command.fill("display _b[x]");
+    await command.press("Enter");
+    await expect(reopened.locator("#console-output")).toContainText("2");
+    const secondDownload = reopened.waitForEvent("download");
+    await menu(reopened, "#console-download");
+    const secondArchive = Buffer.concat(
+      await (await (await secondDownload).createReadStream()).toArray(),
+    );
+    const secondContext = await page.context().browser().newContext();
+    try {
+      const again = await secondContext.newPage();
+      await again.goto("/Console/");
+      await again.locator("#console-project-file").setInputFiles({
+        name: "restored-project.zip",
+        mimeType: "application/zip",
+        buffer: secondArchive,
+      });
+      await expect(again.locator("#console-status")).toContainText("Opened");
+      await menu(again, "#console-verify-project");
+      await expect(again.locator("#console-status")).toContainText(
+        "Clean rerun verified",
+      );
+    } finally {
+      await secondContext.close();
+    }
+    await reopened.locator("#console-file").setInputFiles({
+      name: "newer.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Only in the adopted session.\n"),
+    });
+    await expect(reopened.locator("#console-own")).toContainText("newer.txt");
+    dismissReturnFiles = true;
+    await menu(reopened, "#console-return-session");
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "4 observations, 3 variables",
+    );
+    await expect(reopened.locator("#console-own")).toContainText("newer.txt");
+    dismissReturnFiles = false;
+    await reopened.evaluate(() => {
+      window.originalFilePut = IDBObjectStore.prototype.put;
+      let writes = 0;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (++writes === 2)
+          throw new DOMException("Storage full", "QuotaExceededError");
+        return window.originalFilePut.apply(this, args);
+      };
+    });
+    await menu(reopened, "#console-return-session");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "could not save its files",
+    );
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "4 observations, 3 variables",
+    );
+    await reopened.evaluate(() => {
+      IDBObjectStore.prototype.put = window.originalFilePut;
+    });
+    await menu(reopened, "#console-return-session");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "previous in-memory session is back",
+    );
+    await expect(reopened.locator("#console-memory")).toContainText(
+      "2 observations, 1 variable",
+    );
+    await expect(reopened.locator("#console-variable-table")).toContainText(
+      "z",
+    );
+    const returnedVisit = await context.newPage();
+    await returnedVisit.goto("/Console/");
+    await expect(returnedVisit.locator("#console-own")).toContainText(
+      "prior.txt",
+    );
+    await returnedVisit.close();
+    await expect(reopened.locator(".console-tab")).toHaveText([
+      "main.do",
+      "panel_analysis.do",
+      "entered_commands.do",
+    ]);
+    await reopened.locator(".console-tab", { hasText: "main.do" }).click();
+    await expect(reopened.locator("#console-source")).toHaveValue("display 99");
+    await reopened
+      .locator(".console-tab", { hasText: "panel_analysis.do" })
+      .click();
+    await expect(reopened.locator("#console-source")).toHaveValue(
+      /import delimited using "panel.csv", clear asdouble/,
+    );
+    await expect(reopened.locator("#console-own")).toContainText("panel.csv");
+    await expect(reopened.locator("#console-own")).toContainText("notes.txt");
+    await reopened.locator("#console-run").click();
+    await expect(reopened.locator("#console-status")).toContainText(
+      "Ran 3 commands",
+    );
+    await expect(reopened.locator("#console-output")).toContainText(
+      ". regress y x",
+    );
+    const alteredEntries = unzipSync(archive);
+    const alteredManifest = JSON.parse(
+      strFromU8(alteredEntries["analysis-project/session/replay.json"]),
+    );
+    alteredManifest.expectedDataSha256 = "0".repeat(64);
+    alteredEntries["analysis-project/session/replay.json"] = strToU8(
+      JSON.stringify(alteredManifest),
+    );
+    await reopened.locator("#console-project-file").setInputFiles({
+      name: "changed-project.zip",
+      mimeType: "application/zip",
+      buffer: Buffer.from(
+        zip(
+          Object.entries(alteredEntries).map(([name, data]) => ({
+            name,
+            data,
+          })),
+        ),
+      ),
+    });
+    await expect(reopened.locator("#console-status")).toContainText("Opened");
+    const beforeMismatch = await reopened
+      .locator("#console-memory")
+      .innerText();
+    await menu(reopened, "#console-verify-project");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "The recreated data differ from the saved dataset",
+    );
+    expect(await reopened.locator("#console-memory").innerText()).toBe(
+      beforeMismatch,
+    );
+    await expect(reopened.locator("#console-verify-project")).toHaveText(
+      "Verify clean rerun of opened project",
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test("a project chosen during Console startup opens after the file shelf", async ({
+  page,
+}) => {
+  let delayed = false;
+  await page.route("**/assets/js/console-worker.js*", async (route) => {
+    delayed = true;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await page.goto("/Console/");
+  await page.locator("#console-project-file").setInputFiles({
+    name: "early-project.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(
+      projectZip([{ name: "main.do", text: "clear\nset obs 2" }], []),
+    ),
+  });
+  await expect(page.locator("#console-status")).toContainText("Opened");
+  await expect(page.locator("#console-source")).toHaveValue(/set obs 2/);
+  expect(delayed).toBe(true);
+});
+
+test("entered commands survive project export and clear on reset", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const command = page.locator("#console-command");
+  await command.fill("display 6 * 7");
+  await command.press("Enter");
+  await expect(page.locator("#console-output")).toContainText("42");
+  const pending = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const download = await pending;
+  const archive = Buffer.concat(
+    await (await download.createReadStream()).toArray(),
+  );
+  const entries = unzipSync(archive);
+  expect(
+    strFromU8(entries["analysis-project/session/entered-commands.do"]),
+  ).toContain("display 6 * 7");
+  const project = JSON.parse(
+    strFromU8(entries["analysis-project/session/project.json"]),
+  );
+  expect(project.enteredCommands).toBe("display 6 * 7");
+
+  const context = await page.context().browser().newContext();
+  try {
+    const reopened = await context.newPage();
+    await reopened.goto("/Console/");
+    await expect(reopened.locator("#console-status")).toHaveText("Ready.");
+    await reopened.locator("#console-project-file").setInputFiles({
+      name: "analysis-project.zip",
+      mimeType: "application/zip",
+      buffer: archive,
+    });
+    await expect(reopened.locator(".console-tab")).toHaveText([
+      "main.do",
+      "entered_commands.do",
+    ]);
+    await reopened
+      .locator(".console-tab", { hasText: "entered_commands.do" })
+      .click();
+    await expect(reopened.locator("#console-source")).toHaveValue(
+      /display 6 \* 7/,
+    );
+    await reopened.locator("#console-run").click();
+    await expect(reopened.locator("#console-output")).toContainText("42");
+    await menu(reopened, "#console-reset");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "The session was cleared",
+    );
+    const afterReset = reopened.waitForEvent("download");
+    await menu(reopened, "#console-download");
+    const resetArchive = Buffer.concat(
+      await (await (await afterReset).createReadStream()).toArray(),
+    );
+    expect(
+      unzipSync(resetArchive)["analysis-project/session/entered-commands.do"],
+    ).toBeUndefined();
+  } finally {
+    await context.close();
+  }
+});
+
+test("the analysis trail keeps editor and command runs in order across reopen", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const source = page.locator("#console-source");
+  await source.fill("display 2");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 1 command");
+  const command = page.locator("#console-command");
+  await command.fill("display 3");
+  await command.press("Enter");
+  await expect(page.locator("#console-output")).toContainText(". display 3");
+  await source.fill("summarize absent");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "return code 111",
+  );
+  await menu(page, "#console-view-trail");
+  await expect(page.locator("#console-action-trail")).toBeVisible();
+  await expect(page.locator("#console-action-trail-text")).toContainText(
+    "return code 111",
+  );
+
+  const pending = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const archive = Buffer.concat(
+    await (await (await pending).createReadStream()).toArray(),
+  );
+  const trail = JSON.parse(
+    strFromU8(unzipSync(archive)["analysis-project/session/action-trail.json"]),
+  );
+  expect(trail.replayable).toBe(false);
+  expect(
+    trail.sessions[0].events
+      .filter((event) => event.kind === "run")
+      .map((event) => [event.source, event.outcome]),
+  ).toEqual([
+    ["display 2", "return code 0"],
+    ["display 3", "return code 0"],
+    ["summarize absent", "return code 111"],
+  ]);
+  expect(
+    trail.sessions[0].events.some(
+      (event) => event.kind === "script" && event.text === "display 2",
+    ),
+  ).toBe(true);
+
+  const context = await page.context().browser().newContext();
+  try {
+    const reopened = await context.newPage();
+    await reopened.goto("/Console/");
+    await expect(reopened.locator("#console-status")).toHaveText("Ready.");
+    await reopened.locator("#console-project-file").setInputFiles({
+      name: "analysis-project.zip",
+      mimeType: "application/zip",
+      buffer: archive,
+    });
+    await expect(reopened.locator("#console-status")).toContainText(
+      "The saved analysis trail is available below",
+    );
+    await reopened.locator("#console-action-trail > summary").click();
+    await expect(reopened.locator("#console-action-trail-text")).toContainText(
+      "summarize absent",
+    );
+    expect(
+      (await new AxeBuilder({ page: reopened }).analyze()).violations,
+    ).toEqual([]);
+    const next = reopened.waitForEvent("download");
+    await menu(reopened, "#console-download");
+    const copy = Buffer.concat(
+      await (await (await next).createReadStream()).toArray(),
+    );
+    const copied = JSON.parse(
+      strFromU8(unzipSync(copy)["analysis-project/session/action-trail.json"]),
+    );
+    expect(copied.sessions[0]).toEqual(trail.sessions[0]);
+  } finally {
+    await context.close();
+  }
 });
 
 test("a DTA file and an analysis script can be added, and a map started from the data", async ({
@@ -612,10 +2834,10 @@ test("a DTA file and an analysis script can be added, and a map started from the
   await expect(page.locator("#console-memory")).toContainText(
     "3 observations, 7 variables",
   );
-  await expect(page.locator(".console-tab")).toHaveText([
-    "main.do",
-    "extra_steps.do",
-  ]);
+  // The untouched example is replaced by the imported script; it is not
+  // kept as an empty second tab that looks like the student's work.
+  await expect(page.locator(".console-tab")).toHaveText(["extra_steps.do"]);
+  await expect(page.locator("#console-tabs-bar")).toBeHidden();
 
   // A file that is not data is refused with a reason.
   await page.locator("#console-file").setInputFiles({
@@ -661,13 +2883,27 @@ test("the first screen is the editor, Run and Results; the rest is one step away
   // Run is in view without scrolling, on a laptop and on a phone.
   await expect(page.locator("#console-run")).toBeInViewport();
   await expect(page.locator("#console-source")).toBeInViewport();
+  if (page.viewportSize().width <= 600) {
+    const source = await page.locator("#console-source").boundingBox();
+    expect(source.y).toBeLessThan(650);
+    expect(source.y + 3 * 20).toBeLessThan(page.viewportSize().height);
+  }
   // Nothing below the work is open until it is asked for.
   for (const id of ["variables", "data", "commands", "about"])
     await expect(page.locator(`#drawer-${id}`)).not.toHaveAttribute("open");
   await expect(page.locator(".console-menu-panel")).toBeHidden();
   await expect(page.locator("#console-tabs-bar")).toBeHidden();
   await expect(page.locator("#console-run-selection")).toBeHidden();
-  // The words a new visitor meets before doing anything are few.
+  // The save-state disclosure is visible before editing, so the first screen
+  // includes it alongside the controls and still keeps the copy concise.
+  await expect(page.locator("#console-save-state")).toContainText(
+    "Scripts are saved in this browser",
+  );
+  await expect(page.locator("#console-download-shortcut")).toBeInViewport();
+  await expect(page.locator("#console-download-shortcut")).toBeEnabled();
+  expect(
+    (await page.locator("#console-download-shortcut").boundingBox()).height,
+  ).toBeGreaterThanOrEqual(36);
   const words = await page.evaluate(() => {
     let count = 0;
     const walker = document.createTreeWalker(
@@ -680,14 +2916,18 @@ test("the first screen is the editor, Run and Results; the rest is one step away
         parent.closest(
           "#console-source, #console-highlight, #console-gutter, option, .sr-only",
         ) ||
-        !parent.checkVisibility()
+        !parent.checkVisibility() ||
+        parent.getBoundingClientRect().top >= window.innerHeight ||
+        parent.getBoundingClientRect().bottom <= 0
       )
         continue;
       count += (node.textContent.trim().match(/\S+/g) ?? []).length;
     }
     return count;
   });
-  expect(words).toBeLessThan(45);
+  // The short Results guide and the three actionable session states remain
+  // visible without opening a drawer or crowding Run off the first viewport.
+  expect(words).toBeLessThan(115);
   expect(words).toBeGreaterThan(5);
 
   // The menu opens, offers its groups, and closes on Escape and after a choice.

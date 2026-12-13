@@ -51,10 +51,46 @@ test("homepage preview shows verified examples and leads to the workspace", asyn
   page,
 }) => {
   await page.goto("/");
+  await expect(page.locator(".preview-sample")).toContainText(
+    "22 plotted with both variables observed",
+  );
+  const points = page.locator("#preview-result .preview-point");
+  await expect(points).toHaveCount(22);
+  await points.first().click();
+  await expect(page.locator("#preview-reading")).toHaveText(
+    "Observation 1: 2 weekly study hours, exam score 48.",
+  );
+  await expect(points.first()).toHaveAttribute("tabindex", "0");
+  await page.keyboard.press("ArrowRight");
+  await expect(points.nth(1)).toBeFocused();
+  await expect(page.locator("#preview-reading")).toHaveText(
+    "Observation 2: 3 weekly study hours, exam score 59.",
+  );
+  expect(
+    await points.evaluateAll(
+      (marks) => marks.filter((mark) => mark.tabIndex === 0).length,
+    ),
+  ).toBe(1);
+  await points.nth(17).click();
+  await expect(page.locator("#preview-reading")).toHaveText(
+    "Observation 18: 10 weekly study hours, exam score 94.",
+  );
+  await expect(points.nth(17)).toHaveClass(/is-selected/);
+  await page.keyboard.press("Home");
+  await page.keyboard.press(" ");
+  await expect(page.locator("#preview-reading")).toHaveText(
+    "Observation 1: 2 weekly study hours, exam score 48.",
+  );
   await page.locator('[data-preview="regress"]').click();
   await expect(page.locator("#preview-result")).toContainText("5.277");
+  await expect(page.locator(".preview-sample")).toContainText(
+    "22 complete cases in the fitted model",
+  );
   await page.locator('[data-preview="summarize"]').click();
   await expect(page.locator("#preview-result")).toContainText("23");
+  await expect(page.locator(".preview-sample")).toContainText(
+    "23 per variable; the missing rows differ",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -140,6 +176,8 @@ test("all lessons can be completed through actual controls", async ({
   test.setTimeout(240000);
   await page.goto("/Learn/");
   for (const lesson of LESSONS.slice(1)) {
+    if (await page.locator("#mobile-path-toggle").isVisible())
+      await page.locator("#mobile-path-toggle").click();
     await page.locator("#track-select").selectOption(lesson.track);
     if (await page.locator("#lesson-switch").isVisible())
       await page.locator("#lesson-switch").selectOption(lesson.id);

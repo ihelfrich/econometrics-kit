@@ -433,7 +433,14 @@ function ungrouped(word) {
  * on its own and a factor inside an interaction, as in Stata. levelRows,
  * when given, are the observations whose values give each factor's levels.
  */
-export function design(session, text, rows, constant = true, levelRows) {
+export function design(
+  session,
+  text,
+  rows,
+  constant = true,
+  levelRows,
+  auditMissing = false,
+) {
   // A varlist of factor variables groups names in parentheses, so that
   // by(g) typed without its comma is the names by and g.
   session.varlistParentheses = "factor";
@@ -646,11 +653,45 @@ export function design(session, text, rows, constant = true, levelRows) {
       for (const name of session.varlist(token)) add([component(name, false)]);
   }
   if (stringUsed) throw new StataError("no observations", 2000);
-  const sample = rows.filter(
-    (i) =>
-      !isMissing(dependent.data[i]) &&
-      terms.every((t) => t.variables.every((v) => !isMissing(v.data[i]))),
-  );
+  const fields = auditMissing
+      ? [
+          { variable: dependent, role: "outcome", missingRows: 0 },
+          ...[
+            ...new Map(
+              terms
+                .flatMap((term) => term.variables)
+                .filter((variable) => variable.name !== dependent.name)
+                .map((variable) => [variable.name, variable]),
+            ).values(),
+          ].map((variable) => ({
+            variable,
+            role: "predictor",
+            missingRows: 0,
+          })),
+        ]
+      : null,
+    sample = fields
+      ? rows.filter((i) => {
+          let complete = true;
+          for (const field of fields)
+            if (isMissing(field.variable.data[i])) {
+              field.missingRows++;
+              complete = false;
+            }
+          return complete;
+        })
+      : rows.filter(
+          (i) =>
+            !isMissing(dependent.data[i]) &&
+            terms.every((t) => t.variables.every((v) => !isMissing(v.data[i]))),
+        ),
+    missingVariables = fields
+      ?.filter((field) => field.missingRows)
+      .map(({ variable, role, missingRows }) => ({
+        name: variable.name,
+        role,
+        missingRows,
+      }));
   const levelsOf = new Map(),
     // Each factor's base level, null for none.
     baseOf = new Map(),
@@ -904,7 +945,7 @@ export function design(session, text, rows, constant = true, levelRows) {
       198,
       "Type set emptycells keep to fit the model with its empty cells shown as (empty).",
     );
-  return { dependent, columns, sample };
+  return { dependent, columns, sample, missingVariables };
 }
 
 /**
@@ -931,15 +972,58 @@ export function forgetEstimates(session) {
   session.data.esample = session.data.esampleOf = null;
 }
 
+// Frequency weights currently materialize repeated rows. The measured
+// 500,000-row fit already uses substantial browser heap with two regressors.
+const MAX_REGRESSION_FWEIGHT_ROWS = 500_000;
+// Two doubles per distinct source row remain with a fit for an inspectable
+// diagnostic. Bound the extra retained memory independently of fweight N.
+export const MAX_FIT_DIAGNOSTIC_ROWS = 100_000;
+
+// A compact, noncryptographic fingerprint of each source row's realized
+// design values. A differing fingerprint proves an input difference; an
+// equal fingerprint is only a screening result because hashes can collide.
+function fingerprintDesign(active, x, obs, rows, wtype, raw) {
+  const order = active
+    .map((column, index) => ({ name: column.name, index }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (order.some((column, i) => i && column.name === order[i - 1].name))
+    return null;
+  const hashes = new Uint32Array(rows.length * 2),
+    bits = new DataView(new ArrayBuffer(8));
+  let at = 0;
+  for (let r = 0; r < rows.length; r++) {
+    let a = 0x811c9dc5,
+      b = 0x9e3779b9;
+    for (const column of order) {
+      const value = x[column.index][at];
+      if (!Number.isFinite(value) || isMissing(value)) return null;
+      bits.setFloat64(0, value === 0 ? 0 : value, true);
+      const low = bits.getUint32(0, true),
+        high = bits.getUint32(4, true);
+      a = Math.imul(a ^ low, 0x01000193);
+      a = Math.imul(a ^ high, 0x01000193);
+      b = Math.imul(b ^ high, 0x27d4eb2d);
+      b = Math.imul(b ^ low, 0x85ebca6b);
+    }
+    hashes[r * 2] = a;
+    hashes[r * 2 + 1] = b;
+    at += wtype === "fweight" ? raw[rows[r]] : 1;
+  }
+  if (at !== obs.length) return null;
+  return { rows, hashes, names: order.map((column) => column.name) };
+}
+
 export function fit(session, parsed, by) {
   const rows = session.rows(parsed, by),
     options = parsed.options,
     constant = options.constant !== false,
-    { dependent, columns, sample } = design(
+    { dependent, columns, sample, missingVariables } = design(
       session,
       parsed.anything,
       rows,
       constant,
+      undefined,
+      true,
     ),
     vceText =
       options.vce ??
@@ -998,6 +1082,10 @@ export function fit(session, parsed, by) {
     w = null,
     raw = null,
     sumW;
+  const acceptedCluster = obs;
+  let acceptedWeight = obs;
+  const clusterRows = obs.length;
+  let weightRows = clusterRows;
   const wtype = parsed.weight?.type;
   if (wtype) {
     const all = evaluateAll(session.compile(parsed.weight.exp), session.data.n);
@@ -1013,10 +1101,18 @@ export function fit(session, parsed, by) {
       obs.some((i) => all[i] < 0)
     )
       throw new StataError("negative weights encountered", 402);
+    acceptedWeight = obs;
+    weightRows = obs.length;
     sumW = accurateSum(obs, (i) => all[i]);
     if (wtype === "fweight") {
       if (obs.some((i) => !Number.isInteger(all[i])))
         throw new StataError("may not use noninteger frequency weights", 401);
+      if (!Number.isSafeInteger(sumW) || sumW > MAX_REGRESSION_FWEIGHT_ROWS)
+        throw new StataError(
+          `frequency weights exceed ${MAX_REGRESSION_FWEIGHT_ROWS.toLocaleString("en-US")} expanded rows in browser regress`,
+          909,
+          "Reduce the sample or run this specification in a full desktop setup.",
+        );
       // A frequency weight stands for that many identical observations.
       obs = obs.flatMap((i) => new Array(all[i]).fill(i));
     } else {
@@ -1326,6 +1422,55 @@ export function fit(session, parsed, by) {
         return i === undefined || j === undefined ? 0 : covariance[i][j];
       }),
     );
+  // Record the first reason each source observation missed this fit. This
+  // remains indexed to the data at fit even after sort, edit, or drop.
+  const exclusionReason = new Uint8Array(session.data.n).fill(1);
+  for (const [stage, accepted] of [rows, sample, acceptedCluster].entries())
+    for (const row of accepted) exclusionReason[row] = stage + 2;
+  for (const row of acceptedWeight) exclusionReason[row] = 0;
+  // Keep the values supplied by the weight expression for distinct source
+  // rows. Estimation may rescale them or expand frequency-weighted rows.
+  const fitRows = Uint32Array.from(acceptedWeight);
+  const inputWeights = wtype
+    ? {
+        rows: fitRows,
+        values: Float64Array.from(acceptedWeight, (row) => raw[row]),
+      }
+    : null;
+  // Keep the outcome actually fitted for distinct source rows. Later edits
+  // to the variable must not change the explanation of this estimate.
+  const outcomeValues = {
+    rows: fitRows,
+    values: Float64Array.from(acceptedWeight, (row) => dependent.data[row]),
+  };
+  let fitDiagnostics = null;
+  if (fitRows.length <= MAX_FIT_DIAGNOSTIC_ROWS) {
+    const heldFitted = new Float64Array(fitRows.length),
+      heldResiduals = new Float64Array(fitRows.length);
+    let expanded = 0;
+    let finite = true;
+    for (let i = 0; i < fitRows.length; i++) {
+      heldFitted[i] = fitted[expanded];
+      heldResiduals[i] = residuals[expanded];
+      finite &&=
+        Number.isFinite(heldFitted[i]) && Number.isFinite(heldResiduals[i]);
+      expanded += wtype === "fweight" ? raw[fitRows[i]] : 1;
+    }
+    if (finite)
+      fitDiagnostics = {
+        rows: fitRows,
+        fitted: heldFitted,
+        residuals: heldResiduals,
+      };
+  }
+  const designFingerprint = fingerprintDesign(
+    active,
+    x,
+    obs,
+    fitRows,
+    wtype,
+    raw,
+  );
   return {
     command: "regress",
     depvar: dependent.name,
@@ -1363,6 +1508,10 @@ export function fit(session, parsed, by) {
     ...(vceName && !cluster ? { vceName, hcKind: hc } : {}),
     sumW,
     wtype,
+    inputWeights,
+    outcomeValues,
+    fitDiagnostics,
+    designFingerprint,
     // Each sample row's analytic, sampling or importance weight (rescaled),
     // which margins averages with; frequency weights repeat the rows.
     ...(w ? { weights: w } : {}),
@@ -1377,6 +1526,21 @@ export function fit(session, parsed, by) {
     clusters,
     clusterName: cluster?.name,
     sample: obs,
+    // Keep the route into this fit with the fit. A later keep, sort, or
+    // import must not rewrite the explanation of an earlier estimate.
+    sampleAudit: {
+      kind: "regress",
+      rowsInMemory: session.data.n,
+      selectedByCommand: rows.length,
+      completeCases: sample.length,
+      missingVariables,
+      afterCluster: clusterRows,
+      afterWeight: weightRows,
+      // Frequency weights have already expanded obs; weightRows still
+      // counts the distinct source observations before that expansion.
+      distinctUsed: weightRows,
+      exclusionReason,
+    },
     dfResidual: wholeDf,
     level: options.level,
   };
@@ -2485,6 +2649,15 @@ export function estimates(session) {
  * by sigma_u^2 / (sigma_u^2 + sigma_e^2 / T), as Stata estimates it. Only
  * the estimation sample has them.
  */
+export function panelEffect(totals, id, mode, sigmaU, sigmaE) {
+  const [sum, T] = totals.get(id),
+    mean = sum / T;
+  if (mode !== "re") return mean;
+  const su2 = sigmaU ** 2,
+    se2 = sigmaE ** 2;
+  return (su2 / (su2 + se2 / T)) * mean;
+}
+
 function panelPredict(session, model, text, ctx) {
   const parsed = session.parse(
       "newvarname [if] [in] [, U E UE XBU XB STDP]",
@@ -2516,14 +2689,8 @@ function panelPredict(session, model, text, ctx) {
     entry[1] += 1;
     totals.set(id[i], entry);
   }
-  const effect = (i) => {
-      const [sum, T] = totals.get(id[i]),
-        mean = sum / T;
-      if (model.xt !== "re") return mean;
-      const su2 = model.sigma_u ** 2,
-        se2 = model.sigma_e ** 2;
-      return (su2 / (su2 + se2 / T)) * mean;
-    },
+  const effect = (i) =>
+      panelEffect(totals, id[i], model.xt, model.sigma_u, model.sigma_e),
     keep = new Set(session.rows(parsed, null)),
     values = new Array(data.n).fill(MISSING);
   // ue is the dependent variable less xb wherever both are there, outside

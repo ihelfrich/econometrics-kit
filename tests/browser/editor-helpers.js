@@ -5,7 +5,12 @@ import { expect } from "@playwright/test";
 export async function replaceEditor(page, text) {
   const editor = page.locator("#command-editor");
   await expect(editor).not.toHaveAttribute("aria-readonly", "true");
-  await editor.press("ControlOrMeta+A");
+  // Match the platform seen by the editor, including tests that emulate a
+  // Mac on a Linux CI runner. ControlOrMeta follows the runner instead.
+  const mod = await page.evaluate(() =>
+    /Mac/.test(navigator.platform) ? "Meta" : "Control",
+  );
+  await editor.press(`${mod}+A`);
   await page.keyboard.insertText(text);
   await expect(editor).toHaveText(text, { useInnerText: true });
 }

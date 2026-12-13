@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <script src="../assets/js/legacy-location.js"></script>
+    <script defer src="../assets/js/app-nav.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
@@ -16,7 +17,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=ae17000bd9" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=change-map-1" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -30,19 +31,94 @@
       >
       <nav aria-label="Main navigation">
         <a href="../Learn/">Practice</a
-        ><a href="../ScriptLibrary/builder.html">Analysis script builder</a
+        ><a href="./" aria-current="page">Console</a
+        ><a href="../ScriptLibrary/builder.html">Script builder</a
         ><a href="../Labs/">Analysis labs</a
         ><a href="../ScriptLibrary/">Reference</a
         ><a href="../Workspace/">Saved work</a>
       </nav>
-      <a href="../CodeLibrary/" class="quiet-button">Worked examples →</a>
+      <a href="../CodeLibrary/" class="quiet-button"
+        ><span class="console-wide-label">Worked examples</span
+        ><span class="console-narrow-label">More examples</span> →</a
+      >
     </header>
     <main id="main" class="console-layout" tabindex="-1">
       <header class="console-heading">
         <h1>Console</h1>
         <p>Write commands, run them, and follow each result.</p>
       </header>
-      <section class="console-editor" aria-labelledby="editor-title">
+      <section class="console-session-strip" aria-label="Analysis state">
+        <button
+          type="button"
+          class="console-session-step"
+          id="console-data-overview"
+        >
+          <span class="console-session-step-number">01 / DATA</span>
+          <strong id="console-data-overview-label">Choose data</strong>
+          <span id="console-data-overview-action">Add or inspect data →</span>
+        </button>
+        <button
+          type="button"
+          class="console-session-step"
+          id="console-model-overview"
+        >
+          <span class="console-session-step-number">02 / MODELS</span>
+          <strong id="console-model-overview-label">No fitted models</strong>
+          <span>Inspect results →</span>
+        </button>
+        <div class="console-session-step console-session-project">
+          <span class="console-session-step-number">03 / PROJECT</span>
+          <p id="console-save-state" role="status" aria-live="polite"></p>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-download-shortcut"
+            disabled
+          >
+            Download project ZIP
+          </button>
+        </div>
+      </section>
+      <section
+        class="console-project-arrival"
+        id="console-project-arrival"
+        aria-labelledby="console-project-arrival-title"
+        tabindex="-1"
+        hidden
+      >
+        <div>
+          <p class="console-project-arrival-kicker">PROJECT OPENED</p>
+          <h2 id="console-project-arrival-title"></h2>
+          <p id="console-project-arrival-note"></p>
+        </div>
+        <div class="console-project-arrival-actions">
+          <button
+            type="button"
+            class="primary-button"
+            id="console-project-next"
+          ></button>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-project-review"
+          >
+            Review do-file
+          </button>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-project-inspect-data"
+          >
+            Inspect data
+          </button>
+        </div>
+      </section>
+      <section
+        class="console-editor"
+        id="console-editor"
+        aria-labelledby="editor-title"
+        tabindex="-1"
+      >
         <h2 id="editor-title" class="sr-only">Analysis script</h2>
         <div class="console-bar">
           <div
@@ -77,6 +153,23 @@
           </button>
           <button type="button" class="quiet-button" id="console-stop" hidden>
             Stop
+          </button>
+          <button
+            type="button"
+            class="quiet-button console-jump"
+            id="console-see-results"
+            aria-controls="console-results"
+          >
+            Results ↓
+          </button>
+          <button
+            type="button"
+            class="quiet-button console-model-jump"
+            id="console-inspect-from-editor"
+            aria-controls="drawer-models"
+            hidden
+          >
+            Models ↓
           </button>
           <span class="console-gap"></span>
           <label class="console-pick" id="console-example-pick"
@@ -127,6 +220,28 @@
                 <button type="button" id="console-download">
                   Download project (.zip)
                 </button>
+                <button type="button" id="console-open-project">
+                  Open project (.zip, up to 60 MB)
+                </button>
+                <button type="button" id="console-verify-project" hidden>
+                  Verify clean rerun of opened project
+                </button>
+                <button type="button" id="console-discard-replay" hidden>
+                  Discard verified copy
+                </button>
+                <button type="button" id="console-return-session" hidden>
+                  Return to previous session in this tab
+                </button>
+                <button type="button" id="console-view-trail">
+                  View analysis trail
+                </button>
+                <input
+                  id="console-project-file"
+                  type="file"
+                  accept=".zip,application/zip"
+                  hidden
+                  aria-label="Choose an Econometrics Kit project ZIP"
+                />
                 <button type="button" id="console-download-data">
                   Download data in memory as a DTA file (.dta)
                 </button>
@@ -142,7 +257,7 @@
                   id="console-scheme"
                   aria-pressed="false"
                 >
-                  Classic colours
+                  Night results
                 </button>
                 <button
                   type="button"
@@ -157,6 +272,23 @@
           </details>
         </div>
         <p id="console-status" role="status">Loading the interpreter…</p>
+        <details id="console-action-trail" hidden>
+          <summary>Analysis trail</summary>
+          <pre
+            id="console-action-trail-text"
+            tabindex="0"
+            aria-label="Analysis trail text"
+          ></pre>
+        </details>
+        <details id="console-saved-model-audit" hidden>
+          <summary>Saved model audit (read only)</summary>
+          <p>
+            This snapshot records fits made before the project was exported.
+            Opening the ZIP does not restore live estimates. Verify and use a
+            clean rerun to recreate them.
+          </p>
+          <div id="console-saved-model-audit-content"></div>
+        </details>
         <p class="console-progress" id="console-progress" hidden>
           <progress
             id="console-progress-bar"
@@ -218,9 +350,31 @@
         </div>
         <div class="mapcode-view" id="mapcode-view" tabindex="0"></div>
       </section>
-      <section class="console-results" aria-labelledby="results-title">
+      <section
+        class="console-results"
+        id="console-results"
+        aria-labelledby="results-title"
+        tabindex="-1"
+      >
         <div class="console-bar">
           <h2 id="results-title">Results</h2>
+          <button
+            type="button"
+            class="quiet-button console-jump"
+            id="console-edit-script"
+            aria-controls="console-editor"
+          >
+            Edit script ↑
+          </button>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-inspect-models"
+            aria-controls="drawer-models"
+            hidden
+          >
+            Inspect models
+          </button>
           <div class="console-keep" role="group" aria-label="Keep the results">
             <button
               type="button"
@@ -242,6 +396,7 @@
           <p class="fox-says" id="fox-says" role="status"></p>
           <div class="fox-seat" id="fox-seat"></div>
         </div>
+        <p class="console-results-hint">Wide results scroll sideways.</p>
         <div class="console-window" id="console-window">
           <pre
             id="console-output"
@@ -250,6 +405,25 @@
             aria-labelledby="results-title"
             tabindex="0"
           ></pre>
+          <div
+            class="console-empty-state"
+            aria-label="How to begin an analysis"
+          >
+            <p class="console-empty-kicker">FROM SCRIPT TO EVIDENCE</p>
+            <h3>Make the first move.</h3>
+            <p class="console-empty-intro">
+              Run the script in the editor. Then inspect the sample and results
+              before keeping a reproducible project.
+            </p>
+            <ol>
+              <li><b>01</b><span>Run the current script</span></li>
+              <li><b>02</b><span>Inspect the fitted model</span></li>
+              <li><b>03</b><span>Export the project</span></li>
+            </ol>
+            <button type="button" id="console-empty-run" disabled>
+              Run current script <span aria-hidden="true">↗</span>
+            </button>
+          </div>
           <form class="console-prompt" id="console-prompt" autocomplete="off">
             <label for="console-command">Command</label>
             <span class="console-dot" aria-hidden="true">.</span>
@@ -266,6 +440,49 @@
         </div>
       </section>
       <div class="console-drawers">
+        <details class="console-drawer" id="drawer-models">
+          <summary>
+            <h2>Models</h2>
+            <span id="console-model-count">No fitted models.</span>
+          </summary>
+          <button
+            type="button"
+            class="quiet-button console-compare-jump"
+            id="console-compare-jump"
+            aria-controls="console-comparison"
+            hidden
+          >
+            Compare fitted samples ↓
+          </button>
+          <div
+            id="console-interval-plot"
+            class="console-interval-plot"
+            hidden
+          ></div>
+          <div id="console-model-audit" class="console-model-audit">
+            <p>
+              Run a model to inspect its sample, assumptions, and coefficients.
+            </p>
+          </div>
+          <p
+            class="console-find console-model-filter"
+            id="console-model-tools"
+            hidden
+          >
+            <label for="console-model-term-filter">Find a coefficient</label>
+            <input
+              id="console-model-term-filter"
+              type="search"
+              spellcheck="false"
+            />
+          </p>
+          <div
+            id="console-coefficient-table"
+            class="console-model-table-scroll"
+            aria-label="Coefficient comparison table"
+            tabindex="-1"
+          ></div>
+        </details>
         <details class="console-drawer" id="drawer-variables">
           <summary>
             <h2 id="variables-title">Variables</h2>
@@ -464,13 +681,19 @@
               not included.
             </p>
             <p>
-              Nothing you type or add leaves this browser. Your analysis
-              scripts, map and added files are kept in this browser between
-              visits, on this device only; the data in memory is not. Remove
-              takes an added file out, and clearing this site's data in the
-              browser removes them all. Files that <code>save</code>,
-              <code>export</code> and <code>log using</code> write are listed in
-              the Data drawer, where each can be saved to your computer.
+              The Console computes in this browser and does not upload files you
+              add. When browser storage is available, your analysis scripts,
+              map, and added files are kept here between visits, on this device
+              only; the data in memory is not. The notice near Run reports
+              whether the latest script save worked. Remove takes an added file
+              out, and clearing this site's data in the browser removes them
+              all. Files that <code>save</code>, <code>export</code> and
+              <code>log using</code> write are listed in the Data drawer, where
+              each can be saved to your computer. Select Download project ZIP
+              beside the save notice to keep a portable copy; the same action is
+              in More → Project. Open that ZIP here later and rerun its do-file
+              to recreate the models; the ZIP also includes any Results history
+              visible when you downloaded it.
             </p>
             <p>
               On Windows or Linux, press Ctrl+Enter to run the script; on macOS,
@@ -483,7 +706,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=ae17000bd9"></script>
+    <script type="module" src="../assets/js/console.js?v=60914d7fcb"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>

@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <script src="../../assets/js/legacy-location.js"></script>
+    <script defer src="../../assets/js/app-nav.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Project lab: a firm-year panel · Econometrics Kit</title>
@@ -22,14 +23,19 @@
         />Econometrics Kit</a
       >
       <nav aria-label="Main navigation">
-        <a href="../../Learn/">Practice</a
-        ><a href="../../ScriptLibrary/builder.html">Do-file builder</a
+        <a href="../../Learn/">Practice</a><a href="../../Console/">Console</a
+        ><a href="../../ScriptLibrary/builder.html">Script builder</a
         ><a href="../" aria-current="page">Analysis labs</a
         ><a href="../../ScriptLibrary/">Reference</a
         ><a href="../../Workspace/">Saved work</a>
       </nav>
-      <button type="button" id="export-project" class="quiet-button">
-        Download do-file
+      <button
+        type="button"
+        id="export-project"
+        class="quiet-button"
+        aria-label="Download Console project with the current data, successful commands, and saved step edits"
+      >
+        Console project ↓
       </button>
     </header>
     <main id="project-main" class="lab-page project-layout" tabindex="-1">
@@ -45,12 +51,18 @@
         <div>
           <h1>A firm-year panel, from merged file to results table</h1>
           <p>
-            Work through a complete empirical project in statistical software:
-            whether firms whose chief executive also chairs the board, firms
-            that turn their assets over faster, and firms with positive
-            operating cash flow pay their auditor more in non-audit fees. Twelve
-            steps take a merged file to a table of five models.
+            Use a simulated firm-year panel to study how CEO-chair overlap,
+            asset turnover, and operating cash flow relate to non-audit fees.
+            Twelve steps take a merged file to five models and a reusable
+            results table.
           </p>
+          <button
+            type="button"
+            class="project-open-step"
+            data-jump="project-step"
+          >
+            Open step 1 ↓
+          </button>
         </div>
         <a href="../../Learn/#do-files" class="lab-prerequisite"
           >New to do-files? Begin with a reproducible do-file in guided practice
@@ -58,8 +70,8 @@
         >
       </header>
 
-      <section class="project-howto" aria-labelledby="project-howto-title">
-        <h2 id="project-howto-title">How to use this lab</h2>
+      <details class="project-howto">
+        <summary>How to use this lab</summary>
         <p>
           Each step explains one decision and gives you statistical software
           lines with blanks (<code>____</code>) to complete.
@@ -72,7 +84,7 @@
           <code>summarize</code>, <code>list in 1/10</code>,
           <code>count if</code>.
         </p>
-      </section>
+      </details>
 
       <section
         id="project-data-bar"
@@ -81,7 +93,8 @@
         tabindex="-1"
       >
         <div class="project-data-main">
-          <h2 id="project-data-title">Data</h2>
+          <p class="project-data-kicker">01 / Data source</p>
+          <h2 id="project-data-title">Choose a panel</h2>
           <p id="project-source">
             Simulated firm-year panel: invented firms, fiscal years 2004 to
             2023.
@@ -117,50 +130,57 @@
               class="quiet-button"
               disabled
             >
-              Download the simulated panel (CSV)
+              Download sample CSV
             </button>
           </div>
-          <p class="project-privacy">
-            A file you open is read by this page, on this computer. It is not
-            uploaded anywhere, and nothing of it is kept once you close the tab.
-            <code>.dta</code> and <code>.csv</code> files are accepted.
-          </p>
-          <p class="project-privacy">
-            In statistical software, <code>import delimited</code> reads the
-            downloaded CSV with <code>fiscal_ye</code> as a number and
-            <code>datadate</code> as text. The do-file you take away from the
-            lab lists the lines that load it as the lab holds it.
-          </p>
           <p
             id="project-file-message"
             class="project-message"
             role="status"
           ></p>
         </div>
-        <details class="project-columns">
-          <summary>The columns this lab expects</summary>
-          <p>
-            The steps are written for a merged firm-year file with these column
-            names. If your file has them, the lab runs on it as it stands.
-            Columns marked optional can be absent; the step that reads them says
-            so.
+        <aside
+          class="project-data-guide"
+          aria-label="File handling and reproducibility"
+        >
+          <h3>Work stays here</h3>
+          <p class="project-privacy">
+            Simulated-panel progress saves locally when browser storage is
+            available. Your own file stays in this tab and is never uploaded;
+            export a Console project before closing it to keep the data,
+            successful commands, and edited step text.
           </p>
-          <div class="project-table-wrap" tabindex="0">
-            <table id="project-expected">
-              <caption class="sr-only">
-                Expected columns
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Column</th>
-                  <th scope="col">Holds</th>
-                  <th scope="col">Kind</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </details>
+          <details class="project-columns">
+            <summary>File formats and expected columns</summary>
+            <p>
+              <code>.dta</code> and <code>.csv</code> files are accepted. The
+              downloaded CSV has <code>fiscal_ye</code> as a number and
+              <code>datadate</code> as text. The do-file records the commands
+              that load the panel as the lab holds it.
+            </p>
+            <p>
+              The steps are written for a merged firm-year file with these
+              column names. If your file has them, the lab runs on it as it
+              stands. Columns marked optional can be absent; the step that reads
+              them says so.
+            </p>
+            <div class="project-table-wrap" tabindex="0">
+              <table id="project-expected">
+                <caption class="sr-only">
+                  Expected columns
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Column</th>
+                    <th scope="col">Holds</th>
+                    <th scope="col">Kind</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+        </aside>
         <section
           id="project-preflight"
           class="project-preflight"
@@ -486,12 +506,27 @@
       <section class="project-take" aria-labelledby="project-take-title">
         <h2 id="project-take-title">Take it with you</h2>
         <p>
-          The do-file below holds the commands that have run without error in
-          this session, in order, under the header statistical software needs to
-          start from nothing. Open it in statistical software's Do-file Editor,
-          put your file's name in the <code>use</code> line, and it runs there.
+          Open the current data and successful commands directly in Console, or
+          download a project ZIP to keep and reopen later. Edited step text goes
+          into a separate draft do-file for review; it does not run on arrival.
+          The lab stays open. The successful do-file below is also available
+          separately.
         </p>
         <div class="project-actions">
+          <button
+            type="button"
+            id="project-open-console"
+            class="primary-button"
+          >
+            Open in Console →
+          </button>
+          <button
+            type="button"
+            id="project-console-project"
+            class="quiet-button"
+          >
+            Download Console project
+          </button>
           <button type="button" id="project-download" class="primary-button">
             Download the do-file
           </button>

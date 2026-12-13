@@ -265,7 +265,7 @@ test("unknown example URLs cannot request arbitrary paths, and no-script downloa
   expect(requests.some((url) => url.endsWith("/unknown.do"))).toBe(false);
   const context = await browser.newContext({ javaScriptEnabled: false }),
     plain = await context.newPage();
-  await plain.goto("http://127.0.0.1:4173/CodeLibrary/?example=panel");
+  await plain.goto(new URL("/CodeLibrary/?example=panel", page.url()).href);
   await expect(plain.locator("#example-panel a[download]")).toBeVisible();
   await expect(plain.locator("h1")).toHaveCount(1);
   await expect(

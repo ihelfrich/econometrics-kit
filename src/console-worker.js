@@ -15,6 +15,13 @@ async function answer(data) {
     return giveFile(session, data.name, data.as, bytes);
   }
   if (kind === "peek") return session.peek(data.request);
+  if (kind === "sample-exclusions")
+    return session.sampleExclusions(data.request);
+  if (kind === "pair-sample-rows") return session.pairSampleRows(data.request);
+  if (kind === "model-diagnostic-rows")
+    return session.modelDiagnosticRows(data.request);
+  if (kind === "model-diagnostic-point")
+    return session.modelDiagnosticPoint(data.request);
   if (kind === "read") return { file: session.readFile(data.name) };
   // A long run says now and then where it is.
   return kind === "run"
@@ -40,7 +47,7 @@ async function answer(data) {
           : kind === "remove"
             ? session.removeFile(data.name)
             : kind === "export"
-              ? session.exportData()
+              ? session.exportData(data.canonical ? new Date(0) : undefined)
               : session.reset(dataset);
 }
 let queue = Promise.resolve();

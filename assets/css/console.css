@@ -1,5 +1,5 @@
-/* The Console: a do-file editor beside a Results window. The page keeps the
-   site's paper, ink and blue; the Results window is the one loud thing. */
+/* The Console shares the site's neutral structure and accent. The Results window
+   can use a separate high-contrast scheme when the reader selects it. */
 /* The site's own copy of Geist Mono, under its own name. Where the page is
    served inside the hub, the hub has already defined and loaded "Geist Mono
    Variable", which is listed first, and this copy is never fetched. */
@@ -19,24 +19,26 @@
   --code-size: 13.5px;
   --code-line: 1.55;
   --pane: #fff;
-  --pane-edge: #cfd6e1;
+  --pane-edge: #bfc3c8;
   --results-bg: #fff;
-  --results-ink: #182434;
-  --results-command: #0f2f86;
+  --results-ink: #202124;
+  --results-command: #a13b1c;
   --results-number: inherit;
   --results-error: #a32927;
-  --results-rule: #e3e7ee;
-  --results-dim: #5a687a;
+  --results-rule: #c9cdd1;
+  --results-dim: #4f555d;
 }
-.console-window[data-scheme="classic"] {
-  /* Stata's own Results window, as it looked for twenty years. */
-  --results-bg: #000;
-  --results-ink: #58d858;
-  --results-command: #fff;
-  --results-number: #ffe85c;
-  --results-error: #ff7b72;
-  --results-rule: #1e3a1e;
-  --results-dim: #8fb98f;
+.console-page .console-narrow-label {
+  display: none;
+}
+.console-window[data-scheme="night"] {
+  --results-bg: #17191b;
+  --results-ink: #f1f2f2;
+  --results-command: var(--flash);
+  --results-number: #d4d7d9;
+  --results-error: #ff8a7b;
+  --results-rule: #50545a;
+  --results-dim: #bec2c5;
   color-scheme: dark;
 }
 
@@ -94,8 +96,6 @@
 }
 .console-results {
   grid-row: span 2;
-  position: sticky;
-  top: 12px;
 }
 .console-bar {
   display: flex;
@@ -134,8 +134,8 @@
   overflow: hidden;
 }
 .console-code:focus-within {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(31, 80, 205, 0.16);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(40, 79, 123, 0.16);
 }
 .console-gutter,
 .console-highlight,
@@ -188,24 +188,24 @@
 }
 #console-source.is-coloured::selection {
   color: transparent;
-  background: rgba(31, 80, 205, 0.22);
+  background: rgba(40, 79, 123, 0.22);
 }
 .hl-comment {
-  color: #5d6b5f;
+  color: var(--muted);
   font-style: italic;
 }
 .hl-command {
-  color: #0f2f86;
+  color: var(--analysis);
   font-weight: 650;
 }
 .hl-string {
-  color: #8a3b12;
+  color: var(--warning);
 }
 .hl-macro {
-  color: #6b2c91;
+  color: var(--accent-dark);
 }
 .hl-number {
-  color: #0b6152;
+  color: #315e86;
 }
 
 .console-actions {
@@ -235,7 +235,7 @@
   gap: 8px;
   align-items: baseline;
 }
-/* Stata's prompt is a dot. Here it also says what the session is doing. */
+/* The status dot also shows what the session is doing. */
 #console-status::before {
   content: "";
   flex: none;
@@ -246,14 +246,44 @@
   transform: translateY(-1px);
 }
 #console-status[data-state="running"]::before {
-  background: var(--green);
+  background: var(--accent);
   animation: console-pulse 0.9s ease-in-out infinite;
 }
 #console-status[data-state="done"]::before {
-  background: #0b7a4b;
+  background: #315e86;
 }
 #console-status[data-state="error"]::before {
   background: var(--red);
+}
+#console-save-state[data-state="error"] {
+  color: var(--red);
+  font-weight: 600;
+}
+#console-action-trail,
+#console-saved-model-audit {
+  margin-top: 12px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+#console-saved-model-audit-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 10px;
+  max-height: 32rem;
+  overflow: auto;
+}
+#console-saved-model-audit-content > p,
+#console-saved-model-audit-content > h4,
+#console-saved-model-audit-content > ul {
+  grid-column: 1 / -1;
+}
+#console-action-trail pre {
+  max-height: 28rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font: 12px/1.55 var(--mono);
 }
 @keyframes console-pulse {
   50% {
@@ -282,8 +312,8 @@
   height: 14px;
   margin-top: -7px;
   border-radius: 50%;
-  background: linear-gradient(90deg, #000 50%, #58d858 50%);
-  border: 1px solid #000;
+  background: linear-gradient(90deg, var(--ink) 50%, var(--flash) 50%);
+  border: 1px solid #17191b;
 }
 .console-switch[aria-pressed="true"] {
   background: #000;
@@ -306,7 +336,7 @@
     color 0.25s ease;
 }
 .console-window:focus-within {
-  border-color: var(--green);
+  border-color: var(--accent);
 }
 #console-output {
   margin: 0;
@@ -368,7 +398,7 @@
   background: #fff;
 }
 
-/* A short run is typed and printed, as it would be at Stata's prompt: the
+/* A short run is typed and printed, as it would be at the Results prompt: the
    command key by key, then its output a line at a time. */
 .console-record.is-arriving .console-command {
   animation: console-type calc(var(--keys) * 9ms) steps(var(--keys), end)
@@ -438,15 +468,986 @@
   opacity: 1;
 }
 #console-command:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 3px;
 }
-.console-window[data-scheme="classic"] #console-command:focus-visible {
-  outline-color: #ffe85c;
+.console-window[data-scheme="night"] #console-command:focus-visible {
+  outline-color: #f0c58b;
 }
 
 /* ----- variables ----- */
+.console-model-audit {
+  padding: 0 12px 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.console-model-audit h3 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.console-model-audit ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.console-model-audit li {
+  margin: 5px 0;
+}
+.console-model-audit .console-model-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.console-compare-workspace {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--ink);
+  border-top: 5px solid var(--flash);
+  background: var(--paper);
+}
+.console-compare-jump {
+  min-height: 44px;
+  margin: 10px 12px 0;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+.console-compare-jump[hidden] {
+  display: none;
+}
+.console-compare-jump:focus-visible,
+.console-compare-workspace h3:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.console-compare-workspace h3 {
+  margin-top: 0;
+}
+.console-compare-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.console-compare-controls label {
+  display: block;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.console-compare-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--ink);
+}
+.console-compare-controls .console-compare-focus {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.console-compare-models {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+}
+.console-compare-model {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 5px;
+  background: var(--white);
+}
+.console-compare-model h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.console-compare-model > code {
+  display: block;
+  overflow-wrap: anywhere;
+  font: 11px/1.5 var(--mono);
+  color: var(--accent-dark);
+}
+.console-compare-model dl {
+  margin: 10px 0 0;
+}
+.console-compare-model dl > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+.console-compare-model dt {
+  color: var(--muted);
+}
+.console-compare-model dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.console-compare-warning {
+  margin: 8px 0 0;
+  color: var(--red);
+}
+.console-sample-overlap {
+  margin: 13px 0 0;
+  padding: 12px;
+  border: 1px solid var(--pane-edge);
+  border-top: 3px solid var(--ink);
+  background: var(--white);
+}
+.console-sample-overlap figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.console-sample-overlap-state {
+  padding: 3px 7px;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface-muted);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.console-sample-overlap-state[data-kind="different"] {
+  border-color: var(--accent-dark);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.console-sample-overlap-state[data-kind="same"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--flash);
+}
+.console-sample-overlap-bar {
+  display: flex;
+  height: 27px;
+  margin-top: 9px;
+  border: 1px solid var(--ink);
+  overflow: hidden;
+}
+.console-sample-overlap-bar span {
+  display: block;
+  flex: 0 0 auto;
+}
+.console-sample-overlap-bar span[hidden] {
+  display: none;
+}
+.console-sample-overlap-bar span + span:not([hidden]) {
+  border-left: 1px solid var(--white);
+}
+.console-sample-overlap-first {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--accent) 0 6px,
+    var(--accent-dark) 6px 9px
+  );
+}
+.console-sample-overlap-shared {
+  background: var(--ink);
+}
+.console-sample-overlap-second {
+  background:
+    radial-gradient(var(--ink) 1px, transparent 1px) 0 0 / 7px 7px,
+    var(--flash);
+}
+.console-sample-overlap-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 4px 12px;
+  margin: 9px 0 0;
+}
+.console-sample-overlap-legend > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  font-size: 12px;
+}
+.console-sample-overlap-legend dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.console-sample-overlap-legend dd {
+  flex: none;
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.console-sample-overlap-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--ink);
+}
+.console-sample-overlap-action {
+  min-height: 36px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-dark);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.console-sample-overlap-action:hover {
+  color: var(--ink);
+}
+.console-sample-overlap-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.console-sample-overlap > p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.console-compare-summary {
+  margin: 0 0 13px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  line-height: 1.6;
+}
+.console-compare-summary > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.console-compare-summary > summary:focus-visible {
+  outline: 3px solid var(--analysis);
+  outline-offset: 2px;
+}
+.console-compare-summary > p {
+  margin: 0 0 12px;
+}
+.console-compare-change-map {
+  margin: 12px 0 14px;
+}
+.console-compare-change-map h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.console-compare-change-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 7px;
+  margin: 0;
+}
+.console-compare-change-list > div {
+  min-width: 0;
+  padding: 9px 10px 11px;
+  border: 1px solid var(--ink);
+  border-top: 4px solid var(--ink);
+  background: var(--white);
+}
+.console-compare-change-list > div[data-state="changed"] {
+  border-top-color: var(--accent);
+}
+.console-compare-change-list > div[data-state="unknown"] {
+  border-top-color: var(--line);
+}
+.console-compare-change-list dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-weight: 800;
+}
+.console-compare-change-list dt span {
+  color: var(--muted);
+  font: 700 10px/1.3 var(--mono);
+}
+.console-compare-change-list [data-state="changed"] dt span {
+  color: var(--accent-dark);
+}
+.console-compare-change-list [data-state="same"] dt span {
+  color: var(--analysis);
+}
+.console-compare-change-list dd {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.console-compare-discordant {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 0 0 13px;
+}
+.console-compare-discordant-rows {
+  width: 100%;
+}
+.console-compare-discordant-rows > p {
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.console-compare-discordant-rows ul {
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 6px 0 0;
+  padding: 8px 8px 8px 28px;
+  border-left: 3px solid var(--flash);
+  background: var(--white);
+}
+.console-compare-discordant-rows li {
+  padding: 5px 0;
+  line-height: 1.5;
+}
+.console-compare-discordant-rows .console-sample-action {
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.console-compare-all {
+  margin-top: 13px;
+}
+.console-compare-all > summary {
+  cursor: pointer;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+.console-compare-all ul {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+.console-compare-specifications {
+  margin-top: 14px;
+}
+.console-compare-specifications > summary {
+  cursor: pointer;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+.console-compare-specifications > h3 {
+  margin-top: 14px;
+}
+@media (max-width: 650px) {
+  .console-compare-controls,
+  .console-compare-models {
+    grid-template-columns: 1fr;
+  }
+}
+.console-model-audit .console-model-card {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--white);
+}
+.console-model-card > strong {
+  display: block;
+  font-size: 14px;
+}
+.console-model-compact {
+  display: none;
+}
+.console-model-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.console-model-facts > div {
+  min-width: 0;
+  padding: 8px 10px;
+  border-top: 2px solid var(--line);
+  background: var(--paper);
+}
+.console-model-facts dt {
+  color: var(--muted);
+  font: 700 10px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.console-model-facts dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 650px) {
+  .console-model-compact {
+    display: grid;
+    gap: 3px;
+    margin-top: 5px;
+    color: var(--muted);
+  }
+  .console-model-compact span:first-child {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .console-model-facts {
+    display: none;
+  }
+}
+.console-model-sample-overview {
+  margin-top: 10px;
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+.console-model-sample-overview meter,
+.console-sample-stage-meter {
+  display: block;
+  width: 100%;
+  height: 9px;
+  margin-top: 6px;
+  accent-color: var(--accent);
+}
+.console-model-sample-overview meter::-webkit-meter-bar,
+.console-sample-stage-meter::-webkit-meter-bar {
+  height: 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+.console-model-sample-overview meter::-webkit-meter-optimum-value,
+.console-sample-stage-meter::-webkit-meter-optimum-value {
+  border-radius: 999px;
+  background: var(--accent);
+}
+.console-model-explore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 10px;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+}
+.console-model-explore > span {
+  margin-right: 5px;
+  color: var(--muted);
+  font: 700 10px/1.3 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.console-model-explore button {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.console-model-explore button:hover {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.console-model-explore button:focus-visible {
+  outline: 3px solid var(--analysis);
+  outline-offset: 3px;
+}
+.console-model-explore-sample {
+  background: var(--flash);
+}
+.console-model-explore button.console-model-explore-terms {
+  background: var(--analysis);
+  color: var(--white);
+}
+.console-model-explore-preparation {
+  background: var(--paper);
+}
+.console-model-explore button.console-model-explore-plot {
+  background: var(--accent);
+  color: var(--white);
+}
+@media (max-width: 650px) {
+  .console-model-explore > span {
+    flex-basis: 100%;
+  }
+  .console-model-explore button {
+    flex: 1 1 42%;
+    min-height: 44px;
+  }
+}
+.console-model-audit p {
+  margin: 10px 0 0;
+}
+.console-model-sample-warning {
+  color: var(--red);
+  font-weight: 600;
+}
+.console-sample-route {
+  margin: 4px 0 7px;
+}
+.console-model-command {
+  margin: 4px 0 7px;
+}
+.console-model-fit-data {
+  margin: 8px 0 4px;
+  font-size: 12px;
+}
+.console-model-fit-data > summary,
+.console-compare-method-note > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.console-model-term-construction {
+  margin: 10px 0 5px;
+  padding-top: 8px;
+  border-top: 2px solid var(--accent);
+  font-size: 12px;
+}
+.console-model-term-construction > summary {
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 700;
+}
+.console-model-term-construction > p {
+  line-height: 1.5;
+}
+.console-model-term-construction input[type="search"] {
+  width: min(100%, 390px);
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+.console-model-term-count {
+  color: var(--muted);
+}
+.console-model-term-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+}
+.console-model-term-list > div {
+  min-width: 0;
+  padding: 9px 10px;
+  border-left: 3px solid var(--analysis);
+  background: var(--paper);
+}
+.console-model-term-list dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.console-model-term-list dd {
+  margin: 5px 0 0;
+  line-height: 1.45;
+}
+.console-model-term-status {
+  color: var(--muted);
+  font: 700 10px/1.3 var(--mono);
+  text-transform: uppercase;
+}
+.console-model-term-status.is-omitted {
+  color: var(--red);
+}
+.console-model-preparation {
+  margin: 10px 0 5px;
+  padding-top: 8px;
+  border-top: 2px solid var(--analysis);
+  font-size: 12px;
+}
+.console-model-preparation > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.console-model-preparation > p {
+  line-height: 1.5;
+}
+.console-model-preparation input[type="search"] {
+  width: min(100%, 390px);
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+.console-model-preparation-list {
+  margin: 10px 0 0;
+  padding-left: 28px;
+  max-height: 300px;
+  overflow: auto;
+}
+.console-model-preparation-list li {
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.console-model-preparation-list li + li {
+  margin-top: 6px;
+}
+.console-compare-method-note {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.console-compare-method-note > p {
+  line-height: 1.55;
+}
+.console-model-command summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.console-model-command code {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.console-model-diagnostics {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 2px solid var(--analysis);
+}
+.console-model-diagnostics > summary {
+  color: var(--analysis);
+  font-weight: 700;
+  cursor: pointer;
+}
+.console-diagnostic-note,
+.console-diagnostic-readout {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.console-diagnostic-plot {
+  margin-top: 10px;
+  max-width: 700px;
+}
+.console-diagnostic-plot:focus-visible {
+  outline: 3px solid var(--analysis);
+  outline-offset: 3px;
+}
+.console-diagnostic-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  touch-action: manipulation;
+}
+.console-diagnostic-plot svg text {
+  fill: var(--ink);
+  font: 11px var(--mono);
+}
+.console-diagnostic-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.console-diagnostic-zero {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.console-diagnostic-guide {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.console-diagnostic-plot circle {
+  fill: var(--analysis);
+  fill-opacity: 0.66;
+  cursor: pointer;
+}
+.console-diagnostic-plot circle.is-selected {
+  fill: var(--accent);
+  fill-opacity: 1;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.console-diagnostic-readout {
+  min-height: 2.5em;
+  margin: 8px 0;
+  color: var(--ink);
+}
+.console-diagnostic-decomposition {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 700px;
+}
+.console-diagnostic-decomposition[hidden],
+.console-diagnostic-equation[hidden] {
+  display: none;
+}
+.console-diagnostic-decomposition > div {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--ink);
+  background: var(--surface-raised);
+}
+.console-diagnostic-decomposition > div:nth-child(2) {
+  border-top-color: var(--analysis);
+}
+.console-diagnostic-decomposition > div:nth-child(3) {
+  border-top-color: var(--accent);
+}
+.console-diagnostic-decomposition span,
+.console-diagnostic-decomposition strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.console-diagnostic-decomposition span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.console-diagnostic-decomposition strong {
+  margin-top: 4px;
+  font: 700 14px var(--mono);
+}
+.console-diagnostic-equation {
+  margin: 8px 0 12px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.console-diagnostic-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.console-sample-route summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.console-sample-route ul {
+  margin-top: 4px;
+}
+.console-sample-stages > .console-sample-stage {
+  margin: 10px 0;
+}
+.console-sample-stage-progress {
+  max-width: 440px;
+  margin: 3px 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.console-sample-stage-meter {
+  margin-top: 3px;
+}
+.console-sample-route .console-sample-action {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+.console-sample-route .console-sample-action:hover:not(:disabled) {
+  background: #e7e9eb;
+}
+.console-sample-observations > p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.console-interval-plot {
+  padding: 10px 14px 14px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.console-interval-plot h3 {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
+.console-interval-plot h3:focus-visible,
+.console-interval-plot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.console-interval-plot p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.console-interval-download {
+  margin: 8px 0 4px;
+}
+.console-interval-plot svg {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+  font-family: var(--mono);
+}
+.console-interval-plot .console-interval-narrow {
+  display: none;
+}
+@media (max-width: 650px) {
+  .console-interval-plot .console-interval-wide {
+    display: none;
+  }
+  .console-interval-plot .console-interval-narrow {
+    display: block;
+  }
+}
+.console-interval-axis,
+.console-interval-zero {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.console-interval-zero {
+  stroke-dasharray: 3 3;
+}
+.console-interval-tick {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.console-interval-name {
+  fill: var(--ink);
+  font-size: 12px;
+}
+.console-interval-sample {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.console-interval-context {
+  margin: 7px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.console-interval-whisker,
+.console-interval-cap {
+  stroke-width: 2;
+}
+.console-interval-point {
+  stroke: var(--pane);
+  stroke-width: 2;
+}
+.console-model-cell-interval {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.console-model-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0 12px 12px;
+}
+.console-model-table-description,
+.console-model-table-hint {
+  max-width: 74ch;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.console-model-table-hint {
+  display: none;
+}
+@media (max-width: 650px) {
+  .console-model-table-hint {
+    display: block;
+  }
+}
+.console-model-plot-action {
+  margin-left: 8px;
+  min-height: 30px;
+  padding: 3px 7px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.console-model-plot-action[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.console-model-plot-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.console-model-table-scroll table {
+  border-collapse: collapse;
+  min-width: max-content;
+  font-size: 13px;
+}
+.console-model-table-scroll .console-model-table-single {
+  width: min(100%, 720px);
+  min-width: min(100%, 300px);
+  font-variant-numeric: tabular-nums;
+}
+.console-model-table-single th:first-child {
+  width: 38%;
+}
+.console-model-table-single thead {
+  background: var(--paper);
+}
+.console-model-table-scroll .console-model-table-single th,
+.console-model-table-scroll .console-model-table-single td {
+  padding: 9px 12px;
+}
+@media (max-width: 650px) {
+  .console-model-table-scroll .console-model-table-single th,
+  .console-model-table-scroll .console-model-table-single td {
+    padding: 6px 8px;
+  }
+}
+.console-model-table-scroll caption {
+  caption-side: top;
+  text-align: left;
+  color: var(--muted);
+  padding: 8px 0;
+}
+.console-model-table-scroll caption.sr-only {
+  padding: 0;
+}
+.console-model-table-scroll th,
+.console-model-table-scroll td {
+  padding: 5px 14px 5px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.console-model-table-scroll th:first-child {
+  text-align: left;
+}
 .console-variables h2 {
   margin-bottom: 4px;
 }
@@ -499,7 +1500,7 @@
   font-weight: 650;
 }
 .console-name:hover {
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 #console-variable-table tr.is-new td {
   animation: console-new 1.8s ease-out;
@@ -531,7 +1532,7 @@
   cursor: pointer;
 }
 .console-file-link:hover {
-  color: var(--green);
+  color: var(--accent);
 }
 
 /* ----- what runs here ----- */
@@ -701,12 +1702,12 @@
   marker-end: none;
 }
 .map-link[data-state="running"] {
-  stroke: var(--green);
+  stroke: var(--accent);
   stroke-dasharray: 6 6;
   animation: map-flow 0.5s linear infinite;
 }
 .map-link[data-state="done"] {
-  stroke: #1c7c4a;
+  stroke: #315e86;
 }
 .map-link[data-state="error"] {
   stroke: var(--red);
@@ -736,12 +1737,12 @@
     border-color 0.2s;
 }
 .map-step[data-kind="data"] {
-  --step: #1f50cd;
+  --step: var(--accent);
 }
 .map-step[data-kind="keep"],
 .map-step[data-kind="generate"],
 .map-step[data-kind="command"] {
-  --step: #0d7a6b;
+  --step: #405e8d;
 }
 .map-step[data-kind="look"],
 .map-step[data-kind="graph"] {
@@ -761,12 +1762,12 @@
   z-index: 2;
 }
 .map-step[data-state="running"] {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(31, 80, 205, 0.22);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(40, 79, 123, 0.22);
   animation: map-wait 0.9s ease-in-out infinite alternate;
 }
 .map-step[data-state="done"] {
-  border-color: #1c7c4a;
+  border-color: #315e86;
 }
 .map-step[data-state="error"] {
   border-color: var(--red);
@@ -801,7 +1802,7 @@
   color: #fff;
 }
 .map-step[data-state="done"] .map-state {
-  background: #1c7c4a;
+  background: #315e86;
 }
 .map-step[data-state="done"] .map-state::before {
   content: "✓";
@@ -813,7 +1814,7 @@
   content: "!";
 }
 .map-step[data-state="running"] .map-state {
-  border: 2px solid var(--green);
+  border: 2px solid var(--accent);
   border-right-color: transparent;
   animation: map-spin 0.7s linear infinite;
 }
@@ -974,7 +1975,7 @@
 }
 @keyframes map-wait {
   to {
-    box-shadow: 0 0 0 6px rgba(31, 80, 205, 0.1);
+    box-shadow: 0 0 0 6px rgba(40, 79, 123, 0.1);
   }
 }
 @keyframes map-shake {
@@ -1296,7 +2297,7 @@
   background: #fff;
   color: var(--ink);
   border-bottom-color: #fff;
-  box-shadow: inset 0 2px 0 var(--green);
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 .console-tab-add {
   border-radius: 6px;
@@ -1363,10 +2364,10 @@
   cursor: pointer;
 }
 .map-name:hover {
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 .map-step.is-linked {
-  box-shadow: 0 0 0 3px rgba(31, 80, 205, 0.28);
+  box-shadow: 0 0 0 3px rgba(40, 79, 123, 0.28);
 }
 .map-problem {
   margin: 6px 0 0;
@@ -1472,8 +2473,8 @@
   color: #8a94a3;
 }
 .mapcode-line.is-linked {
-  background: var(--mint);
-  border-left-color: var(--green);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
 }
 .mapcode-line.is-changed {
   animation: mapcode-changed 1.6s ease-out;
@@ -1544,8 +2545,8 @@
   padding: 4px 10px;
 }
 body.is-dropping .console-own {
-  border-color: var(--green);
-  background: var(--mint);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 body.is-dropping::after {
   content: "Drop the file to add it";
@@ -1554,7 +2555,7 @@ body.is-dropping::after {
   z-index: 20;
   display: grid;
   place-items: center;
-  border: 3px dashed var(--green);
+  border: 3px dashed var(--accent);
   border-radius: 14px;
   background: rgba(237, 242, 252, 0.88);
   color: var(--ink);
@@ -1605,6 +2606,150 @@ body.is-dropping::after {
   color: var(--muted);
   background: #fff;
 }
+.console-session-strip {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: 8px;
+}
+.console-session-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 82px;
+  padding: 9px 14px 10px;
+  border: 1px solid var(--pane-edge);
+  border-top: 3px solid var(--ink);
+  border-radius: 2px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  text-align: left;
+}
+button.console-session-step {
+  font: inherit;
+  cursor: pointer;
+}
+button.console-session-step:hover {
+  border-top-color: var(--accent);
+  background: var(--accent-soft);
+}
+button.console-session-step:focus-visible,
+.console-session-project .quiet-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.console-session-step[data-state="ready"] {
+  border-top-color: var(--accent);
+}
+.console-session-step-number {
+  font: 700 10px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--accent-dark);
+}
+.console-session-step strong {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.console-session-step > span:last-child:not(.console-session-step-number) {
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.console-session-project {
+  background-image: radial-gradient(#c9cdd1 0.7px, transparent 0.7px);
+  background-size: 7px 7px;
+}
+#console-save-state {
+  max-width: 58ch;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  background: var(--surface-raised);
+}
+.console-session-project .quiet-button {
+  margin-top: 6px;
+  min-height: 36px;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  font-weight: 650;
+  border-color: var(--ink);
+  background: var(--flash);
+  color: var(--ink);
+}
+.console-project-arrival {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 14px 18px;
+  border: 1px solid var(--ink);
+  border-left: 6px solid var(--flash);
+  background: var(--ink);
+  color: #f5f5f3;
+}
+.console-project-arrival[hidden],
+.console-project-arrival-actions [hidden] {
+  display: none;
+}
+.console-project-arrival-kicker {
+  margin: 0 0 3px;
+  color: var(--flash);
+  font: 700 10px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+}
+.console-project-arrival h2 {
+  color: inherit;
+  font-size: 17px;
+}
+.console-project-arrival p:last-child {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.console-project-arrival-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.console-project-arrival-actions button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+.console-project-arrival-actions .primary-button {
+  border-color: var(--flash);
+  background: var(--flash);
+  color: var(--ink);
+}
+.console-project-arrival-actions .quiet-button {
+  border-color: #a4a8ac;
+  background: transparent;
+  color: #f5f5f3;
+}
+.console-project-arrival-actions button:focus-visible {
+  outline: 3px solid var(--flash);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .console-project-arrival {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 700px) {
+  .console-session-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .console-session-project {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+}
 .console-editor .console-bar {
   flex-wrap: wrap;
   justify-content: flex-start;
@@ -1619,6 +2764,23 @@ body.is-dropping::after {
 .console-bar .quiet-button {
   font-size: 14px;
   padding: 6px 16px;
+}
+.console-bar .console-model-jump:not([hidden]) {
+  border-color: var(--ink);
+  background: var(--flash);
+  color: var(--ink);
+  font-weight: 700;
+}
+.console-jump {
+  display: none;
+}
+.console-results-hint {
+  display: none;
+}
+.console-editor:focus-visible,
+.console-results:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 .console-bar [hidden] {
   display: none;
@@ -1704,7 +2866,7 @@ body.is-dropping::after {
   cursor: pointer;
 }
 .console-menu-group > button:hover:not(:disabled) {
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 .console-menu-group > button:disabled {
   color: #8a94a3;
@@ -1874,6 +3036,25 @@ body.is-dropping::after {
   margin-top: 0;
 }
 @media (max-width: 900px) {
+  .console-bar .console-jump {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    border-color: var(--accent);
+    color: var(--accent-dark);
+    background: var(--accent-soft);
+  }
+  .console-results-hint {
+    display: block;
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .console-record.is-arriving .console-command,
+  .console-record.is-arriving .console-lines,
+  .console-record.is-arriving .console-graph {
+    animation: none;
+  }
   .console-heading {
     flex-direction: column;
     gap: 2px;
@@ -1943,10 +3124,10 @@ body.is-dropping::after {
   font: inherit;
   font-size: 12px;
   padding: 3px 10px;
-  border: 1px solid #1c7c4a;
+  border: 1px solid #315e86;
   border-radius: 999px;
   background: #fff;
-  color: #145c37;
+  color: var(--accent);
   cursor: pointer;
 }
 .map-step[data-state="error"] .map-peek {
@@ -1967,8 +3148,8 @@ body.is-dropping::after {
   --slow: 0.42s;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --spring: cubic-bezier(0.2, 0.9, 0.3, 1.3);
-  --link: #1f50cd;
-  --link-wash: rgba(31, 80, 205, 0.06);
+  --link: var(--accent);
+  --link-wash: rgba(40, 79, 123, 0.07);
   --fault-wash: rgba(163, 41, 39, 0.08);
   --gutter-width: 47px;
 }
@@ -2037,7 +3218,7 @@ body.is-dropping::after {
   visibility: hidden;
 }
 .console-band.is-ghost {
-  background: rgba(31, 80, 205, 0.1);
+  background: rgba(40, 79, 123, 0.1);
   box-shadow: inset 2px 0 0 var(--link);
 }
 .console-band.is-fault {
@@ -2049,7 +3230,7 @@ body.is-dropping::after {
 }
 @keyframes band-flash {
   from {
-    background: rgba(31, 80, 205, 0.26);
+    background: rgba(40, 79, 123, 0.26);
   }
 }
 
@@ -2094,7 +3275,7 @@ body.is-dropping::after {
 .console-rule::selection {
   color: var(--results-ink);
 }
-.console-window[data-scheme="classic"] .console-rule,
+.console-window[data-scheme="night"] .console-rule,
 .console-error .console-rule {
   color: inherit;
   background: none;
@@ -2120,6 +3301,9 @@ body.is-dropping::after {
 .console-drawer[open]::details-content {
   height: auto;
 }
+.console-drawer.console-jump-open::details-content {
+  transition: none;
+}
 .console-menu[open] > :not(summary) {
   transform-origin: top right;
   transition: transform var(--quick) var(--ease);
@@ -2137,11 +3321,11 @@ body.is-dropping::after {
   transition: stroke var(--move) var(--ease);
 }
 .map-link[data-state="running"] ~ .map-port {
-  stroke: var(--green);
+  stroke: var(--accent);
 }
 .map-link[data-state="done"] ~ .map-port {
-  stroke: #1c7c4a;
-  fill: #1c7c4a;
+  stroke: #315e86;
+  fill: #315e86;
 }
 .map-link[data-state="error"] ~ .map-port {
   stroke: var(--red);
@@ -2169,7 +3353,7 @@ body.is-dropping::after {
 }
 @keyframes map-found {
   from {
-    box-shadow: 0 0 0 6px rgba(31, 80, 205, 0.3);
+    box-shadow: 0 0 0 6px rgba(40, 79, 123, 0.3);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2191,14 +3375,14 @@ body.is-dropping::after {
 /* ----- pass 7: keeping results, hints, help, browsing, progress ----- */
 .console-keep {
   display: flex;
-  gap: 6px;
+  gap: 12px;
   flex: none;
   margin-bottom: 9px;
 }
 .console-results .console-bar .console-keep .quiet-button {
   font-size: 13px;
-  padding: 4px 11px;
-  min-height: 30px;
+  padding: 7px 11px;
+  min-height: 40px;
 }
 .console-progress {
   display: flex;
@@ -2215,7 +3399,7 @@ body.is-dropping::after {
   flex: none;
   width: 140px;
   height: 8px;
-  accent-color: var(--green);
+  accent-color: var(--accent);
 }
 /* A record's own buttons sit at the right of its command line. */
 .console-tools {
@@ -2254,7 +3438,7 @@ body.is-dropping::after {
   border-color: var(--results-command);
 }
 .console-tool:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 .console-hint {
@@ -2277,7 +3461,7 @@ body.is-dropping::after {
 .console-hint .console-tool {
   margin-top: 2px;
 }
-.console-window[data-scheme="classic"] .console-hint {
+.console-window[data-scheme="night"] .console-hint {
   background: #2a2208;
   color: #ffe8b0;
 }
@@ -2306,15 +3490,15 @@ body.is-dropping::after {
   overflow-wrap: anywhere;
 }
 .console-help-card a {
-  color: var(--green);
+  color: var(--accent);
   justify-self: start;
 }
-.console-window[data-scheme="classic"] .console-help-card {
-  background: #0e1a0e;
+.console-window[data-scheme="night"] .console-help-card {
+  background: #1c3048;
   color: var(--results-ink);
   border-color: var(--results-rule);
 }
-.console-window[data-scheme="classic"] .console-help-card a {
+.console-window[data-scheme="night"] .console-help-card a {
   color: #9cc3ff;
 }
 .console-help-note {
@@ -2334,7 +3518,7 @@ body.is-dropping::after {
 }
 .console-help-name:hover code,
 .console-help-name[aria-expanded="true"] code {
-  background: var(--mint);
+  background: var(--accent-soft);
   color: #0f2f86;
 }
 #console-commands li.is-open {
@@ -2474,14 +3658,14 @@ th[aria-sort="descending"] .browse-sort::after {
 .browse-cell:hover,
 .browse-cell:focus-visible {
   border-color: var(--pane-edge);
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 .browse-input {
   font: inherit;
   width: 10ch;
   min-width: 100%;
   padding: 1px 3px;
-  border: 1px solid var(--green);
+  border: 1px solid var(--accent);
   border-radius: 3px;
 }
 .browse-pages {
@@ -2582,6 +3766,61 @@ th[aria-sort="descending"] .browse-sort::after {
     display: none;
   }
 }
+
+/* Keep execution in reach while reading or editing a long phone script. */
+.console-editor .console-bar {
+  padding: 9px 12px;
+  border-bottom: 4px solid var(--flash);
+  background: var(--ink);
+}
+.console-editor .console-bar .quiet-button,
+.console-editor .console-bar .console-pick select,
+.console-editor .console-bar .console-menu > summary {
+  min-height: 36px;
+  border-color: #9da2a6;
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.console-editor .console-bar .primary-button {
+  min-height: 36px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--white);
+  font-weight: 750;
+}
+.console-editor .console-bar .primary-button:disabled {
+  background: #d39a8b;
+  border-color: #d39a8b;
+  color: var(--ink);
+}
+.console-editor .console-bar .console-jump,
+.console-editor .console-bar .console-model-jump:not([hidden]) {
+  background: var(--flash);
+  border-color: var(--flash);
+  color: var(--ink);
+  font-weight: 700;
+}
+.console-editor .console-bar :is(button, select, summary):focus-visible {
+  outline: 3px solid var(--flash);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .console-editor .console-bar {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    box-shadow: 0 5px 13px color-mix(in srgb, var(--ink) 24%, transparent);
+  }
+}
+@media (min-width: 901px) and (max-width: 1420px) {
+  .console-editor .console-bar {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .console-editor .console-pick select {
+    width: 145px;
+  }
+}
 .console-label-toggle {
   font: inherit;
   color: #0f2f86;
@@ -2591,26 +3830,281 @@ th[aria-sort="descending"] .browse-sort::after {
   cursor: pointer;
   text-decoration: underline dotted;
 }
-/* The Results window stays in view as the page scrolls; the drawers under
-   it come over it, so that a table in a drawer is never hidden behind it.
-   Nothing reaches above the drawers: a cover there cut off the bottom of
-   the window, its border and rounded corners, whenever the window ended
-   less than the cover's height above them. */
+/* Keep drawer content above adjacent panels when a long data table opens. */
 .console-drawers {
   position: relative;
   z-index: 2;
   background: var(--paper);
 }
-/* At the narrowest phones the site's links wrap, so that the page does not
-   scroll sideways. */
+/* Keep the Console's primary route in the same swipeable row as the rest of
+   the application. */
 @media (max-width: 420px) {
+  .console-page .console-wide-label {
+    display: none;
+  }
+  .console-page .console-narrow-label {
+    display: inline;
+  }
   .console-page .app-header nav {
-    flex-wrap: wrap;
-    height: auto;
-    gap: 2px 18px;
-    padding-bottom: 8px;
+    flex-wrap: nowrap;
+    height: 44px;
+    gap: 18px;
   }
   .console-page .app-header nav a {
-    padding: 8px 0 6px;
+    padding: 3px 0 0;
+  }
+}
+
+.console-code,
+.console-window {
+  border-color: #90969c;
+}
+.console-code:focus-within,
+.console-window:focus-within {
+  border-color: var(--accent);
+}
+
+/* A compact first-run guide lives in the actual Results surface and leaves
+   as soon as any command writes output. It does not cover the command bar. */
+.console-window {
+  position: relative;
+}
+#console-output:empty::before {
+  content: none;
+}
+.console-empty-state {
+  position: absolute;
+  top: 42px;
+  left: 50%;
+  width: min(82%, 470px);
+  padding: 24px 26px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #f5f5f3;
+  border: 2px solid var(--ink);
+  box-shadow: 7px 7px 0 var(--flash);
+  white-space: normal;
+}
+#console-output:not(:empty) ~ .console-empty-state {
+  display: none;
+}
+.console-empty-kicker {
+  margin: 0 0 12px;
+  font: 700 10px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--flash);
+}
+.console-empty-state h3 {
+  margin: 0 0 8px;
+  font-size: clamp(20px, 2.5vw, 27px);
+  letter-spacing: -0.7px;
+}
+.console-empty-intro {
+  max-width: 37ch;
+  margin: 0 0 18px;
+  color: #d9dcde;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.console-empty-state ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid #63686e;
+}
+.console-empty-state li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 12px;
+}
+.console-empty-state li + li {
+  border-top: 1px solid #63686e;
+}
+.console-empty-state li b {
+  flex: 0 0 auto;
+  font: 700 11px var(--mono);
+  color: var(--flash);
+}
+.console-empty-state button {
+  margin-top: 17px;
+  padding: 10px 13px;
+  border: 1px solid var(--flash);
+  border-radius: 4px;
+  background: var(--flash);
+  color: var(--ink);
+  font: 700 12px var(--sans);
+  cursor: pointer;
+}
+.console-empty-state button:hover:not(:disabled),
+.console-empty-state button:focus-visible {
+  background: #ffe092;
+}
+.console-empty-state button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.console-heading {
+  position: relative;
+  isolation: isolate;
+  padding: 25px 0 16px;
+  border-bottom: 2px solid var(--ink);
+  background: linear-gradient(
+      90deg,
+      var(--ink) 0 72%,
+      var(--flash) 72% 88%,
+      var(--accent) 88% 100%
+    )
+    top / 100% 5px no-repeat;
+}
+.console-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px 0 0 auto;
+  width: min(24%, 260px);
+  background: radial-gradient(var(--ink) 0.7px, transparent 1px) 0 0 / 11px 11px;
+  opacity: 0.16;
+  pointer-events: none;
+}
+.console-heading h1 {
+  font-size: clamp(30px, 3.1vw, 42px);
+  font-weight: 780;
+  letter-spacing: -1.6px;
+}
+.console-session-step:nth-child(2) {
+  border-top-color: var(--analysis);
+}
+.console-session-step:nth-child(2) .console-session-step-number {
+  color: var(--analysis);
+}
+.console-session-project {
+  border-top-color: var(--flash);
+}
+/* The three route cards read as a sequence even before a model exists. Their
+   signals match the rest of the Kit: input, evidence, and saved work. */
+.console-heading {
+  padding: 28px 26px 22px;
+  border: 2px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--flash);
+  background:
+    linear-gradient(
+        90deg,
+        var(--ink) 0 72%,
+        var(--flash) 72% 88%,
+        var(--accent) 88%
+      )
+      top / 100% 5px no-repeat,
+    var(--white);
+}
+.console-session-strip {
+  gap: 12px;
+  padding-top: 4px;
+}
+.console-session-step {
+  border: 2px solid var(--ink);
+  border-top-width: 5px;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.console-session-step:first-child,
+.console-session-step:first-child[data-state="ready"] {
+  border-top-color: var(--flash);
+}
+.console-session-step:nth-child(2),
+.console-session-step:nth-child(2)[data-state="ready"] {
+  border-top-color: var(--signal-cyan);
+}
+.console-session-step:nth-child(2) .console-session-step-number {
+  color: var(--analysis);
+}
+.console-session-project {
+  border-top-color: var(--accent);
+  background-image: radial-gradient(var(--line) 0.7px, transparent 0.7px);
+}
+button.console-session-step:hover {
+  transform: translateY(-2px);
+  box-shadow: 4px 4px 0 var(--flash);
+  border-top-color: var(--accent);
+  background: var(--white);
+}
+.console-code:focus-within,
+.console-window:focus-within {
+  border-color: var(--analysis);
+  box-shadow: 0 0 0 3px var(--analysis-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .console-session-step {
+    transition: none;
+  }
+}
+@media (max-width: 600px) {
+  .console-heading {
+    display: block;
+  }
+  .console-heading > p {
+    margin-top: 3px;
+  }
+  #console-output:empty {
+    height: 270px;
+  }
+  .console-empty-state {
+    top: 20px;
+    width: calc(100% - 34px);
+    padding: 15px 17px;
+  }
+}
+
+/* On a phone, keep the analysis state readable without making the user scroll
+   past three full cards before reaching the script. The export stays visible. */
+@media (max-width: 600px) {
+  .console-heading {
+    padding: 14px 16px 12px;
+    box-shadow: 5px 5px 0 var(--flash);
+  }
+  .console-heading h1 {
+    font-size: 30px;
+    line-height: 1.05;
+  }
+  .console-session-strip {
+    gap: 7px;
+    padding-top: 0;
+  }
+  .console-session-step {
+    min-height: 64px;
+    padding: 6px 9px 7px;
+  }
+  .console-session-step strong {
+    font-size: 13px;
+  }
+  .console-session-step > span:last-child:not(.console-session-step-number) {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+  .console-session-project {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    min-height: 0;
+  }
+  .console-session-project .console-session-step-number {
+    grid-column: 1;
+  }
+  #console-save-state {
+    grid-column: 1;
+    margin-top: 0;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .console-session-project .quiet-button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    padding-inline: 8px;
+    font-size: 11px;
+    white-space: nowrap;
   }
 }

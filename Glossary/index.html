@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <script src="../assets/js/legacy-location.js"></script>
+    <script defer src="../assets/js/app-nav.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Econometrics Glossary | Econometrics Kit</title>
@@ -10,7 +11,16 @@
   <body class="page-zero">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-            <nav class="nav" aria-label="Main navigation"><a class="brand" href="../index.html">Econometrics Kit</a><div class="nav-links"><a href="../Learn/">Practice</a><a href="../ScriptLibrary/builder.html">Do-file builder</a><a href="../ZeroToHero/">Applied lessons</a><a href="../ScriptLibrary/">Scripts</a><a href="../Glossary/">Concepts</a><a href="../Search/">Search</a><a href="../index.html#reference-title">All resources</a></div></nav>
+      <nav class="nav" aria-label="Main navigation">
+        <a class="brand" href="../index.html">Econometrics Kit</a>
+        <div class="nav-links">
+          <a href="../Learn/">Practice</a><a href="../Console/">Console</a
+          ><a href="../ScriptLibrary/builder.html">Script builder</a
+          ><a href="../Labs/">Analysis labs</a
+          ><a href="../ScriptLibrary/" aria-current="page">Reference</a
+          ><a href="../Workspace/">Saved work</a>
+        </div>
+      </nav>
     </header>
 
     <main id="main">
@@ -19,9 +29,9 @@
           <span class="eyebrow">Econometrics glossary</span>
           <h1>Plain English first. Math when you're ready.</h1>
           <p class="lead">
-            Every concept starts with a clear explanation anyone can understand, then builds to
-            the mathematical rigor and working examples you need for publication. No jargon until you've
-            seen why it matters.
+            Every concept starts with a clear explanation anyone can understand,
+            then builds to the mathematical rigor and working examples you need
+            for publication. No jargon until you've seen why it matters.
           </p>
           <div class="filter-bar">
             <input
@@ -32,13 +42,51 @@
               aria-label="Search glossary"
             />
             <div class="filter-chips" data-glossary-filters>
-              <button class="filter-chip active" data-filter="all" type="button">All</button>
-              <button class="filter-chip" data-filter="Fundamentals" type="button">Fundamentals</button>
-              <button class="filter-chip" data-filter="Causal Inference" type="button">Causal Inference</button>
-              <button class="filter-chip" data-filter="Diagnostics" type="button">Diagnostics</button>
-              <button class="filter-chip" data-filter="Panel Data" type="button">Panel Data</button>
-              <button class="filter-chip" data-filter="Inference" type="button">Inference</button>
-              <button class="filter-chip" data-filter="Interpretation" type="button">Interpretation</button>
+              <button
+                class="filter-chip active"
+                data-filter="all"
+                type="button"
+              >
+                All
+              </button>
+              <button
+                class="filter-chip"
+                data-filter="Fundamentals"
+                type="button"
+              >
+                Fundamentals
+              </button>
+              <button
+                class="filter-chip"
+                data-filter="Causal Inference"
+                type="button"
+              >
+                Causal Inference
+              </button>
+              <button
+                class="filter-chip"
+                data-filter="Diagnostics"
+                type="button"
+              >
+                Diagnostics
+              </button>
+              <button
+                class="filter-chip"
+                data-filter="Panel Data"
+                type="button"
+              >
+                Panel Data
+              </button>
+              <button class="filter-chip" data-filter="Inference" type="button">
+                Inference
+              </button>
+              <button
+                class="filter-chip"
+                data-filter="Interpretation"
+                type="button"
+              >
+                Interpretation
+              </button>
             </div>
           </div>
         </div>

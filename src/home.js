@@ -10,6 +10,13 @@ function show(command) {
   const result = HOME_EXAMPLES[command];
   document.querySelector("#preview-command").textContent =
     ". " + commands[command];
+  const sample = {
+    scatter: ["22", "plotted with both variables observed"],
+    summarize: ["23", "per variable; the missing rows differ"],
+    regress: ["22", "complete cases in the fitted model"],
+  }[command];
+  document.querySelector("#preview-sample-used").textContent = sample[0];
+  document.querySelector("#preview-sample-reason").textContent = sample[1];
   document
     .querySelectorAll("[data-preview]")
     .forEach((b) =>
@@ -39,9 +46,75 @@ function show(command) {
     const points = result.graph.points,
       x = (v) => 49 + ((v - 1) / 9) * 380,
       y = (v) => 230 - ((v - 40) / 60) * 205;
-    container.innerHTML = `<svg viewBox="0 0 470 285" role="img" aria-label="Scatterplot of exam score against study hours for 22 complete fictional observations; scores generally increase with hours.">${[40, 50, 60, 70, 80, 90, 100].map((v) => `<line x1="49" x2="429" y1="${y(v)}" y2="${y(v)}" stroke="#e0e8d9"/><text x="38" y="${y(v) + 3}" text-anchor="end" fill="#627459" font-size="10" font-family="monospace">${v}</text>`).join("")}${[2, 4, 6, 8, 10].map((v) => `<text x="${x(v)}" y="253" text-anchor="middle" fill="#627459" font-size="10" font-family="monospace">${v}</text>`).join("")}${points.map((p) => `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="4.2" fill="#507e5b" stroke="white" stroke-width="1"/>`).join("")}<text x="239" y="278" text-anchor="middle" fill="#52634e" font-size="11" font-family="sans-serif">Weekly study hours</text><text x="49" y="13" fill="#52634e" font-size="10" font-family="sans-serif">Exam score</text></svg>`;
+    const grid = [40, 50, 60, 70, 80, 90, 100]
+      .map(
+        (v) =>
+          `<line x1="49" x2="429" y1="${y(v)}" y2="${y(v)}"/><text x="38" y="${y(v) + 3}" text-anchor="end">${v}</text>`,
+      )
+      .join("");
+    const ticks = [2, 4, 6, 8, 10]
+      .map((v) => `<text x="${x(v)}" y="253" text-anchor="middle">${v}</text>`)
+      .join("");
+    const marks = points
+      .map(
+        (point, index) =>
+          `<g class="preview-point" data-observation="${index}" role="button" tabindex="${index === 0 ? 0 : -1}" aria-label="Observation ${index + 1}: ${point.x} study hours, exam score ${point.y}"><circle class="preview-hit" cx="${x(point.x)}" cy="${y(point.y)}" r="13"/><circle class="preview-mark" cx="${x(point.x)}" cy="${y(point.y)}" r="4.2"/></g>`,
+      )
+      .join("");
+    container.innerHTML = `<svg viewBox="0 0 470 285" role="group" aria-label="Scatterplot of exam score against study hours for 22 complete fictional observations; scores generally increase with hours. Use arrow keys to move between points, then Enter or Space to inspect a point.">${grid}${ticks}${marks}<text x="239" y="278" text-anchor="middle">Weekly study hours</text><text x="49" y="13">Exam score</text></svg>`;
+    const select = (index, focus = false) => {
+      container.querySelectorAll(".preview-point").forEach((mark, i) => {
+        mark.classList.toggle("is-selected", i === index);
+        mark.tabIndex = i === index ? 0 : -1;
+        if (focus && i === index) mark.focus({ preventScroll: true });
+      });
+      const point = points[index];
+      document.querySelector("#preview-reading").textContent =
+        `Observation ${index + 1}: ${point.x} weekly study hours, exam score ${point.y}.`;
+    };
+    const svg = container.querySelector("svg");
+    container.querySelectorAll(".preview-point").forEach((mark) => {
+      const index = Number(mark.dataset.observation);
+      mark.addEventListener("click", (event) => {
+        // The generous hit areas overlap for close observations. Select the
+        // nearest visible mark rather than whichever hit area is on top.
+        const pointer = svg.createSVGPoint();
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        const local = pointer.matrixTransform(svg.getScreenCTM().inverse());
+        const nearest = points.reduce(
+          (best, point, i) => {
+            const distance =
+              (x(point.x) - local.x) ** 2 + (y(point.y) - local.y) ** 2;
+            return distance < best.distance ? { index: i, distance } : best;
+          },
+          { index, distance: Infinity },
+        );
+        select(nearest.index, true);
+      });
+      mark.addEventListener("keydown", (event) => {
+        const next =
+          event.key === "ArrowRight" || event.key === "ArrowDown"
+            ? Math.min(points.length - 1, index + 1)
+            : event.key === "ArrowLeft" || event.key === "ArrowUp"
+              ? Math.max(0, index - 1)
+              : event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? points.length - 1
+                  : null;
+        if (next !== null) {
+          event.preventDefault();
+          select(next, true);
+          return;
+        }
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        select(index);
+      });
+    });
     document.querySelector("#preview-reading").textContent =
-      "Each point connects two values from the same observation.";
+      "Select a point; use arrow keys to move through the 22 observations.";
   }
 }
 document

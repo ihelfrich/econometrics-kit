@@ -489,7 +489,7 @@ test("a run that needs a file that is not there names it", () => {
   assert.equal(missingFile(session.run("display 1").output), "");
 });
 
-test("the project zip carries data named without its extension", () => {
+test("the project zip keeps all added data, including names without extensions in commands", () => {
   assert.ok(mentions("use left, clear", "left.dta"));
   assert.ok(mentions("merge 1:1 id using right", "right.dta"));
   assert.ok(
@@ -516,7 +516,7 @@ test("the project zip carries data named without its extension", () => {
     text = Buffer.from(bytes).toString("latin1");
   for (const name of ["left.dta", "right.dta", "typed.csv", "fig1.png"])
     assert.ok(text.includes(`analysis-project/${name}`), name);
-  assert.ok(!text.includes("analysis-project/unused.csv"));
+  assert.ok(text.includes("analysis-project/unused.csv"));
   assert.ok(text.includes("fig1.png    a graph the do-file exported"));
 });
 
@@ -853,7 +853,7 @@ r(199);`,
   );
 });
 
-test("the project zip carries data a loop names through a macro", () => {
+test("the project zip keeps files named through macros and other added files", () => {
   assert.ok(
     mentions("import delimited using sales`y'.csv, clear", "sales2018.csv"),
   );
@@ -877,7 +877,7 @@ test("the project zip carries data a loop names through a macro", () => {
   );
   assert.ok(text.includes("analysis-project/sales2018.csv"));
   assert.ok(text.includes("analysis-project/sales2019.csv"));
-  assert.ok(!text.includes("analysis-project/other.csv"));
+  assert.ok(text.includes("analysis-project/other.csv"));
   text = zipped(
     "use wave1, clear\nforvalues w = 2/2 {\n    append using wave`w'\n}",
     ["wave1.dta", "wave2.dta"],

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createConsoleSession } from "../src/console-session.js";
+import { projectZip, readProjectZip } from "../src/console-project.js";
 import { PANEL_VARIABLES, panelCsv } from "../src/panel-project/panel-data.js";
 import { PANEL_FILE, panelDta } from "../src/panel-project/panel-dta.js";
 import { ANALYSIS_STEPS } from "../src/panel-project/analysis.js";
@@ -28,7 +29,9 @@ import {
   PANEL_CSV_LOAD,
   PLACEHOLDER,
   doFileOf,
+  editorDraftsOf,
 } from "../src/panel-project/lab-export.js";
+import { projectComparisonPlot } from "../src/panel-project/lab-plot.js";
 
 const bytes = panelDta();
 
@@ -62,6 +65,7 @@ function attempt(session, id, text) {
         ),
       ),
     ),
+    ran.memory.modelAudit,
   );
 }
 
@@ -172,6 +176,139 @@ test("the worked version of every step passes its checks, and the session carrie
   assert.deepEqual(
     reports.robustness.rows.map((row) => row[0]),
     ["baseline", "firm_fe", "all_fees", "date_screen", "uncapped"],
+  );
+  assert.deepEqual(reports.robustness.head.slice(-2), [
+    "Fit-time overlap",
+    "Inference",
+  ]);
+  assert.equal(reports.robustness.head[3], "Chair SE");
+  assert.ok(
+    reports.robustness.rows.every(
+      (row) => Number.isFinite(Number(row[3])) && Number(row[3]) > 0,
+    ),
+  );
+  // Stata 17's five cluster-robust chair SEs on these exact panel bytes.
+  const nativeSE = [0.0454347, 0.0342608, 0.0676543, 0.0452954, 0.0454533];
+  const fitted = gatherFacts(session, "robustness", []);
+  for (const [index, name] of [
+    "baseline",
+    "firm_fe",
+    "all_fees",
+    "date_screen",
+    "uncapped",
+  ].entries()) {
+    assert.ok(Math.abs(fitted[name].se.dual_proxy - nativeSE[index]) < 1e-6);
+  }
+  assert.deepEqual(
+    reports.robustness.rows.map((row) => row[5]),
+    [
+      "Reference sample",
+      "5,804 shared; same rows",
+      "5,804 shared; +518 only here",
+      "5,557 shared; −247 only baseline",
+      "5,804 shared; same rows",
+    ],
+  );
+  assert.deepEqual(
+    reports.robustness.rows.map((row) => row[6]),
+    [
+      "firmid (675 clusters)",
+      "firmid (675 clusters)",
+      "firmid (690 clusters)",
+      "firmid (669 clusters)",
+      "firmid (675 clusters)",
+    ],
+  );
+  assert.match(
+    reports.robustness.note,
+    /distinct source rows recorded when each model was fitted/,
+  );
+  const plot = reports.robustness.plot;
+  assert.deepEqual(
+    plot.groups.map((group) => [
+      group.id,
+      group.items.map((item) => item.name),
+    ]),
+    [
+      ["logFee", ["baseline", "firm_fe", "date_screen", "uncapped"]],
+      ["poisson", ["all_fees"]],
+    ],
+  );
+  assert.deepEqual(plot.unavailable, []);
+  for (const group of plot.groups) {
+    assert.ok(group.min < 0 && group.max > 0);
+    assert.ok(group.zero > 0 && group.zero < 100);
+    for (const item of group.items)
+      assert.ok(item.left <= item.point && item.point <= item.right);
+  }
+  // Stata 17's fit-specific 95% intervals use t for the linear fits and
+  // normal for Poisson on these exact panel bytes.
+  const nativeIntervals = {
+    baseline: [0.035318, 0.2137391, "t(674)"],
+    firm_fe: [-0.0709472, 0.0635941, "t(674)"],
+    all_fees: [0.0174581, 0.2826579, "normal"],
+    date_screen: [0.0195163, 0.1973934, "t(668)"],
+    uncapped: [0.0320787, 0.210573, "t(674)"],
+  };
+  for (const item of plot.groups.flatMap((group) => group.items)) {
+    const [lower, upper, reference] = nativeIntervals[item.name];
+    assert.ok(Math.abs(item.lower - lower) < 1e-6);
+    assert.ok(Math.abs(item.upper - upper) < 1e-6);
+    assert.equal(item.reference, reference);
+  }
+  const wrongScale = structuredClone(session.run("").memory.modelAudit);
+  wrongScale.models.find((model) => model.name === "all_fees").outcome =
+    "lnnas";
+  const restricted = projectComparisonPlot(wrongScale, [
+    "baseline",
+    "all_fees",
+  ]);
+  assert.deepEqual(
+    restricted.groups.map((group) => group.id),
+    ["logFee"],
+  );
+  assert.deepEqual(
+    restricted.unavailable.map((item) => item.name),
+    ["all_fees"],
+  );
+  const missingInterval = structuredClone(session.run("").memory.modelAudit);
+  missingInterval.models
+    .find((model) => model.name === "baseline")
+    .coefficients.find(
+      (coefficient) => coefficient.term === "dual_proxy",
+    ).interval = null;
+  const incomplete = projectComparisonPlot(missingInterval, [
+    "baseline",
+    "firm_fe",
+  ]);
+  assert.deepEqual(
+    incomplete.groups[0].items.map((item) => item.name),
+    ["firm_fe"],
+  );
+  assert.deepEqual(
+    incomplete.unavailable.map((item) => item.name),
+    ["baseline"],
+  );
+  const hugeRange = structuredClone(session.run("").memory.modelAudit);
+  const chair = hugeRange.models
+    .find((model) => model.name === "baseline")
+    .coefficients.find((coefficient) => coefficient.term === "dual_proxy");
+  chair.interval = { lower: -1e308, upper: 1e308 };
+  const unplottable = projectComparisonPlot(hugeRange, ["baseline"]);
+  assert.deepEqual(unplottable.groups, []);
+  assert.match(unplottable.unavailable[0].reason, /too large to draw/);
+  assert.deepEqual(
+    assess("robustness", fitted).report.rows.map((row) => row[5]),
+    Array(5).fill("Not available"),
+  );
+  const changedRows = structuredClone(session.run("").memory.modelAudit);
+  const pair = changedRows.comparisons.find(
+    (each) => each.a === "baseline" && each.b === "firm_fe",
+  );
+  Object.assign(pair, { overlap: 5803, onlyA: 1, onlyB: 1 });
+  assert.equal(
+    assess("robustness", fitted, changedRows).report.rows[1][5],
+    "5,803 shared; +1 only here; −1 only baseline",
   );
 });
 
@@ -476,6 +613,73 @@ test("the do-file holds the session's commands in order, under a header Stata ca
     own,
     /\*\*\* 1\. Meet the file\nuse "mine\.dta", clear\nrename FYEAR fyear\ndescribe/,
   );
+});
+
+test("the panel lab's Console project carries its data and cleanly reruns the analysis", () => {
+  const timeline = LAB_STEPS.map((step) => ({
+    kind: "step",
+    step: step.id,
+    text: step.worked,
+  }));
+  const script = doFileOf({
+    timeline,
+    load: PANEL_LOAD,
+    fileName: PANEL_FILE,
+    includeLoad: true,
+  });
+  assert.equal(script.split(PANEL_LOAD).length - 1, 1);
+  const archive = projectZip(
+    [{ name: "panel-project.do", text: script }],
+    [{ name: PANEL_FILE, data: bytes }],
+  );
+  const opened = readProjectZip(archive);
+  assert.deepEqual(opened.scripts, [
+    { name: "panel-project.do", text: script },
+  ]);
+  assert.equal(opened.files[0].name, PANEL_FILE);
+  assert.deepEqual(opened.files[0].data, bytes);
+  const session = createConsoleSession();
+  session.addData(opened.files[0].name, opened.files[0].data);
+  assert.equal(session.run(opened.scripts[0].text, { doFile: true }).rc, 0);
+});
+
+test("a Console project keeps unrun step edits apart from its verified analysis", () => {
+  const first = LAB_STEPS[0];
+  const successful = forData(first.worked, PANEL_LOAD);
+  const draft = `${successful}\n* my next check\ncount if missing(at)`;
+  const timeline = [{ kind: "step", step: first.id, text: successful }];
+  const editors = { [first.id]: draft, [LAB_STEPS[1].id]: "gen lag_at = ____" };
+  const saved = editorDraftsOf({ editors, timeline });
+  assert.match(saved, /not verified as a complete analysis/);
+  assert.match(saved, /\* Step 1\. Meet the file/);
+  assert.ok(saved.includes(draft));
+  assert.ok(saved.includes("gen lag_at = ____"));
+  assert.equal(
+    editorDraftsOf({ editors: { [first.id]: successful }, timeline }),
+    null,
+  );
+  const main = doFileOf({
+    timeline,
+    load: PANEL_LOAD,
+    fileName: PANEL_FILE,
+    includeLoad: true,
+  });
+  const opened = readProjectZip(
+    projectZip(
+      [
+        { name: "panel-project.do", text: main },
+        { name: "lab-editor-drafts.do", text: saved },
+      ],
+      [{ name: PANEL_FILE, data: bytes }],
+    ),
+  );
+  assert.deepEqual(
+    opened.scripts.map(({ name }) => name),
+    ["panel-project.do", "lab-editor-drafts.do"],
+  );
+  assert.equal(opened.scripts[0].text, main);
+  assert.equal(opened.scripts[1].text, saved);
+  assert.equal(opened.scripts[0].text.includes("my next check"), false);
 });
 
 test("the year window keeps both end years, whatever else it drops", () => {
