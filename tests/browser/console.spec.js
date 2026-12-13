@@ -1739,6 +1739,9 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
       buffer: Buffer.from("Only in the previous session.\n"),
     });
     await expect(reopened.locator("#console-own")).toContainText("prior.txt");
+    await expect(reopened.locator("#console-status")).toContainText(
+      "prior.txt is in memory now",
+    );
     const beforeOpenMemory = await reopened
       .locator("#console-memory")
       .innerText();
