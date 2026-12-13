@@ -24,10 +24,12 @@ The Models drawer now keeps fit-time sample identities, coefficients,
 intervals, covariance choices, panel fit measures, input weights, outcome
 values, and a compact predictor-design fingerprint. For fixed-effects
 models, it also shows conditional within-panel variation for each estimated
-slope. These measures make the fitted design easier to inspect, but none
-establishes exogeneity. The next slice should connect the fit-time
-transformations and model diagnostics to a coefficient comparison and a
-graph driven by the same analysis state. The capability matrix distinguishes
+slope. Its pairwise comparison now plots the distinct source rows used only
+by either fit or shared by both, with exact counts and direct links to the
+rows unique to a fit. These measures make the fitted design easier to
+inspect, but none establishes exogeneity. The next slice should connect
+fit-time transformations and model diagnostics to the same comparison and
+graph state. The capability matrix distinguishes
 implemented, partial, independently verified, and planned behavior by
 estimator and option. A successful command or build does not fill a matrix
 cell by itself.

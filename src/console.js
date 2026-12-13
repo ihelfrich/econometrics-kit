@@ -1249,6 +1249,80 @@ function comparisonText(pair, order = [pair.a, pair.b]) {
   return `${description}${sampleReasons} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
 }
 
+function sampleOverlapFigure(pair, order, inspectUnique) {
+  const figure = document.createElement("figure"),
+    heading = document.createElement("figcaption");
+  figure.className = "console-sample-overlap";
+  heading.textContent = "How the fitted samples overlap";
+  figure.append(heading);
+  if (pair.overlap === null) {
+    const unavailable = document.createElement("p");
+    unavailable.textContent =
+      "Fit-time row identities are unavailable for this pair, so sample overlap cannot be plotted.";
+    figure.append(unavailable);
+    return figure;
+  }
+  const firstIsA = order[0] === pair.a,
+    counts = [
+      firstIsA ? pair.onlyA : pair.onlyB,
+      pair.overlap,
+      firstIsA ? pair.onlyB : pair.onlyA,
+    ],
+    total = counts.reduce((sum, count) => sum + count, 0),
+    count = (value) => value.toLocaleString("en-US"),
+    names = [`Only ${order[0]}`, "Shared", `Only ${order[1]}`],
+    kinds = ["first", "shared", "second"];
+  if (
+    !counts.every((value) => Number.isSafeInteger(value) && value >= 0) ||
+    !Number.isSafeInteger(total) ||
+    total === 0
+  ) {
+    const unavailable = document.createElement("p");
+    unavailable.textContent =
+      "The fit-time row counts cannot form a reliable overlap chart.";
+    figure.append(unavailable);
+    return figure;
+  }
+  const bar = document.createElement("div"),
+    legend = document.createElement("dl"),
+    note = document.createElement("p");
+  bar.className = "console-sample-overlap-bar";
+  bar.setAttribute("aria-hidden", "true");
+  legend.className = "console-sample-overlap-legend";
+  for (let i = 0; i < counts.length; i++) {
+    const segment = document.createElement("span"),
+      item = document.createElement("div"),
+      term = document.createElement("dt"),
+      value = document.createElement("dd"),
+      swatch = document.createElement("span");
+    segment.className = `console-sample-overlap-${kinds[i]}`;
+    segment.style.width = `${(counts[i] / total) * 100}%`;
+    segment.hidden = counts[i] === 0;
+    bar.append(segment);
+    swatch.className = `console-sample-overlap-swatch console-sample-overlap-${kinds[i]}`;
+    swatch.setAttribute("aria-hidden", "true");
+    if ((i === 0 || i === 2) && counts[i]) {
+      const inspect = document.createElement("button"),
+        side = i === 0 ? 0 : 1;
+      inspect.type = "button";
+      inspect.className = "console-sample-overlap-action";
+      inspect.textContent = names[i];
+      inspect.setAttribute(
+        "aria-label",
+        `${names[i]}: inspect ${count(counts[i])} source rows`,
+      );
+      inspect.addEventListener("click", () => inspectUnique(side));
+      term.append(swatch, inspect);
+    } else term.append(swatch, names[i]);
+    value.textContent = count(counts[i]);
+    item.append(term, value);
+    legend.append(item);
+  }
+  note.textContent = `${count(total)} distinct source rows across the two fits. Bar widths show shares of that union, not reported N or model weights. Select an Only group to inspect its rows.`;
+  figure.append(bar, legend, note);
+  return figure;
+}
+
 function comparisonModelCard(model) {
   const card = document.createElement("article"),
     heading = document.createElement("h4"),
@@ -1632,6 +1706,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       compareHeading = document.createElement("h3"),
       controls = document.createElement("div"),
       selectedModels = document.createElement("div"),
+      overlap = document.createElement("div"),
       summary = document.createElement("p"),
       discordant = document.createElement("section"),
       download = document.createElement("button"),
@@ -1642,6 +1717,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     compareHeading.textContent = "Compare two fits";
     controls.className = "console-compare-controls";
     selectedModels.className = "console-compare-models";
+    overlap.className = "console-compare-overlap";
     summary.className = "console-compare-summary";
     summary.setAttribute("role", "status");
     discordant.className = "console-compare-discordant";
@@ -1668,11 +1744,15 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       const pair = selectedPair();
       summary.textContent = comparisonText(pair, comparisonSelection);
       discordant.replaceChildren();
-      if (pair.overlap === null) return;
+      if (pair.overlap === null) {
+        overlap.replaceChildren(sampleOverlapFigure(pair, comparisonSelection));
+        return;
+      }
       const counts = [
-        comparisonSelection[0] === pair.a ? pair.onlyA : pair.onlyB,
-        comparisonSelection[1] === pair.b ? pair.onlyB : pair.onlyA,
-      ];
+          comparisonSelection[0] === pair.a ? pair.onlyA : pair.onlyB,
+          comparisonSelection[1] === pair.b ? pair.onlyB : pair.onlyA,
+        ],
+        rowActions = [];
       for (const side of [0, 1]) {
         if (!counts[side]) continue;
         const first = models.findIndex(
@@ -1687,6 +1767,8 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         button.className = "quiet-button";
         button.textContent = `Inspect ${counts[side]} rows only in ${comparisonSelection[side]}`;
         rows.className = "console-compare-discordant-rows";
+        rows.tabIndex = -1;
+        rowActions[side] = { button, rows };
         button.addEventListener("click", async () => {
           button.disabled = true;
           try {
@@ -1697,6 +1779,8 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
               0,
             );
             button.remove();
+            rows.focus({ preventScroll: true });
+            rows.scrollIntoView({ block: "nearest" });
           } catch (error) {
             button.disabled = false;
             rows.textContent = error.message;
@@ -1704,6 +1788,17 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         });
         discordant.append(button, rows);
       }
+      overlap.replaceChildren(
+        sampleOverlapFigure(pair, comparisonSelection, (side) => {
+          const action = rowActions[side];
+          if (!action) return;
+          if (action.button.isConnected) action.button.click();
+          else {
+            action.rows.focus({ preventScroll: true });
+            action.rows.scrollIntoView({ block: "nearest" });
+          }
+        }),
+      );
     };
     const select = (side) => {
       const label = document.createElement("label"),
@@ -1788,6 +1883,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       compareHeading,
       controls,
       selectedModels,
+      overlap,
       summary,
       discordant,
       download,

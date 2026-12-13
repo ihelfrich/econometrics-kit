@@ -247,6 +247,23 @@ The R calculation and input data are reproducible with
 numerical Hessian sets the reference tolerance; this check does not establish
 all weighting designs, clustered inference, or convergence at extreme weights.
 
+## Fit-time sample overlap view (draft candidate)
+
+The Models comparison uses the stored source-row identities from each fit to
+show rows unique to the first model, rows shared by both, and rows unique to
+the second. The proportional bar and its exact numeric legend count distinct
+source rows in the union. They do not represent reported N when frequency
+weights are used, or the magnitude of any model weight. The patterned
+categories remain distinguishable without color. Choosing either unique-row
+category opens the corresponding fit-time observations and exclusion reasons;
+the shared category makes no row-drilldown claim. The view follows the selected
+pair when models are switched and does not borrow the current dataset. When
+fit-time identities are unavailable or counts are invalid, it shows an
+explicit limitation instead of a zero-overlap bar. Browser checks cover
+partial overlap, zero shared rows, pair switching, row drill-down, phone
+layout, and an accessibility scan. These checks do not establish that a
+sample difference caused a coefficient difference.
+
 ## Focused model comparison (draft candidate)
 
 A practitioner with several stored fits can choose any two in the Console's

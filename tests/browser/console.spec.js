@@ -193,6 +193,34 @@ estimates store late`);
   await expect(page.locator("#console-model-audit")).toContainText(
     "2 shared observations; 2 only in early; 2 only in late",
   );
+  const overlap = page.locator(".console-sample-overlap");
+  await expect(overlap.locator("figcaption")).toHaveText(
+    "How the fitted samples overlap",
+  );
+  await expect(overlap.locator("dt")).toHaveText([
+    "Only early",
+    "Shared",
+    "Only late",
+  ]);
+  await expect(overlap.locator("dd")).toHaveText(["2", "2", "2"]);
+  await expect(overlap).toContainText(
+    "6 distinct source rows across the two fits",
+  );
+  const widths = await overlap
+    .locator(".console-sample-overlap-bar span")
+    .evaluateAll((segments) =>
+      segments.map((segment) => segment.getBoundingClientRect().width),
+    );
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
+  const onlyEarly = overlap.getByRole("button", {
+    name: "Only early: inspect 2 source rows",
+  });
+  await onlyEarly.click();
+  const earlyRows = page.locator(".console-compare-discordant-rows").first();
+  await expect(earlyRows.locator("li")).toHaveCount(2);
+  await expect(earlyRows).toBeFocused();
+  await onlyEarly.click();
+  await expect(earlyRows.locator("li")).toHaveCount(2);
   await expect(page.locator(".console-compare-summary")).toContainText(
     "Rows only in early did not enter late: 2 outside this command's if, in, or by selection",
   );
@@ -215,6 +243,37 @@ estimates store late`);
   );
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("sample overlap shows zero shared rows explicitly", async ({ page }) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 10
+generate x = _n
+generate y = x + mod(_n, 2)
+quietly regress y x if x <= 4
+estimates store first
+quietly regress y x if x >= 7
+estimates store second`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 8 commands");
+  await page.locator("#console-inspect-models").click();
+  const overlap = page.locator(".console-sample-overlap");
+  await expect(overlap.locator("dt")).toHaveText([
+    "Only first",
+    "Shared",
+    "Only second",
+  ]);
+  await expect(overlap.locator("dd")).toHaveText(["4", "0", "4"]);
+  await expect(
+    overlap.locator(".console-sample-overlap-shared").first(),
+  ).toBeHidden();
+  await expect(overlap).toContainText("8 distinct source rows");
+  await expect(overlap).not.toContainText("unavailable");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
 test("Models comparison opens the actual rows unique to each fit", async ({
@@ -338,11 +397,34 @@ estimates store late`);
   await expect(summary).toContainText(
     "late and shifted: 9 shared observations; 0 only in late; 3 only in shifted",
   );
+  await expect(page.locator(".console-sample-overlap dt")).toHaveText([
+    "Only late",
+    "Shared",
+    "Only shifted",
+  ]);
+  await expect(page.locator(".console-sample-overlap dd")).toHaveText([
+    "0",
+    "9",
+    "3",
+  ]);
+  await expect(
+    page.locator(".console-sample-overlap-bar .console-sample-overlap-first"),
+  ).toBeHidden();
   await page.locator("#console-compare-a").selectOption("baseline");
   await page.locator("#console-compare-b").selectOption("early");
   await expect(summary).toContainText(
     "8 shared observations; 4 only in baseline; 0 only in early",
   );
+  await expect(page.locator(".console-sample-overlap dt")).toHaveText([
+    "Only baseline",
+    "Shared",
+    "Only early",
+  ]);
+  await expect(page.locator(".console-sample-overlap dd")).toHaveText([
+    "4",
+    "8",
+    "0",
+  ]);
   await expect(table.locator("thead")).toContainText("baseline");
   await expect(table.locator("thead")).toContainText("early");
   await expect(table.locator("thead")).not.toContainText("shifted");
