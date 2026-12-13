@@ -289,8 +289,8 @@ function showScriptStorage(saved) {
   const notice = $("console-save-state");
   notice.dataset.state = saved ? "saved" : "error";
   notice.textContent = saved
-    ? "Scripts saved in this browser; data and entered commands in memory are temporary. Download a project ZIP to keep scripts, entered commands, and added files."
-    : "Scripts are not being saved in this browser. Open More → Project → Download project before leaving.";
+    ? "Scripts are saved in this browser. The dataset and entered commands in memory are temporary."
+    : "Scripts are not being saved in this browser. Download the project ZIP before leaving.";
 }
 /**
  * Takes in the do-files another window kept. Returns whether this window's
@@ -2113,6 +2113,7 @@ function busy(running) {
   if (!running) commandLine.disabled = false;
   map.setBusy(running);
   $("console-download").disabled = running;
+  $("console-download-shortcut").disabled = running;
   $("console-download-data").disabled = running;
   for (const button of document.querySelectorAll(
     "#console-datasets button, #console-own button",
@@ -2853,7 +2854,7 @@ function hand(bytes, name, type) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-$("console-download").addEventListener("click", async () => {
+async function downloadProject() {
   save();
   try {
     status.textContent = "Preparing the project and its analysis trail…";
@@ -2930,7 +2931,9 @@ $("console-download").addEventListener("click", async () => {
   } catch (error) {
     status.textContent = `Project ZIP was not downloaded: ${error.message} Your files are still listed in Data; download them individually there.`;
   }
-});
+}
+$("console-download").addEventListener("click", downloadProject);
+$("console-download-shortcut").addEventListener("click", downloadProject);
 $("console-open-project").addEventListener("click", () =>
   $("console-project-file").click(),
 );

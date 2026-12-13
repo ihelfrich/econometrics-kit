@@ -16,7 +16,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=5899900b88" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=53d813ff57" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -183,7 +183,17 @@
           </details>
         </div>
         <p id="console-status" role="status">Loading the interpreter…</p>
-        <p id="console-save-state" role="status" aria-live="polite"></p>
+        <div class="console-save-line">
+          <p id="console-save-state" role="status" aria-live="polite"></p>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-download-shortcut"
+            disabled
+          >
+            Download project ZIP
+          </button>
+        </div>
         <details id="console-action-trail" hidden>
           <summary>Analysis trail</summary>
           <pre
@@ -550,10 +560,11 @@
               out, and clearing this site's data in the browser removes them
               all. Files that <code>save</code>, <code>export</code> and
               <code>log using</code> write are listed in the Data drawer, where
-              each can be saved to your computer. Use Project → Download project
-              to keep a ZIP on your computer. Open that ZIP here later and rerun
-              its do-file to recreate the models; the ZIP also includes any
-              Results history visible when you downloaded it.
+              each can be saved to your computer. Select Download project ZIP
+              beside the save notice to keep a portable copy; the same action is
+              in More → Project. Open that ZIP here later and rerun its do-file
+              to recreate the models; the ZIP also includes any Results history
+              visible when you downloaded it.
             </p>
             <p>
               On Windows or Linux, press Ctrl+Enter to run the script; on macOS,
@@ -566,7 +577,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=5899900b88"></script>
+    <script type="module" src="../assets/js/console.js?v=53d813ff57"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>
