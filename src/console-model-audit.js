@@ -696,7 +696,9 @@ function diagnosticFit(session, { modelIndex, modelName }) {
     held = model?.fitDiagnostics;
   if (
     listed?.name !== modelName ||
-    !["regress", "xtreg"].includes(model?.command) ||
+    !["regress", "xtreg", "logit", "probit", "poisson"].includes(
+      model?.command,
+    ) ||
     !(held?.rows instanceof Uint32Array) ||
     !(held.fitted instanceof Float64Array) ||
     !(held.residuals instanceof Float64Array) ||
@@ -705,7 +707,7 @@ function diagnosticFit(session, { modelIndex, modelName }) {
     !model.fitRowIds
   )
     throw new Error(
-      "Fit-time diagnostics are unavailable for this model. New supported regression and panel fits retain finite diagnostics for at most 100,000 distinct source rows.",
+      "Fit-time diagnostics are unavailable for this model. Supported regression, panel, and nonlinear fits retain finite diagnostics for at most 100,000 distinct source rows.",
     );
   return { model, held };
 }

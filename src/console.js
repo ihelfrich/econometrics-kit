@@ -1765,16 +1765,24 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       details.append(stages);
       item.append(details);
     }
-    if (model.command === "regress" || model.command === "xtreg") {
+    if (
+      ["regress", "xtreg", "logit", "probit", "poisson"].includes(model.command)
+    ) {
       const details = document.createElement("details"),
         summary = document.createElement("summary"),
         content = document.createElement("div");
       details.className = "console-model-diagnostics";
       const panelMode =
         model.command === "xtreg" ? model.fit?.panelEstimator : null;
+      const binaryMode = ["logit", "probit"].includes(model.command),
+        countMode = model.command === "poisson";
       summary.textContent = panelMode
         ? `Inspect ${panelMode.toUpperCase()} observation residuals and conditional fitted values`
-        : "Inspect fit-time residuals and fitted values";
+        : binaryMode
+          ? "Inspect fit-time probabilities and outcome residuals"
+          : countMode
+            ? "Inspect fit-time mean counts and outcome residuals"
+            : "Inspect fit-time residuals and fitted values";
       content.className = "console-model-diagnostic-content";
       let loaded = false;
       details.addEventListener("toggle", async () => {
@@ -1791,7 +1799,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
           const note = document.createElement("p"),
             figure = document.createElement("div");
           note.className = "console-diagnostic-note";
-          note.textContent = `${data.points.length.toLocaleString("en-US")} of ${data.total.toLocaleString("en-US")} distinct fitted source rows shown. ${data.total > data.points.length ? "Points are spread across fit order and include the 20 largest absolute residuals. " : ""}Axes use all fitted rows. Dot size does not show weights; plotted values are fixed at fit.${panelMode ? ` Fitted is xb plus the estimated panel effect (xbu); residual is the observation-level e prediction.${panelMode === "be" ? " Between effects estimates coefficients from panel means; these dots are source observations, not the group-mean estimation residuals." : ""}` : ""}`;
+          note.textContent = `${data.points.length.toLocaleString("en-US")} of ${data.total.toLocaleString("en-US")} distinct fitted source rows shown. ${data.total > data.points.length ? "Points are spread across fit order and include the 20 largest absolute residuals. " : ""}Axes use all fitted rows. Dot size does not show weights; plotted values are fixed at fit.${panelMode ? ` Fitted is xb plus the estimated panel effect (xbu); residual is the observation-level e prediction.${panelMode === "be" ? " Between effects estimates coefficients from panel means; these dots are source observations, not the group-mean estimation residuals." : ""}` : ""}${binaryMode ? ` Each fitted value is a ${model.command === "logit" ? "logistic" : "normal-CDF"} probability; residual is the observed 0 or 1 minus that probability. These points show individual errors, not calibration or causal validity.` : ""}${countMode ? " Each fitted value is the Poisson conditional mean count; residual is the observed count minus that mean. These are raw response residuals, not Pearson or deviance residuals." : ""}${model.convergence && !model.convergence.converged ? " This fit did not converge; its displayed predictions are provisional." : ""}`;
           figure.className = "console-diagnostic-figure";
           content.replaceChildren(note, figure);
           mountDiagnosticPlot(figure, data, {
@@ -1799,8 +1807,16 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
             outcome: model.outcome,
             fittedLabel: panelMode
               ? "Conditional fitted value (xbu)"
-              : "Fitted value",
-            residualLabel: panelMode ? "Observation residual (e)" : "Residual",
+              : binaryMode
+                ? "Predicted probability"
+                : countMode
+                  ? "Predicted mean count"
+                  : "Fitted value",
+            residualLabel: panelMode
+              ? "Observation residual (e)"
+              : binaryMode || countMode
+                ? "Outcome minus prediction"
+                : "Residual",
             inspect: (at) =>
               ask({
                 kind: "model-diagnostic-point",

@@ -250,6 +250,24 @@ fixtures compare supported estimator output with recorded reference results;
 this audit fixture verifies presentation of those stored results, not every
 nonlinear estimator, option, boundary case, or numerical path.
 
+Supported `logit`, `probit`, and `poisson` fits now also retain outcome-scale
+predictions and raw response residuals for up to 100,000 distinct fitted
+source rows when every value is finite. The binary plots put fitted
+probability on the horizontal axis and observed 0/1 minus that probability
+on the vertical axis. The Poisson plot uses conditional mean count and
+observed count minus that mean. These are neither Pearson nor deviance
+residuals. The values remain attached to the fitted model after later data
+edits, sorts, and drops; selected points resolve to a surviving current row
+without using its current values to redraw the fit. Frequency weights retain
+one point per distinct source row, without weight-sized dots. An
+unconverged fit can show provisional predictions with a visible warning.
+The 500-point display rule, 20 extreme residuals, full-data axes, and SVG
+export follow the linear diagnostic path. A focused fixture compares three
+predictions per estimator with independent R 4.6 `glm` results within 1e-7;
+desktop and phone browser checks cover the visible labels and accessibility.
+These plots show individual errors, not calibration, causal validity, or a
+general diagnostic for every nonlinear model.
+
 Their fit-time sample route now counts command selection, missing or zero
 weights, missing cluster values, missing outcome or predictor values, and
 perfect-prediction exclusions in the order the estimator applies them. Each

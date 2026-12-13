@@ -806,6 +806,23 @@ function maximumLikelihood(kind) {
         rows: fitRows,
         values: Float64Array.from(y),
       },
+      // Keep outcome-scale predictions with this fit. A later edit to the
+      // dataset must not redraw a stored model using today's observations.
+      // The cap matches the linear and panel diagnostic paths.
+      fitDiagnostics: (() => {
+        if (sample.length > 100_000) return null;
+        const fitted = new Float64Array(sample.length),
+          residuals = new Float64Array(sample.length);
+        for (let i = 0; i < sample.length; i++) {
+          const xb = x[i].reduce((sum, value, k) => sum + value * b[k], 0),
+            mean = family.mean(xb),
+            residual = y[i] - mean;
+          if (!Number.isFinite(mean) || !Number.isFinite(residual)) return null;
+          fitted[i] = mean;
+          residuals[i] = residual;
+        }
+        return { rows: fitRows, fitted, residuals };
+      })(),
       sampleAudit: {
         kind: "likelihood",
         rowsInMemory: session.data.n,

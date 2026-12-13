@@ -162,6 +162,51 @@ estimates store between`);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("nonlinear fits expose outcome-scale diagnostics without relabeling the link index", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 30
+generate double x = (_n-15)/6
+generate yb = mod(_n,3)==0 | (x>0 & mod(_n,5)==0)
+generate yc = mod(_n,4)
+quietly logit yb x
+estimates store logit_fit
+quietly probit yb x
+estimates store probit_fit
+quietly poisson yc x
+estimates store poisson_fit`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+  );
+  await drawer(page, "models");
+  for (const [name, description, axis] of [
+    ["logit_fit", "logistic probability", "Predicted probability"],
+    ["probit_fit", "normal-CDF probability", "Predicted probability"],
+    ["poisson_fit", "Poisson conditional mean count", "Predicted mean count"],
+  ]) {
+    const card = page.locator(".console-model-card").filter({
+      has: page.locator("strong", { hasText: name }),
+    });
+    const diagnostic = card.locator(".console-model-diagnostics");
+    await diagnostic.locator("summary").click();
+    await expect(diagnostic.locator(".console-diagnostic-note")).toContainText(
+      description,
+    );
+    await expect(
+      diagnostic.locator("svg text").filter({ hasText: axis }),
+    ).toBeVisible();
+    await expect(diagnostic.locator("svg circle")).toHaveCount(30);
+    await expect(
+      diagnostic.locator(".console-diagnostic-decomposition strong"),
+    ).toHaveCount(3);
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("a saved classic Results preference opens the Night results view", async ({
   page,
 }) => {

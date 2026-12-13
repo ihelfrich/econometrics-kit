@@ -3,6 +3,59 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("nonlinear diagnostics retain outcome-scale predictions from the fitted data", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 30
+generate double x = (_n-15)/6
+generate yb = mod(_n,3)==0 | (x>0 & mod(_n,5)==0)
+generate yc = mod(_n,4)
+quietly logit yb x
+estimates store logit_fit
+quietly probit yb x
+estimates store probit_fit
+quietly poisson yc x
+estimates store poisson_fit`);
+  assert.equal(fit.rc, 0);
+  // Independent R 4.6 glm references, using the same double x values and
+  // binomial(logit), binomial(probit), and poisson(log) families.
+  for (const [index, name, expected] of [
+    [0, "logit_fit", [0.253298490198171, 0.262006770261742, 0.270905818379459]],
+    [
+      1,
+      "probit_fit",
+      [0.251137067435715, 0.260219894970932, 0.269469108836285],
+    ],
+    [2, "poisson_fit", [1.54231478821964, 1.53934379928345, 1.53637853341712]],
+  ]) {
+    const request = { modelIndex: index, modelName: name },
+      plotted = session.modelDiagnosticRows(request);
+    assert.equal(plotted.total, 30);
+    for (let i = 0; i < expected.length; i++) {
+      assert.ok(Math.abs(plotted.points[i].fitted - expected[i]) < 1e-7);
+      const point = session.modelDiagnosticPoint({ ...request, at: i });
+      assert.ok(
+        Math.abs(point.observed - point.fitted - point.residual) < 1e-12,
+      );
+    }
+  }
+  const retained = session.modelDiagnosticPoint({
+    modelIndex: 0,
+    modelName: "logit_fit",
+    at: 0,
+  });
+  assert.equal(session.run("gsort -x\nreplace yb = 1 in 1\ndrop in 2").rc, 0);
+  const after = session.modelDiagnosticPoint({
+    modelIndex: 0,
+    modelName: "logit_fit",
+    at: 0,
+  });
+  assert.equal(after.observed, retained.observed);
+  assert.equal(after.fitted, retained.fitted);
+  assert.equal(after.residual, retained.residual);
+  assert.notEqual(after.currentObservation, retained.currentObservation);
+});
+
 test("fit-time diagnostic points retain the computed regression after edits and row loss", () => {
   const session = createConsoleSession();
   const fit = session.run(`clear
