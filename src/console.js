@@ -2702,6 +2702,9 @@ function setMode(toMap) {
   showTabs();
   offerSelection();
   $("editor-title").textContent = toMap ? "Map" : "Do-file";
+  $("console-edit-script").textContent = toMap
+    ? "Back to map ↑"
+    : "Edit script ↑";
   $("console-mode-write").setAttribute("aria-pressed", String(!toMap));
   $("console-mode-map").setAttribute("aria-pressed", String(toMap));
   if (toMap) map.draw();
@@ -3528,6 +3531,17 @@ scheme.addEventListener("click", () => {
 });
 
 run.addEventListener("click", () => (mapping ? map.runAll() : execute()));
+function jumpToArea(id) {
+  const area = $(id);
+  area.focus({ preventScroll: true });
+  area.scrollIntoView({ block: "start" });
+}
+$("console-see-results").addEventListener("click", () =>
+  jumpToArea("console-results"),
+);
+$("console-edit-script").addEventListener("click", () =>
+  jumpToArea("console-editor"),
+);
 runSelection.addEventListener("click", () =>
   execute(selectedLines(), "selection"),
 );
