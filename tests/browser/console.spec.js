@@ -459,7 +459,17 @@ replace y = y + 1`);
   await expect(route.locator("summary")).toHaveText(
     "Sample route: 17 of 24 rows in memory at fit",
   );
+  const overview = page.locator(".console-model-sample-overview");
+  await expect(overview).toContainText(
+    "17 of 24 source rows used at fit · 7 excluded",
+  );
+  await expect(overview.locator("meter")).toHaveAttribute("value", "17");
+  await expect(overview.locator("meter")).toHaveAttribute("max", "24");
   await route.locator("summary").click();
+  const stages = route.locator(".console-sample-stages > li");
+  await expect(stages.first()).toContainText("23 of 24 source rows remain");
+  await expect(stages.last()).toContainText("17 of 24 source rows remain");
+  await expect(stages.last().locator("meter")).toHaveAttribute("value", "17");
   for (const note of [
     "1 outside this command's if, in, or by selection",
     "1 missing panel ID firm",
