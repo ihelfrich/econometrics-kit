@@ -51,11 +51,10 @@
         <div>
           <h1>A firm-year panel, from merged file to results table</h1>
           <p>
-            Work through a complete empirical project in statistical software:
-            whether firms whose chief executive also chairs the board, firms
-            that turn their assets over faster, and firms with positive
-            operating cash flow pay their auditor more in non-audit fees. Twelve
-            steps take a merged file to a table of five models.
+            Use a simulated firm-year panel to study how CEO-chair overlap,
+            asset turnover, and operating cash flow relate to non-audit fees.
+            Twelve steps take a merged file to five models and a reusable
+            results table.
           </p>
           <button
             type="button"
@@ -94,7 +93,8 @@
         tabindex="-1"
       >
         <div class="project-data-main">
-          <h2 id="project-data-title">Data</h2>
+          <p class="project-data-kicker">01 / Data source</p>
+          <h2 id="project-data-title">Choose a panel</h2>
           <p id="project-source">
             Simulated firm-year panel: invented firms, fiscal years 2004 to
             2023.
@@ -130,50 +130,57 @@
               class="quiet-button"
               disabled
             >
-              Download the simulated panel (CSV)
+              Download sample CSV
             </button>
           </div>
-          <p class="project-privacy">
-            A file you open is read by this page, on this computer. It is not
-            uploaded anywhere, and nothing of it is kept once you close the tab.
-            <code>.dta</code> and <code>.csv</code> files are accepted.
-          </p>
-          <p class="project-privacy">
-            In statistical software, <code>import delimited</code> reads the
-            downloaded CSV with <code>fiscal_ye</code> as a number and
-            <code>datadate</code> as text. The do-file you take away from the
-            lab lists the lines that load it as the lab holds it.
-          </p>
           <p
             id="project-file-message"
             class="project-message"
             role="status"
           ></p>
         </div>
-        <details class="project-columns">
-          <summary>The columns this lab expects</summary>
-          <p>
-            The steps are written for a merged firm-year file with these column
-            names. If your file has them, the lab runs on it as it stands.
-            Columns marked optional can be absent; the step that reads them says
-            so.
+        <aside
+          class="project-data-guide"
+          aria-label="File handling and reproducibility"
+        >
+          <h3>Work stays here</h3>
+          <p class="project-privacy">
+            Simulated-panel progress saves locally when browser storage is
+            available. Your own file stays in this tab and is never uploaded;
+            export a Console project before closing it to keep the data and
+            successful commands.
           </p>
-          <div class="project-table-wrap" tabindex="0">
-            <table id="project-expected">
-              <caption class="sr-only">
-                Expected columns
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Column</th>
-                  <th scope="col">Holds</th>
-                  <th scope="col">Kind</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </details>
+          <details class="project-columns">
+            <summary>File formats and expected columns</summary>
+            <p>
+              <code>.dta</code> and <code>.csv</code> files are accepted. The
+              downloaded CSV has <code>fiscal_ye</code> as a number and
+              <code>datadate</code> as text. The do-file records the commands
+              that load the panel as the lab holds it.
+            </p>
+            <p>
+              The steps are written for a merged firm-year file with these
+              column names. If your file has them, the lab runs on it as it
+              stands. Columns marked optional can be absent; the step that reads
+              them says so.
+            </p>
+            <div class="project-table-wrap" tabindex="0">
+              <table id="project-expected">
+                <caption class="sr-only">
+                  Expected columns
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Column</th>
+                    <th scope="col">Holds</th>
+                    <th scope="col">Kind</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+        </aside>
         <section
           id="project-preflight"
           class="project-preflight"

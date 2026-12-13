@@ -553,6 +553,16 @@ test("at 360 pixels the lab fits, its shortcuts work and it passes an accessibil
   await page.setViewportSize({ width: 360, height: 740 });
   await ready(page);
   expect(await overflow(page)).toBe(0);
+  const openFile = await page.locator("#project-open").boundingBox();
+  const downloadCsv = await page.locator("#project-csv").boundingBox();
+  expect(Math.abs(openFile.y - downloadCsv.y)).toBeLessThan(4);
+  await expect(page.locator(".project-data-guide")).toContainText(
+    "never uploaded",
+  );
+  await expect(page.locator(".project-columns")).not.toHaveAttribute(
+    "open",
+    "",
+  );
   const audit = await new AxeBuilder({ page }).analyze();
   expect(audit.violations).toEqual([]);
   await expect(page.locator(".project-howto")).not.toHaveAttribute("open", "");
