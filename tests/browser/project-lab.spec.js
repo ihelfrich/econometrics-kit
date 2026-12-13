@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
+import { readProjectZip } from "../../src/console-project.js";
 
 // The project lab: twelve guided steps on one Stata session in a worker,
 // on the simulated panel or on a file the student opens.
@@ -102,6 +103,40 @@ test("every step completes with its worked lines, and the session comes back aft
   expect(text).toContain(
     "est table baseline firm_fe all_fees date_screen uncapped",
   );
+  const projectDownload = page.waitForEvent("download");
+  await page.locator("#project-console-project").click();
+  const projectFile = await projectDownload;
+  expect(projectFile.suggestedFilename()).toBe("panel-project-console.zip");
+  const opened = readProjectZip(
+    new Uint8Array(await fs.readFile(await projectFile.path())),
+  );
+  expect(opened.files.map((entry) => entry.name)).toContain("panel.dta");
+  expect(opened.scripts[0].text).toContain(
+    "est table baseline firm_fe all_fees date_screen uncapped",
+  );
+  expect(opened.scripts[0].text.match(/use "panel\.dta", clear/g)).toHaveLength(
+    1,
+  );
+  const consolePage = await page.context().newPage();
+  await consolePage.goto("/Console/");
+  await expect(consolePage.locator("#console-status")).toHaveText("Ready.");
+  await consolePage.locator("#console-project-file").setInputFiles({
+    name: projectFile.suggestedFilename(),
+    mimeType: "application/zip",
+    buffer: Buffer.from(await fs.readFile(await projectFile.path())),
+  });
+  await expect(consolePage.locator("#console-status")).toContainText(
+    "Opened panel-project.do",
+  );
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /est table baseline firm_fe all_fees date_screen uncapped/,
+  );
+  await consolePage.locator("#console-run").click();
+  await expect(consolePage.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+    { timeout: 60000 },
+  );
+  await consolePage.close();
 
   // Progress on the simulated panel is kept, and the session is run again.
   await page.reload();
@@ -403,6 +438,19 @@ test("a CSV copy of the panel opens as the student's own file and is not kept", 
   await useWorked(page);
   await runStep(page);
   await expect(page.locator("#step-verdict")).toHaveClass(/is-done/);
+  const ownProjectDownload = page.waitForEvent("download");
+  await page.locator("#project-console-project").click();
+  const ownProjectFile = await ownProjectDownload;
+  const ownProject = readProjectZip(
+    new Uint8Array(await fs.readFile(await ownProjectFile.path())),
+  );
+  expect(ownProject.files.map((entry) => entry.name)).toContain("my panel.csv");
+  expect(ownProject.scripts[0].text).toContain(
+    'import delimited using "my panel.csv", clear',
+  );
+  expect(ownProject.scripts[0].text).toContain(
+    "tostring fiscal_ye, replace format(%04.0f)",
+  );
   // The date screen, which reads both repaired columns, passes its checks.
   await step(page, 11).click();
   await page.locator("#project-restart").click();

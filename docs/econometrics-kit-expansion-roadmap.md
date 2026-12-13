@@ -92,6 +92,8 @@ Each set should include:
 
 The lesson should make the reasoning visible. A student changes one defensible assumption or parameter, predicts what will move, then compares that prediction with the coefficient, graph, or interval the workspace recomputes.
 
+The firm-year panel project now has a portable Console project handoff in its draft: the ZIP carries the actual bundled DTA or the student's own opened file, plus a do-file with its loading and preparation commands and the successful lab timeline. Console can reopen that project without replacing the lab's current session. The bundled twelve-step script is checked by a clean runtime rerun; browser checks cover the ZIP for both bundled and user-supplied data. The handoff currently requires a download followed by Console's Open project action. It does not move live estimation results or the lab's unsaved editor text, and a direct in-app transfer remains to be built and checked.
+
 ## Growing the computation engine
 
 The current engine is a modular JavaScript implementation with a worker-based execution path, a data editor, DTA import and export, graphics, and a growing command and estimator catalog. Existing guided lessons also rely on an earlier engine and saved command histories. That installed base matters: changes to command meaning can affect old lessons and saved student work.

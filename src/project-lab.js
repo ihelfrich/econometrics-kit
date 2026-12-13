@@ -16,6 +16,8 @@ import {
 } from "./panel-project/lab-steps.js";
 import { assess, preflight, prepareLines } from "./panel-project/lab-checks.js";
 import { PANEL_CSV, doFileOf } from "./panel-project/lab-export.js";
+import { panelDta } from "./panel-project/panel-dta.js";
+import { projectZip } from "./console-project.js";
 import { fileKind, megabytes, refusal } from "./console-files.js";
 import { escapeHTML } from "./render.js";
 import { registerOffline } from "./offline.js";
@@ -210,6 +212,7 @@ function renderBusy() {
   $("project-open").disabled = busy;
   $("project-builtin").disabled = busy;
   $("project-csv").disabled = busy;
+  $("project-console-project").disabled = busy;
   $("project-command").disabled = busy;
   for (const button of document.querySelectorAll(
     "#project-command-form button, #browse-form button, #browse-previous, #browse-next",
@@ -1194,6 +1197,38 @@ function wire() {
   };
   $("project-download").addEventListener("click", takeDoFile);
   $("export-project").addEventListener("click", takeDoFile);
+  $("project-console-project").addEventListener("click", async () => {
+    if (state.busy || !state.ready) return;
+    const status = $("project-copy-status");
+    setBusy("Packaging the lab data and commands for Console");
+    status.textContent = "";
+    try {
+      const source = state.source;
+      const data = source.own
+        ? new Uint8Array(await source.file.arrayBuffer())
+        : panelDta();
+      const script = doFileOf({
+        timeline: state.timeline,
+        load: source.load,
+        fileName: source.name,
+        includeLoad: true,
+      });
+      const bytes = projectZip(
+        [{ name: "panel-project.do", text: script }],
+        [{ name: source.name, data }],
+      );
+      download("panel-project-console.zip", bytes, "application/zip");
+      status.textContent =
+        "Downloaded a Console project with the actual data and commands. Open the ZIP in Console; the lab stays here.";
+      announce("Downloaded a Console project.");
+    } catch (error) {
+      status.textContent = `The Console project could not be made: ${error.message}`;
+      announce("The Console project could not be made.");
+    } finally {
+      setBusy("");
+      render();
+    }
+  });
   $("project-copy").addEventListener("click", async () => {
     const status = $("project-copy-status");
     if (!state.timeline.length) {

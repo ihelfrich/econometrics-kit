@@ -40,7 +40,13 @@ const tidy = (text) =>
  * `load` is the lines that load a student's own file; without it the file
  * is the bundled panel and the use line names a placeholder.
  */
-export function doFileOf({ timeline, load = "", fileName = "", date = "" }) {
+export function doFileOf({
+  timeline,
+  load = "",
+  fileName = "",
+  date = "",
+  includeLoad = false,
+}) {
   const own = !!load,
     parts = [
       [
@@ -53,6 +59,10 @@ export function doFileOf({ timeline, load = "", fileName = "", date = "" }) {
       ].join("\n"),
       SESSION_HEADER,
     ];
+  if (includeLoad && !load)
+    throw new Error("A portable project needs its data-loading commands.");
+  if (includeLoad)
+    parts.push(`* The exact data source used in the lab\n${load}`);
   if (!own)
     parts.push(
       [
@@ -76,12 +86,14 @@ export function doFileOf({ timeline, load = "", fileName = "", date = "" }) {
     typed = false;
     const step = LAB_STEPS.find((each) => each.id === entry.step);
     // The bundled panel's own use line gives way to the placeholder above.
-    const text = own
+    let text = own
       ? entry.text
       : entry.text
           .split("\n")
           .filter((line) => line.trim() !== PANEL_LOAD)
           .join("\n");
+    if (includeLoad && text.startsWith(load))
+      text = text.slice(load.length).replace(/^\s*\n/, "");
     parts.push(`*** ${step.number}. ${step.title}\n${tidy(text)}`);
   }
   return `${parts.filter(Boolean).join("\n\n")}\n`;

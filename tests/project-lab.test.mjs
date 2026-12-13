@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createConsoleSession } from "../src/console-session.js";
+import { projectZip, readProjectZip } from "../src/console-project.js";
 import { PANEL_VARIABLES, panelCsv } from "../src/panel-project/panel-data.js";
 import { PANEL_FILE, panelDta } from "../src/panel-project/panel-dta.js";
 import { ANALYSIS_STEPS } from "../src/panel-project/analysis.js";
@@ -476,6 +477,34 @@ test("the do-file holds the session's commands in order, under a header Stata ca
     own,
     /\*\*\* 1\. Meet the file\nuse "mine\.dta", clear\nrename FYEAR fyear\ndescribe/,
   );
+});
+
+test("the panel lab's Console project carries its data and cleanly reruns the analysis", () => {
+  const timeline = LAB_STEPS.map((step) => ({
+    kind: "step",
+    step: step.id,
+    text: step.worked,
+  }));
+  const script = doFileOf({
+    timeline,
+    load: PANEL_LOAD,
+    fileName: PANEL_FILE,
+    includeLoad: true,
+  });
+  assert.equal(script.split(PANEL_LOAD).length - 1, 1);
+  const archive = projectZip(
+    [{ name: "panel-project.do", text: script }],
+    [{ name: PANEL_FILE, data: bytes }],
+  );
+  const opened = readProjectZip(archive);
+  assert.deepEqual(opened.scripts, [
+    { name: "panel-project.do", text: script },
+  ]);
+  assert.equal(opened.files[0].name, PANEL_FILE);
+  assert.deepEqual(opened.files[0].data, bytes);
+  const session = createConsoleSession();
+  session.addData(opened.files[0].name, opened.files[0].data);
+  assert.equal(session.run(opened.scripts[0].text, { doFile: true }).rc, 0);
 });
 
 test("the year window keeps both end years, whatever else it drops", () => {
