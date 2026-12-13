@@ -30,13 +30,9 @@ test("local import previews types, preserves leading zeros and resumes the impor
   page,
 }) => {
   const requests = [];
-  page.on("request", (request) => {
-    if (
-      request.method() !== "GET" ||
-      !request.url().startsWith("http://127.0.0.1:4173/")
-    )
-      requests.push(request.url());
-  });
+  page.on("request", (request) =>
+    requests.push({ method: request.method(), url: request.url() }),
+  );
   await page.goto("/Learn/");
   await importSource(page);
   await expect(page.locator("#dataset-origin")).toHaveText("Imported locally");
@@ -52,7 +48,13 @@ test("local import previews types, preserves leading zeros and resumes the impor
   await page.reload();
   await expect(page.locator("#dataset-title")).toHaveText("own-data.csv");
   await expect(page.locator("#results")).toContainText("1.400");
-  expect(requests).toEqual([]);
+  const origin = new URL(page.url()).origin;
+  expect(
+    requests.filter(
+      (request) =>
+        request.method !== "GET" || new URL(request.url).origin !== origin,
+    ),
+  ).toEqual([]);
 });
 
 test("invalid conversion and names cannot replace the working dataset; preview stays accessible", async ({

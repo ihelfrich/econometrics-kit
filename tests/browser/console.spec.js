@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { strFromU8, strToU8, unzipSync } from "fflate";
 import { zip } from "../../src/console-zip.js";
+import { projectZip } from "../../src/console-project.js";
 
 // Controls that are not needed at first sit in the More menu and in drawers.
 async function menu(page, selector) {
@@ -1798,6 +1799,28 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
   } finally {
     await context.close();
   }
+});
+
+test("a project chosen during Console startup opens after the file shelf", async ({
+  page,
+}) => {
+  let delayed = false;
+  await page.route("**/assets/js/console-worker.js*", async (route) => {
+    delayed = true;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await page.goto("/Console/");
+  await page.locator("#console-project-file").setInputFiles({
+    name: "early-project.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(
+      projectZip([{ name: "main.do", text: "clear\nset obs 2" }], []),
+    ),
+  });
+  await expect(page.locator("#console-status")).toContainText("Opened");
+  await expect(page.locator("#console-source")).toHaveValue(/set obs 2/);
+  expect(delayed).toBe(true);
 });
 
 test("entered commands survive project export and clear on reset", async ({

@@ -136,7 +136,7 @@
 }
 .console-code:focus-within {
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(31, 80, 205, 0.16);
+  box-shadow: 0 0 0 3px rgba(24, 95, 74, 0.16);
 }
 .console-gutter,
 .console-highlight,
@@ -189,7 +189,7 @@
 }
 #console-source.is-coloured::selection {
   color: transparent;
-  background: rgba(31, 80, 205, 0.22);
+  background: rgba(24, 95, 74, 0.22);
 }
 .hl-comment {
   color: #5d6b5f;
@@ -1012,7 +1012,7 @@
 }
 .map-step[data-state="running"] {
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(31, 80, 205, 0.22);
+  box-shadow: 0 0 0 3px rgba(24, 95, 74, 0.22);
   animation: map-wait 0.9s ease-in-out infinite alternate;
 }
 .map-step[data-state="done"] {
@@ -1224,7 +1224,7 @@
 }
 @keyframes map-wait {
   to {
-    box-shadow: 0 0 0 6px rgba(31, 80, 205, 0.1);
+    box-shadow: 0 0 0 6px rgba(24, 95, 74, 0.1);
   }
 }
 @keyframes map-shake {
@@ -1616,7 +1616,7 @@
   background: var(--mint);
 }
 .map-step.is-linked {
-  box-shadow: 0 0 0 3px rgba(31, 80, 205, 0.28);
+  box-shadow: 0 0 0 3px rgba(24, 95, 74, 0.28);
 }
 .map-problem {
   margin: 6px 0 0;
@@ -1869,6 +1869,17 @@ body.is-dropping::after {
 .console-bar .quiet-button {
   font-size: 14px;
   padding: 6px 16px;
+}
+.console-jump {
+  display: none;
+}
+.console-results-hint {
+  display: none;
+}
+.console-editor:focus-visible,
+.console-results:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
 }
 .console-bar [hidden] {
   display: none;
@@ -2124,6 +2135,25 @@ body.is-dropping::after {
   margin-top: 0;
 }
 @media (max-width: 900px) {
+  .console-bar .console-jump {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    border-color: var(--green);
+    color: var(--green-dark);
+    background: var(--mint);
+  }
+  .console-results-hint {
+    display: block;
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .console-record.is-arriving .console-command,
+  .console-record.is-arriving .console-lines,
+  .console-record.is-arriving .console-graph {
+    animation: none;
+  }
   .console-heading {
     flex-direction: column;
     gap: 2px;
@@ -2287,7 +2317,7 @@ body.is-dropping::after {
   visibility: hidden;
 }
 .console-band.is-ghost {
-  background: rgba(31, 80, 205, 0.1);
+  background: rgba(24, 95, 74, 0.1);
   box-shadow: inset 2px 0 0 var(--link);
 }
 .console-band.is-fault {
@@ -2299,7 +2329,7 @@ body.is-dropping::after {
 }
 @keyframes band-flash {
   from {
-    background: rgba(31, 80, 205, 0.26);
+    background: rgba(24, 95, 74, 0.26);
   }
 }
 
@@ -2422,7 +2452,7 @@ body.is-dropping::after {
 }
 @keyframes map-found {
   from {
-    box-shadow: 0 0 0 6px rgba(31, 80, 205, 0.3);
+    box-shadow: 0 0 0 6px rgba(24, 95, 74, 0.3);
   }
 }
 @media (prefers-reduced-motion: reduce) {

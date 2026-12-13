@@ -17,7 +17,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=644773da2d" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=87d2ac0571" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -47,7 +47,12 @@
         <h1>Console</h1>
         <p>Write commands, run them, and follow each result.</p>
       </header>
-      <section class="console-editor" aria-labelledby="editor-title">
+      <section
+        class="console-editor"
+        id="console-editor"
+        aria-labelledby="editor-title"
+        tabindex="-1"
+      >
         <h2 id="editor-title" class="sr-only">Analysis script</h2>
         <div class="console-bar">
           <div
@@ -82,6 +87,14 @@
           </button>
           <button type="button" class="quiet-button" id="console-stop" hidden>
             Stop
+          </button>
+          <button
+            type="button"
+            class="quiet-button console-jump"
+            id="console-see-results"
+            aria-controls="console-results"
+          >
+            Results ↓
           </button>
           <span class="console-gap"></span>
           <label class="console-pick" id="console-example-pick"
@@ -264,9 +277,22 @@
         </div>
         <div class="mapcode-view" id="mapcode-view" tabindex="0"></div>
       </section>
-      <section class="console-results" aria-labelledby="results-title">
+      <section
+        class="console-results"
+        id="console-results"
+        aria-labelledby="results-title"
+        tabindex="-1"
+      >
         <div class="console-bar">
           <h2 id="results-title">Results</h2>
+          <button
+            type="button"
+            class="quiet-button console-jump"
+            id="console-edit-script"
+            aria-controls="console-editor"
+          >
+            Edit script ↑
+          </button>
           <button
             type="button"
             class="quiet-button"
@@ -297,6 +323,7 @@
           <p class="fox-says" id="fox-says" role="status"></p>
           <div class="fox-seat" id="fox-seat"></div>
         </div>
+        <p class="console-results-hint">Wide results scroll sideways.</p>
         <div class="console-window" id="console-window">
           <pre
             id="console-output"
@@ -578,7 +605,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=644773da2d"></script>
+    <script type="module" src="../assets/js/console.js?v=87d2ac0571"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>

@@ -71,6 +71,13 @@ const source = $("console-source"),
   examples = $("console-example"),
   commandLine = $("console-command"),
   still = window.matchMedia("(prefers-reduced-motion: reduce)");
+// File pickers and drops can arrive while the interpreter and browser file
+// shelf are still opening. Apply them after restoration, so startup cannot
+// replace the chosen project's status or reset its new session.
+let finishStartup;
+const startupReady = new Promise((resolve) => {
+  finishStartup = resolve;
+});
 
 // ----- where the session runs -----
 // Every question to the session has its own id and its own answer; the
@@ -2702,6 +2709,9 @@ function setMode(toMap) {
   showTabs();
   offerSelection();
   $("editor-title").textContent = toMap ? "Map" : "Do-file";
+  $("console-edit-script").textContent = toMap
+    ? "Back to map ↑"
+    : "Edit script ↑";
   $("console-mode-write").setAttribute("aria-pressed", String(!toMap));
   $("console-mode-map").setAttribute("aria-pressed", String(toMap));
   if (toMap) map.draw();
@@ -3321,6 +3331,7 @@ $("console-project-file").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   event.target.value = "";
   if (!file) return;
+  await startupReady;
   if (replayCheck) {
     replayCheck.abort(Error("Another project was opened."));
     replayCheck = null;
@@ -3528,6 +3539,17 @@ scheme.addEventListener("click", () => {
 });
 
 run.addEventListener("click", () => (mapping ? map.runAll() : execute()));
+function jumpToArea(id) {
+  const area = $(id);
+  area.focus({ preventScroll: true });
+  area.scrollIntoView({ block: "start" });
+}
+$("console-see-results").addEventListener("click", () =>
+  jumpToArea("console-results"),
+);
+$("console-edit-script").addEventListener("click", () =>
+  jumpToArea("console-editor"),
+);
 runSelection.addEventListener("click", () =>
   execute(selectedLines(), "selection"),
 );
@@ -4196,6 +4218,7 @@ $("console-file").accept = ACCEPT;
 $("console-file").addEventListener("change", async (event) => {
   const list = [...event.target.files];
   event.target.value = "";
+  await startupReady;
   await takeFiles(list);
 });
 // Files dropped anywhere on the page are taken the same way.
@@ -4220,7 +4243,9 @@ document.addEventListener("drop", async (event) => {
   event.preventDefault();
   dragging = 0;
   document.body.classList.remove("is-dropping");
-  await takeFiles([...event.dataTransfer.files]);
+  const list = [...event.dataTransfer.files];
+  await startupReady;
+  await takeFiles(list);
 });
 
 $("console-count").textContent = `${names.length} run here`;
@@ -4311,3 +4336,4 @@ try {
 }
 document.body.dataset.consoleRunner = worker ? "worker" : "page";
 busy(false);
+finishStartup();
