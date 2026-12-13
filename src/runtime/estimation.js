@@ -975,6 +975,9 @@ export function forgetEstimates(session) {
 // Frequency weights currently materialize repeated rows. The measured
 // 500,000-row fit already uses substantial browser heap with two regressors.
 const MAX_REGRESSION_FWEIGHT_ROWS = 500_000;
+// Two doubles per distinct source row remain with a fit for an inspectable
+// diagnostic. Bound the extra retained memory independently of fweight N.
+const MAX_FIT_DIAGNOSTIC_ROWS = 100_000;
 
 // A compact, noncryptographic fingerprint of each source row's realized
 // design values. A differing fingerprint proves an input difference; an
@@ -1440,6 +1443,26 @@ export function fit(session, parsed, by) {
     rows: fitRows,
     values: Float64Array.from(acceptedWeight, (row) => dependent.data[row]),
   };
+  let fitDiagnostics = null;
+  if (fitRows.length <= MAX_FIT_DIAGNOSTIC_ROWS) {
+    const heldFitted = new Float64Array(fitRows.length),
+      heldResiduals = new Float64Array(fitRows.length);
+    let expanded = 0;
+    let finite = true;
+    for (let i = 0; i < fitRows.length; i++) {
+      heldFitted[i] = fitted[expanded];
+      heldResiduals[i] = residuals[expanded];
+      finite &&=
+        Number.isFinite(heldFitted[i]) && Number.isFinite(heldResiduals[i]);
+      expanded += wtype === "fweight" ? raw[fitRows[i]] : 1;
+    }
+    if (finite)
+      fitDiagnostics = {
+        rows: fitRows,
+        fitted: heldFitted,
+        residuals: heldResiduals,
+      };
+  }
   const designFingerprint = fingerprintDesign(
     active,
     x,
@@ -1487,6 +1510,7 @@ export function fit(session, parsed, by) {
     wtype,
     inputWeights,
     outcomeValues,
+    fitDiagnostics,
     designFingerprint,
     // Each sample row's analytic, sampling or importance weight (rescaled),
     // which margins averages with; frequency weights repeat the rows.

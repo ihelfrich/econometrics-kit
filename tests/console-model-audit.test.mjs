@@ -3,6 +3,80 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("fit-time diagnostic points retain the computed regression after edits and row loss", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 4
+generate x = _n
+generate y = 2 in 1
+replace y = 4 in 2
+replace y = 5 in 3
+replace y = 8 in 4
+regress y x
+estimates store initial`);
+  assert.equal(fit.rc, 0);
+  const request = { modelIndex: 0, modelName: "initial" };
+  const plotted = session.modelDiagnosticRows(request);
+  assert.equal(plotted.total, 4);
+  for (const [i, expected] of [1.9, 3.8, 5.7, 7.6].entries())
+    assert.ok(Math.abs(plotted.points[i].fitted - expected) < 1e-12);
+  for (const [i, expected] of [0.1, 0.2, -0.7, 0.4].entries())
+    assert.ok(Math.abs(plotted.points[i].residual - expected) < 1e-12);
+  assert.ok(
+    Math.abs(
+      plotted.points.reduce((sum, point) => sum + point.residual ** 2, 0) - 0.7,
+    ) < 1e-12,
+  );
+  const changed = session.run("gsort -x\nreplace y = 100 in 2\ndrop in 1");
+  assert.equal(changed.rc, 0);
+  assert.equal(
+    session.modelDiagnosticPoint({ ...request, at: 1 }).currentObservation,
+    2,
+  );
+  assert.equal(
+    session.modelDiagnosticPoint({ ...request, at: 3 }).currentObservation,
+    null,
+  );
+  assert.equal(
+    session.modelDiagnosticRows(request).points[2].residual,
+    plotted.points[2].residual,
+  );
+});
+
+test("frequency-weight diagnostics show distinct source rows and exact expanded-fit values", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 4
+generate x = _n
+generate y = x*x
+generate w = 1
+replace w = 3 in 2
+regress y x [fw=w]`);
+  assert.equal(fit.rc, 0);
+  const modelName = fit.memory.modelAudit.models[0].name;
+  const plotted = session.modelDiagnosticRows({ modelIndex: 0, modelName });
+  assert.equal(plotted.total, 4);
+  assert.equal(fit.memory.modelAudit.models[0].observations, 6);
+  for (const [i, expected] of [-0.5, 4.625, 9.75, 14.875].entries())
+    assert.ok(Math.abs(plotted.points[i].fitted - expected) < 1e-12);
+});
+
+test("large fit diagnostic plots keep the extreme residual among at most 500 points", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 600
+generate x = _n
+generate y = x + (x==599)*100
+regress y x`);
+  assert.equal(fit.rc, 0);
+  const modelName = fit.memory.modelAudit.models[0].name;
+  const plotted = session.modelDiagnosticRows({ modelIndex: 0, modelName });
+  assert.equal(plotted.total, 600);
+  assert.ok(plotted.points.length <= 500);
+  assert.ok(plotted.points.some((point) => point.fitObservation === 599));
+  assert.equal(plotted.range.maxFitted > plotted.range.minFitted, true);
+});
+
 test("an unstored current fit has a distinct name beside a stored Current fit", () => {
   const session = createConsoleSession();
   const result = session.run(`clear

@@ -816,6 +816,72 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.console-model-diagnostics {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 2px solid var(--analysis);
+}
+.console-model-diagnostics > summary {
+  color: var(--analysis);
+  font-weight: 700;
+  cursor: pointer;
+}
+.console-diagnostic-note,
+.console-diagnostic-readout {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.console-diagnostic-plot {
+  margin-top: 10px;
+  max-width: 700px;
+}
+.console-diagnostic-plot:focus-visible {
+  outline: 3px solid var(--analysis);
+  outline-offset: 3px;
+}
+.console-diagnostic-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  touch-action: manipulation;
+}
+.console-diagnostic-plot svg text {
+  fill: var(--ink);
+  font: 11px var(--mono);
+}
+.console-diagnostic-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.console-diagnostic-zero {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.console-diagnostic-plot circle {
+  fill: var(--analysis);
+  fill-opacity: 0.66;
+  cursor: pointer;
+}
+.console-diagnostic-plot circle.is-selected {
+  fill: var(--accent);
+  fill-opacity: 1;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.console-diagnostic-readout {
+  min-height: 2.5em;
+  margin: 8px 0;
+  color: var(--ink);
+}
+.console-diagnostic-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .console-sample-route summary {
   cursor: pointer;
   font-weight: 600;

@@ -45,6 +45,7 @@ import { commandLines } from "./runtime/echo.js";
 import { errorText } from "./console-wrap.js";
 import { actionTrail, describeActionTrail } from "./console-action-trail.js";
 import { sampleStageSteps } from "./console-model-audit.js";
+import { mountDiagnosticPlot } from "./console-diagnostic-plot.js";
 import { takeConsoleHandoff } from "./console-handoff.js";
 import {
   captureReplay,
@@ -211,13 +212,17 @@ function ask(message, progress, stream, { kept = true } = {}) {
                     ? local.sampleExclusions(message.request)
                     : message.kind === "pair-sample-rows"
                       ? local.pairSampleRows(message.request)
-                      : message.kind === "export"
-                        ? local.exportData(
-                            message.canonical ? new Date(0) : undefined,
-                          )
-                        : message.kind === "read"
-                          ? { file: local.readFile(message.name) }
-                          : local.reset(message.dataset),
+                      : message.kind === "model-diagnostic-rows"
+                        ? local.modelDiagnosticRows(message.request)
+                        : message.kind === "model-diagnostic-point"
+                          ? local.modelDiagnosticPoint(message.request)
+                          : message.kind === "export"
+                            ? local.exportData(
+                                message.canonical ? new Date(0) : undefined,
+                              )
+                            : message.kind === "read"
+                              ? { file: local.readFile(message.name) }
+                              : local.reset(message.dataset),
       ).then((reply) => recordRunOutcome(message, reply));
     } catch (error) {
       return Promise.reject(error);
@@ -1698,6 +1703,55 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         stages.append(row);
       }
       details.append(stages);
+      item.append(details);
+    }
+    if (model.command === "regress") {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        content = document.createElement("div");
+      details.className = "console-model-diagnostics";
+      summary.textContent = "Inspect fit-time residuals and fitted values";
+      content.className = "console-model-diagnostic-content";
+      let loaded = false;
+      details.addEventListener("toggle", async () => {
+        if (!details.open || loaded) return;
+        loaded = true;
+        content.textContent = "Preparing the fit-time plot…";
+        const request = { modelIndex, modelName: model.name };
+        try {
+          const data = await ask({
+            kind: "model-diagnostic-rows",
+            request,
+          });
+          if (!details.isConnected) return;
+          const note = document.createElement("p"),
+            figure = document.createElement("div");
+          note.className = "console-diagnostic-note";
+          note.textContent = `${data.points.length.toLocaleString("en-US")} of ${data.total.toLocaleString("en-US")} distinct fitted source rows shown. ${data.total > data.points.length ? "Points are spread across fit order and include the 20 largest absolute residuals. " : ""}Axes use all fitted rows. Dot size does not show weights; plotted values are fixed at fit.`;
+          figure.className = "console-diagnostic-figure";
+          content.replaceChildren(note, figure);
+          mountDiagnosticPlot(figure, data, {
+            inspect: (at) =>
+              ask({
+                kind: "model-diagnostic-point",
+                request: { ...request, at },
+              }),
+            openRow: (observation) => browser.open(`in ${observation}`, false),
+            download: (svg) => {
+              hand(
+                new TextEncoder().encode(svg),
+                "fit-time-residuals.svg",
+                "image/svg+xml",
+              );
+              status.textContent = "Downloaded the plotted diagnostic SVG.";
+            },
+          });
+        } catch (error) {
+          content.textContent = error.message;
+          loaded = false;
+        }
+      });
+      details.append(summary, content);
       item.append(details);
     }
     list.append(item);

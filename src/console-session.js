@@ -18,6 +18,8 @@ import { coefficientSpace, stripeName } from "./runtime/estimation.js";
 import { plainText } from "./runtime/files.js";
 import {
   modelAudit,
+  modelDiagnosticPoint,
+  modelDiagnosticRows,
   pairSampleRows,
   sampleExclusions,
 } from "./console-model-audit.js";
@@ -137,6 +139,12 @@ export function createConsoleSession() {
     },
     pairSampleRows(request) {
       return pairSampleRows(session, request);
+    },
+    modelDiagnosticRows(request) {
+      return modelDiagnosticRows(session, request);
+    },
+    modelDiagnosticPoint(request) {
+      return modelDiagnosticPoint(session, request);
     },
     /**
      * A text file, as text or as the bytes the picker read. Bytes are

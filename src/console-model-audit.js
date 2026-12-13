@@ -690,6 +690,88 @@ export function pairSampleRows(
   };
 }
 
+function diagnosticFit(session, { modelIndex, modelName }) {
+  const listed = listedModels(session).models[modelIndex],
+    model = listed?.model,
+    held = model?.fitDiagnostics;
+  if (
+    listed?.name !== modelName ||
+    model?.command !== "regress" ||
+    !(held?.rows instanceof Uint32Array) ||
+    !(held.fitted instanceof Float64Array) ||
+    !(held.residuals instanceof Float64Array) ||
+    held.rows.length !== held.fitted.length ||
+    held.rows.length !== held.residuals.length ||
+    !model.fitRowIds
+  )
+    throw new Error(
+      "Fit-time regression diagnostics are unavailable for this model. New regression fits retain finite diagnostics for at most 100,000 distinct source rows.",
+    );
+  return { model, held };
+}
+
+/** A bounded plot sample; limits use every distinct fitted source row. */
+export function modelDiagnosticRows(session, request) {
+  const { held } = diagnosticFit(session, request),
+    n = held.rows.length,
+    limit = 500,
+    indices = new Set();
+  if (n <= limit) for (let i = 0; i < n; i++) indices.add(i);
+  else {
+    // Spread observations over the fit order, then retain the twenty most
+    // extreme absolute residuals so the display does not hide them.
+    for (let i = 0; i < 480; i++) indices.add(Math.floor((i * (n - 1)) / 479));
+    const extremes = [];
+    for (let i = 0; i < n; i++) {
+      const magnitude = Math.abs(held.residuals[i]);
+      if (extremes.length === 20 && magnitude <= extremes.at(-1).magnitude)
+        continue;
+      extremes.push({ at: i, magnitude });
+      extremes.sort((a, b) => b.magnitude - a.magnitude || a.at - b.at);
+      if (extremes.length > 20) extremes.pop();
+    }
+    for (const extreme of extremes) indices.add(extreme.at);
+  }
+  let minFitted = Infinity,
+    maxFitted = -Infinity,
+    minResidual = Infinity,
+    maxResidual = -Infinity;
+  for (let i = 0; i < n; i++) {
+    minFitted = Math.min(minFitted, held.fitted[i]);
+    maxFitted = Math.max(maxFitted, held.fitted[i]);
+    minResidual = Math.min(minResidual, held.residuals[i]);
+    maxResidual = Math.max(maxResidual, held.residuals[i]);
+  }
+  return {
+    total: n,
+    points: [...indices]
+      .sort((a, b) => a - b)
+      .map((at) => ({
+        at,
+        fitObservation: held.rows[at] + 1,
+        fitted: held.fitted[at],
+        residual: held.residuals[at],
+      })),
+    range: { minFitted, maxFitted, minResidual, maxResidual },
+  };
+}
+
+/** Resolve one plotted source identity against today's data only on request. */
+export function modelDiagnosticPoint(session, request) {
+  const { model, held } = diagnosticFit(session, request),
+    at = request.at;
+  if (!Number.isInteger(at) || at < 0 || at >= held.rows.length)
+    throw new Error("That fitted observation is unavailable.");
+  const rowId = model.fitRowIds[held.rows[at]],
+    current = session.data?.rowIds?.indexOf(rowId) ?? -1;
+  return {
+    fitObservation: held.rows[at] + 1,
+    fitted: held.fitted[at],
+    residual: held.residuals[at],
+    currentObservation: current < 0 ? null : current + 1,
+  };
+}
+
 export function modelAudit(session) {
   const { models, olderModels } = listedModels(session);
   const materials = models.map(({ model }) => fitMaterial(model));

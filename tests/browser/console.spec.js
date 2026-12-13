@@ -29,6 +29,67 @@ async function addAfter(card, kind) {
   await card.locator(".map-add").selectOption(kind);
 }
 
+test("fit-time diagnostic plot links sampled marks to surviving source rows", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 4
+generate x = _n
+generate y = 2 in 1
+replace y = 4 in 2
+replace y = 5 in 3
+replace y = 8 in 4
+regress y x
+estimates store initial
+gsort -x
+replace y = 100 in 2
+drop in 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+  );
+  await drawer(page, "models");
+  const diagnostic = page.locator(".console-model-diagnostics");
+  await diagnostic.locator("summary").click();
+  const plot = diagnostic.locator(".console-diagnostic-plot");
+  await expect(plot.locator("svg circle")).toHaveCount(4);
+  await expect(plot.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation 3: fitted 5.700, residual -0.7000. Current observation 1",
+  );
+  await plot.locator("svg circle").nth(1).scrollIntoViewIfNeeded();
+  const mark = await plot.locator("svg circle").nth(1).boundingBox();
+  await page.mouse.click(mark.x + mark.width + 7, mark.y + mark.height + 7);
+  await expect(plot.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation 2: fitted 3.800, residual 0.2000. Current observation 2",
+  );
+  await plot.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toHaveText("Showing browse in 2");
+  await plot.locator("svg circle").nth(3).click();
+  await expect(plot.locator(".console-diagnostic-readout")).toContainText(
+    "The source row is no longer in the current data.",
+  );
+  await expect(
+    plot.getByRole("button", { name: "View current row" }),
+  ).toBeHidden();
+  await plot.focus();
+  await plot.press("ArrowRight");
+  await expect(plot.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation 1",
+  );
+  const download = page.waitForEvent("download");
+  await plot.getByRole("button", { name: "Download plotted SVG" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("fit-time-residuals.svg");
+  const svg = await fs.readFile(await file.path(), "utf8");
+  expect(svg).toContain("Residuals against fitted values");
+  expect(svg.match(/<circle/g)).toHaveLength(4);
+  expect(svg).not.toContain('aria-hidden="true"');
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
 test("a saved classic Results preference opens the Night results view", async ({
   page,
 }) => {

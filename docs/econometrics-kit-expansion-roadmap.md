@@ -26,10 +26,13 @@ values, and a compact predictor-design fingerprint. For fixed-effects
 models, it also shows conditional within-panel variation for each estimated
 slope. Its pairwise comparison now plots the distinct source rows used only
 by either fit or shared by both, with exact counts and direct links to the
-rows unique to a fit. These measures make the fitted design easier to
+rows unique to a fit. A regression card now plots its fit-time residuals
+against fitted values and lets users inspect a source observation even after
+sorting or editing the current data. The plot is bounded and its axes retain
+the full fitted range. These measures make the fitted design easier to
 inspect, but none establishes exogeneity. The next slice should connect
-fit-time transformations and model diagnostics to the same comparison and
-graph state. The capability matrix distinguishes
+fit-time transformations and other estimators' diagnostics to the same
+comparison and graph state. The capability matrix distinguishes
 implemented, partial, independently verified, and planned behavior by
 estimator and option. A successful command or build does not fill a matrix
 cell by itself.
