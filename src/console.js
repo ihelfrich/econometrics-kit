@@ -1459,7 +1459,11 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     title.textContent = model.name;
     const fit = model.fit;
     compact.className = "console-model-compact";
-    compact.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.coefficientScale ? ` · ${model.coefficientScale} coefficients` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
+    const compactPrimary = document.createElement("span"),
+      compactSecondary = document.createElement("span");
+    compactPrimary.textContent = `${model.command || "model"} · outcome ${model.outcome || "unknown"} · reported N ${model.observations ?? "?"}`;
+    compactSecondary.textContent = `${model.covariance} covariance${model.clusters !== null ? ` · ${model.clusters} clusters` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.coefficientScale && model.coefficientScale !== "outcome units" ? ` · ${model.coefficientScale} coefficients` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
+    compact.append(compactPrimary, compactSecondary);
     facts.className = "console-model-facts";
     const addFact = (label, value) => {
       const entry = document.createElement("div"),
@@ -1932,6 +1936,42 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       });
       details.append(summary, content);
       item.append(details);
+    }
+    const destinations = [
+      ["Sample", ".console-sample-route", "sample"],
+      ["Terms", ".console-model-term-construction", "terms"],
+      ["Preparation", ".console-model-preparation", "preparation"],
+      ["Plot", ".console-model-diagnostics", "plot"],
+    ];
+    const available = destinations
+      .map(([label, selector, kind]) => ({
+        label,
+        kind,
+        target: item.querySelector(selector),
+      }))
+      .filter(({ target }) => target);
+    if (available.length > 1) {
+      const navigation = document.createElement("nav"),
+        caption = document.createElement("span");
+      navigation.className = "console-model-explore";
+      navigation.setAttribute("aria-label", `Explore ${model.name} fit`);
+      caption.textContent = "Explore this fit";
+      navigation.append(caption);
+      for (const { label, kind, target } of available) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `console-model-explore-${kind}`;
+        button.textContent = `${label} ↓`;
+        button.addEventListener("click", () => {
+          target.open = true;
+          target.querySelector("summary")?.focus({ preventScroll: true });
+          target.scrollIntoView({ block: "start" });
+        });
+        navigation.append(button);
+      }
+      (item.querySelector(".console-model-sample-overview") ?? facts).after(
+        navigation,
+      );
     }
     list.append(item);
   }

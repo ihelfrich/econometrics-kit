@@ -228,8 +228,12 @@ rename x z`);
   const card = page.locator(".console-model-card").filter({
       has: page.locator("strong", { hasText: "original" }),
     }),
-    details = card.locator(".console-model-term-construction");
-  await details.locator("summary").click();
+    details = card.locator(".console-model-term-construction"),
+    explore = card.getByRole("navigation", { name: "Explore original fit" });
+  await expect(explore.getByRole("button")).toHaveCount(4);
+  await explore.getByRole("button", { name: "Terms ↓" }).click();
+  await expect(details).toHaveAttribute("open", "");
+  await expect(details.locator("summary")).toBeFocused();
   await expect(details).toContainText(
     "They do not reconstruct earlier data cleaning",
   );
@@ -246,7 +250,9 @@ rename x z`);
     2,
   );
   const preparation = card.locator(".console-model-preparation");
-  await preparation.locator("summary").click();
+  await explore.getByRole("button", { name: "Preparation ↓" }).click();
+  await expect(preparation).toHaveAttribute("open", "");
+  await expect(preparation.locator("summary")).toBeFocused();
   await expect(preparation).toContainText("does not prove variable lineage");
   await expect(preparation.locator("li")).toHaveCount(5);
   await expect(preparation.locator("ol")).toContainText(
@@ -257,12 +263,30 @@ rename x z`);
     .getByRole("searchbox", { name: "Find preparation commands for original" })
     .fill("generate double x");
   await expect(preparation.locator("li")).toHaveCount(1);
+  await explore.getByRole("button", { name: "Sample ↓" }).click();
+  await expect(card.locator(".console-sample-route")).toHaveAttribute(
+    "open",
+    "",
+  );
+  await explore.getByRole("button", { name: "Plot ↓" }).click();
+  await expect(card.locator(".console-model-diagnostics")).toHaveAttribute(
+    "open",
+    "",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 780 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  for (const button of await explore.getByRole("button").all())
+    expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
 });
 
 test("a saved classic Results preference opens the Night results view", async ({
