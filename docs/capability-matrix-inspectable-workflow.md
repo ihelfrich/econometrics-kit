@@ -16,6 +16,22 @@ complete diagnostic for other estimators, is not a replacement for the existing
 is reopened. A clean rerun reconstructs the plot. Unit and browser checks cover
 the initial implementation; full device-class performance remains unmeasured.
 
+**Conditional OLS design variation (candidate):** Each estimated `regress`
+slope retains its fitted-sample raw RMS, RMS after projection on the other
+estimated predictors, and the remaining share of its weighted sum of squares.
+The calculation centers predictors when the fit includes a constant and uses
+sums of squares about zero under `nocons`. Omitted terms are excluded; a
+nonpositive or numerically invalid design quantity is shown as unavailable.
+These values belong to the saved fit, survive later edits and project ZIP
+export, and are labeled separately from the existing conditional within-panel
+variation for fixed effects. Independent weighted R projections agree within
+`1e-10` for analytic, probability, and frequency weight fixtures, including
+an uncentered `nocons` fit. Desktop and phone checks cover the Models drawer,
+accessibility, and narrow layouts. The measure describes separation among
+included predictors. It does not establish exogeneity, causal identification,
+estimator precision, or the validity of an inference method; it is not yet
+available for non-OLS estimators.
+
 Selecting a diagnostic point now marks its fitted and residual coordinates
 with guide lines and shows the observed outcome retained at fit beside the
 fitted value and residual. The equation in words explains that the residual is

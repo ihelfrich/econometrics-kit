@@ -104,6 +104,8 @@ test("project ZIP preserves fit-time model audit without restoring a live fit", 
   assert.equal(fitted.rc, 0);
   const audit = fitted.memory.modelAudit;
   assert.equal(audit.models.length, 2);
+  assert.equal(audit.models[0].conditionalVariation[0].term, "x");
+  assert.ok(audit.models[0].conditionalVariation[0].retainedShare > 0);
   const archive = projectZip(
     [{ name: "main.do", text: "display 1" }],
     [],
@@ -118,6 +120,10 @@ test("project ZIP preserves fit-time model audit without restoring a live fit", 
   assert.deepEqual(
     reopened.savedModelAudit.audit.models,
     audit.models.map(({ sampleMarkerChanged, ...fit }) => fit),
+  );
+  assert.deepEqual(
+    reopened.savedModelAudit.audit.models[0].conditionalVariation,
+    audit.models[0].conditionalVariation,
   );
   assert.deepEqual(
     reopened.savedModelAudit.audit.comparisons,

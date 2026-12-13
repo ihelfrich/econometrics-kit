@@ -3,6 +3,84 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("OLS conditional variation matches independent weighted projections and stays with the fit", () => {
+  // R reference: weighted.mean, then lm(x ~ z, weights=w) and lm(z ~ x,
+  // weights=w), each on these 24 rows. aw, pw, and fw share this fitted
+  // design when their positive weights are proportional.
+  const expected = [
+    ["x", 1.75865125438414, 0.8703246345345496, 0.2449080726200672],
+    ["z", 1.387576705280948, 0.6866865650035874, 0.2449080726200672],
+  ];
+  for (const weight of ["aw", "pw", "fw"]) {
+    const session = createConsoleSession();
+    const fit = session.run(`clear
+set obs 24
+generate double x = _n/4 + sin(_n)
+generate double z = .7*x + cos(_n/2)
+generate byte w = 1 + mod(_n,3)
+generate double y = 1 + .8*x - .4*z + sin(2*_n)
+quietly regress y x z [${weight}=w]
+estimates store weighted`);
+    assert.equal(fit.rc, 0, weight);
+    const original = fit.memory.modelAudit.models[0];
+    assert.equal(original.hasConstant, true);
+    assert.equal(original.conditionalVariation.length, 2);
+    for (const [index, [term, raw, conditional, share]] of expected.entries()) {
+      const held = original.conditionalVariation[index];
+      assert.equal(held.term, term);
+      assert.ok(
+        Math.abs(held.rawRms - raw) < 1e-10,
+        `${weight} ${term} raw RMS`,
+      );
+      assert.ok(
+        Math.abs(held.conditionalRms - conditional) < 1e-10,
+        `${weight} ${term} conditional RMS`,
+      );
+      assert.ok(
+        Math.abs(held.retainedShare - share) < 1e-10,
+        `${weight} ${term} retained share`,
+      );
+    }
+    assert.equal(session.run("gsort -x\nreplace z = z + 100 in 1").rc, 0);
+    assert.deepEqual(
+      session.run("display 1").memory.modelAudit.models[0].conditionalVariation,
+      original.conditionalVariation,
+    );
+  }
+});
+
+test("OLS without a constant uses uncentered design and omits nonestimated terms", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 24
+generate double x = _n/4 + sin(_n)
+generate double z = .7*x + cos(_n/2)
+generate byte w = 1 + mod(_n,3)
+generate double y = 1 + .8*x - .4*z + sin(2*_n)
+quietly regress y x z x [fw=w], nocons`);
+  assert.equal(fit.rc, 0);
+  const model = fit.memory.modelAudit.models[0];
+  assert.equal(model.hasConstant, false);
+  assert.deepEqual(
+    model.conditionalVariation.map((row) => row.term),
+    ["x", "z"],
+  );
+  // R reference: weighted residuals from lm(x ~ 0 + z, weights=w).
+  assert.ok(
+    Math.abs(model.conditionalVariation[0].rawRms - 3.560781814945674) < 1e-10,
+  );
+  assert.ok(
+    Math.abs(
+      model.conditionalVariation[0].conditionalRms - 0.9652370726711541,
+    ) < 1e-10,
+  );
+  assert.ok(
+    Math.abs(
+      model.conditionalVariation[0].retainedShare - 0.07348137276196098,
+    ) < 1e-10,
+  );
+});
+
 test("preparation trail belongs to each fit and records only completed commands", () => {
   const session = createConsoleSession();
   const first = session.run(`clear

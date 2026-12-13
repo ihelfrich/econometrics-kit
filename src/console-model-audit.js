@@ -190,6 +190,30 @@ function panelWithinVariation(model) {
   }
 }
 
+function regressionConditionalVariation(model) {
+  if (model.command !== "regress" || !Array.isArray(model.conditionalVariation))
+    return null;
+  try {
+    const space = coefficientSpace(model);
+    if (model.conditionalVariation.length !== space.entries.length) return null;
+    return space.entries.flatMap((entry, index) => {
+      if (entry.omitted || entry.name === "_cons" || !model.estimable?.[index])
+        return [];
+      const held = model.conditionalVariation[index];
+      return [
+        {
+          term: stripeName(entry),
+          rawRms: recorded(held?.rawRms),
+          conditionalRms: recorded(held?.conditionalRms),
+          retainedShare: recorded(held?.retainedShare),
+        },
+      ];
+    });
+  } catch {
+    return null;
+  }
+}
+
 function publicSampleAudit(model) {
   if (!model.sampleAudit) return null;
   // The per-row reason mask stays in the worker until a particular page is
@@ -856,6 +880,7 @@ export function modelAudit(session) {
       name,
       command: model.shownFit?.command ?? model.command ?? "",
       estimator: model.command ?? "",
+      hasConstant: model.command === "regress" ? model.constant === true : null,
       specification:
         typeof model.shownFit?.body === "string"
           ? `${model.shownFit.command} ${model.shownFit.body.trim()}`.trim()
@@ -937,6 +962,7 @@ export function modelAudit(session) {
       termConstruction: termConstruction(model, coefficientRows),
       preparationTrail: preparationTrail(model),
       withinVariation: panelWithinVariation(model),
+      conditionalVariation: regressionConditionalVariation(model),
       sample: material.sample,
     };
   });

@@ -1407,6 +1407,42 @@ export function fit(session, parsed, by) {
     position = new Map();
   kept.forEach((k, j) => position.set(columns.indexOf(active[k]), j));
   if (constant) position.set(names.length - 1, size - 1);
+  // Frisch-Waugh-Lovell: the inverse of the centered design Gram matrix
+  // identifies how much of each fitted predictor remains after the other
+  // fitted predictors. This summary belongs to the fit, so later edits and
+  // sorting cannot silently change its explanation. With nocons, the sums
+  // of squares are about zero rather than the sample mean.
+  const variationWeightTotal = w
+    ? compensated(w.length, (i) => w[i])
+    : obs.length;
+  const conditionalVariation = names.map((_, k) => {
+    const at = position.get(k);
+    if (k >= columns.length || at === undefined) return null;
+    const source = active.indexOf(columns[k]);
+    if (source < 0) return null;
+    const raw = gram[source]?.[source];
+    const inverseDiagonal = a[at]?.[at];
+    const conditional = 1 / inverseDiagonal;
+    const share = conditional / raw;
+    if (
+      !(variationWeightTotal > 0) ||
+      !(raw > 0) ||
+      !(inverseDiagonal > 0) ||
+      !Number.isFinite(variationWeightTotal) ||
+      !Number.isFinite(raw) ||
+      !Number.isFinite(inverseDiagonal) ||
+      !Number.isFinite(conditional) ||
+      !Number.isFinite(share) ||
+      share < -1e-8 ||
+      share > 1 + 1e-8
+    )
+      return null;
+    return {
+      rawRms: Math.sqrt(raw / variationWeightTotal),
+      conditionalRms: Math.sqrt(conditional / variationWeightTotal),
+      retainedShare: Math.max(0, Math.min(1, share)),
+    };
+  });
   const b = names.map((_, k) => {
       const at = position.get(k);
       return at === undefined
@@ -1512,6 +1548,7 @@ export function fit(session, parsed, by) {
     outcomeValues,
     fitDiagnostics,
     designFingerprint,
+    conditionalVariation,
     // Each sample row's analytic, sampling or importance weight (rescaled),
     // which margins averages with; frequency weights repeat the rows.
     ...(w ? { weights: w } : {}),
