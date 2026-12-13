@@ -181,10 +181,11 @@ test("new comparison addresses reload offline without a prior request for that q
 
 test("without JavaScript the reference download and reading links remain available", async ({
   browser,
+  baseURL,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:4173/MethodLab/");
+  await page.goto(new URL("/MethodLab/", baseURL).href);
   await expect(
     page.getByText(/The comparison controls require JavaScript/),
   ).toBeVisible();
