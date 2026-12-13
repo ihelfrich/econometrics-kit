@@ -1,0 +1,64 @@
+name: Verify Econometrics Kit release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kit-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chrome
+      - run: npm run format:check
+      - run: npm run check
+      - name: Package the checked source
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          const allowed = new Set(["assets/js/legacy-vendor.js", "assets/js/site.js"]);
+          const changed = execFileSync("git", ["diff", "--name-only"], { encoding: "utf8" }).trim().split("\n").filter(Boolean);
+          const unexpected = changed.filter(path => !allowed.has(path));
+          if (unexpected.length) throw new Error("Unexpected build changes: " + unexpected.join(", "));
+          NODE
+          git restore -- assets/js/legacy-vendor.js assets/js/site.js
+          node tools/package-site.mjs
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          const manifest = JSON.parse(fs.readFileSync("dist/site-package.json", "utf8"));
+          assert.equal(manifest.sourceCommit, process.env.SOURCE_SHA);
+          assert.equal(manifest.dirty, false);
+          assert.ok(manifest.files.length > 0);
+          console.log(`Clean package: ${manifest.files.length} files at ${manifest.sourceCommit}`);
+          NODE
+      - name: Save release package and check receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: econometrics-kit-${{ env.SOURCE_SHA }}
+          path: |
+            dist/
+            .build/receipts/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
