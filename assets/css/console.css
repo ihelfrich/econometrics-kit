@@ -195,14 +195,14 @@
   font-style: italic;
 }
 .hl-command {
-  color: #0f2f86;
+  color: var(--analysis);
   font-weight: 650;
 }
 .hl-string {
-  color: #8a3b12;
+  color: var(--warning);
 }
 .hl-macro {
-  color: #6b2c91;
+  color: var(--accent-dark);
 }
 .hl-number {
   color: #315e86;
@@ -3534,6 +3534,61 @@ th[aria-sort="descending"] .browse-sort::after {
   #console-variable-table tbody tr[hidden],
   #console-variable-table[hidden] {
     display: none;
+  }
+}
+
+/* Keep execution in reach while reading or editing a long phone script. */
+.console-editor .console-bar {
+  padding: 9px 12px;
+  border-bottom: 4px solid var(--flash);
+  background: var(--ink);
+}
+.console-editor .console-bar .quiet-button,
+.console-editor .console-bar .console-pick select,
+.console-editor .console-bar .console-menu > summary {
+  min-height: 36px;
+  border-color: #9da2a6;
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.console-editor .console-bar .primary-button {
+  min-height: 36px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--white);
+  font-weight: 750;
+}
+.console-editor .console-bar .primary-button:disabled {
+  background: #d39a8b;
+  border-color: #d39a8b;
+  color: var(--ink);
+}
+.console-editor .console-bar .console-jump,
+.console-editor .console-bar .console-model-jump:not([hidden]) {
+  background: var(--flash);
+  border-color: var(--flash);
+  color: var(--ink);
+  font-weight: 700;
+}
+.console-editor .console-bar :is(button, select, summary):focus-visible {
+  outline: 3px solid var(--flash);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .console-editor .console-bar {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    box-shadow: 0 5px 13px color-mix(in srgb, var(--ink) 24%, transparent);
+  }
+}
+@media (min-width: 901px) and (max-width: 1420px) {
+  .console-editor .console-bar {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .console-editor .console-pick select {
+    width: 145px;
   }
 }
 .console-label-toggle {
