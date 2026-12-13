@@ -2283,7 +2283,7 @@ test("a project has several do-files, a menu of patterns, and downloads as a fol
   await source.fill("generate lwage = ln(wage)\n");
   await page.locator(".console-tab", { hasText: "main.do" }).click();
   await source.fill(
-    'sysuse labor, clear\ndo "clean_data.do"\nsummarize lwage\n',
+    'quietly sysuse labor, clear\ndo "clean_data.do"\nsummarize lwage\n',
   );
   await page.locator("#console-run").click();
   await expect(status).toHaveText(/Ran \d+ commands/);
@@ -2323,8 +2323,9 @@ test("a project has several do-files, a menu of patterns, and downloads as a fol
     "analysis-project/README.txt",
   ])
     expect(text).toContain(name);
-  // On the student's computer sysuse becomes use of the copy in data/.
-  expect(text).toContain('use "data/labor.dta", clear');
+  // On the student's computer the quiet load keeps its prefix and uses
+  // the bundled dataset rather than this site's sysuse library.
+  expect(text).toContain('quietly use "data/labor.dta", clear');
   const portableScript = strFromU8(
     unzipSync(Buffer.concat(bytes))["analysis-project/main.do"],
   );
