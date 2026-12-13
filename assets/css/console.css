@@ -281,11 +281,24 @@
   color: var(--red);
   font-weight: 600;
 }
-#console-action-trail {
+#console-action-trail,
+#console-saved-model-audit {
   margin-top: 12px;
   border: 1px solid var(--pane-edge);
   border-radius: 8px;
   padding: 8px 12px;
+}
+#console-saved-model-audit-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 10px;
+  max-height: 32rem;
+  overflow: auto;
+}
+#console-saved-model-audit-content > p,
+#console-saved-model-audit-content > h4,
+#console-saved-model-audit-content > ul {
+  grid-column: 1 / -1;
 }
 #console-action-trail pre {
   max-height: 28rem;

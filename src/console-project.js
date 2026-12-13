@@ -49,6 +49,7 @@ function readme(
   hasEntered,
   hasTrail,
   hasReplay,
+  hasModelAudit,
 ) {
   const main = files.some((file) => file.name === "main.do")
     ? "main.do"
@@ -92,6 +93,11 @@ function readme(
           "  session/replay.json           exact inputs and expected outcomes for a clean rerun",
         ]
       : []),
+    ...(hasModelAudit
+      ? [
+          "  session/model-audit.json      fit-time model records and comparisons",
+        ]
+      : []),
     ...(hasResults
       ? ["  session/results.log    results from the exported session"]
       : []),
@@ -107,6 +113,9 @@ function readme(
       : "",
     hasReplay
       ? "The replay manifest preserves the inputs of the current session. In the Console,\nchoose Verify clean rerun to check the results, model audit, and final data in\na separate interpreter. Verification leaves the open session unchanged. If\nthe checks pass, choose Use verified session to work with the recreated data\nand models; Return to previous session is available in that browser tab.\nEarlier file versions absent from the main project folder are in\nsession/replay-data.bin."
+      : "",
+    hasModelAudit
+      ? "The model audit is a read-only snapshot of saved fit-time records. Opening\nthe ZIP does not restore live estimates. Verify and use a clean rerun to\nrecreate them."
       : "",
     "",
     "The Console implements a documented subset of commands. It is designed",
@@ -175,6 +184,7 @@ export function projectZip(
   results = "",
   trail = null,
   replay = null,
+  modelAudit = null,
 ) {
   if (typeof typed !== "string" || typed.includes("\0"))
     throw Error("Entered command history is not valid text.");
@@ -210,6 +220,26 @@ export function projectZip(
     if (replay.payload?.length)
       entries.push({ name: "session/replay-data.bin", data: replay.payload });
   }
+  const savedModelAudit = modelAudit?.models?.length
+    ? {
+        format: "econometrics-kit-model-audit",
+        formatVersion: 1,
+        engineVersion: packageInfo.version,
+        capturedAt: now.toISOString(),
+        audit: {
+          olderModels: modelAudit.olderModels ?? 0,
+          models: modelAudit.models.map(
+            ({ sampleMarkerChanged, ...fit }) => fit,
+          ),
+          comparisons: modelAudit.comparisons ?? [],
+        },
+      }
+    : null;
+  if (savedModelAudit)
+    entries.push({
+      name: "session/model-audit.json",
+      data: JSON.stringify(savedModelAudit, null, 2),
+    });
   entries.push({
     name: "session/project.json",
     data: JSON.stringify(
@@ -241,6 +271,7 @@ export function projectZip(
       hasEntered,
       !!trail?.sessions?.length,
       !!replay?.manifest,
+      !!savedModelAudit,
     ),
   });
   const archiveEntries = entries.map((entry) => ({
@@ -433,12 +464,42 @@ export function readProjectZip(bytes) {
       throw Error("The project replay manifest has invalid entries.");
   } else if (payload.length)
     throw Error("The project has replay data without its manifest.");
+  let savedModelAudit = null;
+  const auditBytes = contents.get("analysis-project/session/model-audit.json");
+  if (auditBytes) {
+    try {
+      savedModelAudit = JSON.parse(decoder.decode(auditBytes));
+    } catch {
+      throw Error("The saved model audit is unreadable.");
+    }
+    const audit = savedModelAudit.audit;
+    if (
+      savedModelAudit.format !== "econometrics-kit-model-audit" ||
+      savedModelAudit.formatVersion !== 1 ||
+      typeof savedModelAudit.engineVersion !== "string" ||
+      !Number.isFinite(Date.parse(savedModelAudit.capturedAt)) ||
+      !Array.isArray(audit?.models) ||
+      !audit.models.length ||
+      audit.models.length > 21 ||
+      !Array.isArray(audit.comparisons) ||
+      audit.comparisons.length > 210 ||
+      !audit.models.every(
+        (model) =>
+          model &&
+          typeof model.name === "string" &&
+          model.name.length <= 120 &&
+          typeof (model.specification ?? model.command) === "string",
+      )
+    )
+      throw Error("The saved model audit has invalid entries.");
+  }
   return {
     scripts,
     files,
     enteredCommands,
     actionHistory,
     replay,
+    savedModelAudit,
     engineVersion: manifest.engineVersion,
   };
 }

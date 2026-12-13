@@ -270,3 +270,15 @@ browser check exercises four fits, pair selection, all-model access, JSON
 content, a later data edit, phone layout, and accessibility; the naming
 regression check runs against the Console session. Numerical estimator
 verification remains in the estimator-specific reference fixtures.
+
+## Portable fit-time model audit (draft candidate)
+
+Project ZIPs include `session/model-audit.json` when at least one fit is
+available. The record carries the fit-time coefficients, sample route,
+covariance and weighting choices, warnings, and pair comparisons shown in the
+Models drawer. It omits `sampleMarkerChanged`, which describes the dataset at
+export time rather than the fit. Opening a ZIP shows the saved record in a
+read-only panel; it does not install saved fits in the interpreter. A verified
+clean rerun is still required to recreate live estimates. Older ZIPs without
+this optional file reopen normally. The export/reopen unit check and
+desktop/mobile browser workflow cover the snapshot and its distinct state.

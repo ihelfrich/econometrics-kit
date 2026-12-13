@@ -51,6 +51,7 @@ test("an exported project reopens with original commands and referenced data", (
   assert.equal(reopened.enteredCommands, "");
   assert.equal(reopened.actionHistory, null);
   assert.equal(reopened.replay, null);
+  assert.equal(reopened.savedModelAudit, null);
   const broken = archive.slice();
   broken[80] ^= 1;
   assert.throws(() => readProjectZip(broken), /checksum|complete|directory/);
@@ -61,6 +62,57 @@ test("an exported project reopens with original commands and referenced data", (
         zip([{ name: "analysis-project/../unsafe.do", data: "x" }]),
       ),
     /unsafe or duplicate name/,
+  );
+});
+
+test("project ZIP preserves fit-time model audit without restoring a live fit", () => {
+  const session = createConsoleSession();
+  const fitted = session.run(
+    "clear\nset obs 8\ngenerate x = _n\ngenerate y = x + mod(_n, 2)\nquietly regress y x\nestimates store first\nquietly regress y x if x <= 5\nestimates store second",
+  );
+  assert.equal(fitted.rc, 0);
+  const audit = fitted.memory.modelAudit;
+  assert.equal(audit.models.length, 2);
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1" }],
+    [],
+    new Date("2026-12-12T12:00:00Z"),
+    "",
+    "",
+    null,
+    null,
+    audit,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(
+    reopened.savedModelAudit.audit.models,
+    audit.models.map(({ sampleMarkerChanged, ...fit }) => fit),
+  );
+  assert.deepEqual(
+    reopened.savedModelAudit.audit.comparisons,
+    audit.comparisons,
+  );
+  assert.equal(reopened.savedModelAudit.engineVersion, reopened.engineVersion);
+  assert.match(
+    new TextDecoder().decode(unzip(archive).get("analysis-project/README.txt")),
+    /read-only snapshot/,
+  );
+  assert.equal(reopened.replay, null);
+  const invalid = zip([
+    {
+      name: "analysis-project/session/project.json",
+      data: JSON.stringify({
+        format: "econometrics-kit-project",
+        formatVersion: 1,
+        scripts: [{ name: "main.do", text: "display 1" }],
+        files: [],
+      }),
+    },
+    { name: "analysis-project/session/model-audit.json", data: "{}" },
+  ]);
+  assert.throws(
+    () => readProjectZip(invalid),
+    /model audit has invalid entries/,
   );
 });
 
