@@ -1,0 +1,26 @@
+/* Shared interface roles. Analytical series may use additional colors where
+   several groups must be distinguished. Keep a text or shape cue with color. */
+:root {
+  --ink: #202124;
+  --muted: #4f555d;
+  --paper: #f2f3f4;
+  --paper-deep: #c9cdd1;
+  --white: #fff;
+  --line: #c9cdd1;
+  --accent: #b43e1c;
+  --accent-dark: #8e2f16;
+  --accent-soft: #fff0e8;
+  --accent-2: #b43e1c;
+  --accent-3: #3d5f87;
+  --accent-4: #8a5a1e;
+  --flash: #ffca4b;
+  --warm: #fff3df;
+  --warning: #80520b;
+  --red: #a32927;
+  --series-1: #284f7b;
+  --series-2: #ad552d;
+  --series-3: #6f58a3;
+  --series-4: #8a5a1e;
+  --series-5: #526173;
+  --series-6: #8b4b70;
+}

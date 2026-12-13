@@ -1,42 +1,56 @@
 # Econometrics Kit visual system
 
-The interface uses a warm neutral field to keep tables, equations, and plots legible during long sessions. Marine blue carries navigation, links, selected controls, and model provenance. Copper marks a smaller number of important moments, including the logo's observed points. These hues sit on opposite sides of a muted blue–orange relationship: they distinguish actions from emphasis without making every card a colored surface.
+The interface uses a high-contrast grayscale foundation with a limited color
+overlay. The design takes a cue from [Stamen Toner's black-and-white map](https://stamen.com/work/maps-stamen-com/)
+structure, where a color overlay becomes easy to see. It does not use Stamen
+tiles, artwork, or branding. Dark navigation, clear rules, and restrained
+surfaces organize dense empirical work. Vermilion identifies actions and
+selected evidence; yellow marks one short phrase or active navigation state.
+Color should carry a specific change in meaning, never merely fill a card.
 
-| Role | Token | Color | Use |
-| --- | --- | --- | --- |
-| Main text | `--ink` | `#202b3a` | Headings, body, result labels |
-| Secondary text | `--muted` | `#526173` | Descriptions, metadata |
-| Page | `--paper` | `#f7f5f0` | Shared page background |
-| Primary action | `--accent` | `#284f7b` | Links, selected states, principal buttons |
-| Strong action | `--accent-dark` | `#1d3c60` | Hover and filled controls |
-| Quiet action | `--accent-soft` | `#eaf0f6` | Selected rows and restrained panels |
-| Emphasis | `--accent-2` | `#ad552d` | Editorial emphasis and one contrasting series |
-| Boundary | `--line` | `#d6dde4` | Dividers and input borders |
-| Warning | `--warning` | `#80520b` | Actual cautions, not decorative emphasis |
-| Error | `--red` | `#a32927` | Failed operations and invalid input |
+The shared UI tokens live in `assets/css/design-tokens.css`, imported by the
+tool stylesheet (`learn.css`) and content-library stylesheet (`site.css`).
 
-At normal text size, ink on paper has a contrast ratio of 13.1:1, muted text 5.8:1, blue links 7.7:1, and copper text 4.7:1. Night Results uses `#152437` behind `#e5edf6` text, with light blue commands and amber numeric emphasis. Color must never be the only cue for a sample exclusion, model warning, or selected state; retain text, shape, and accessible labels.
+| Role                 | Token           | Color     | Use                                         |
+| -------------------- | --------------- | --------- | ------------------------------------------- |
+| Main text and chrome | `--ink`         | `#202124` | Results, headings, navigation               |
+| Secondary text       | `--muted`       | `#4f555d` | Descriptions and metadata                   |
+| Work surface         | `--paper`       | `#f2f3f4` | Shared page background                      |
+| Primary action       | `--accent`      | `#b43e1c` | Links, selected controls, principal buttons |
+| Strong action        | `--accent-dark` | `#8e2f16` | Hover and pressed controls                  |
+| Quiet action         | `--accent-soft` | `#fff0e8` | Selected rows and restrained emphasis       |
+| Brief highlight      | `--flash`       | `#ffca4b` | Active navigation and the home headline     |
+| Boundary             | `--line`        | `#c9cdd1` | Dividers and input borders                  |
+| Warning              | `--warning`     | `#80520b` | Actual cautions                             |
+| Error                | `--red`         | `#a32927` | Failed operations and invalid input         |
 
-Working cards and the header use white against the warm paper, which gives dense tables and controls a clear edge. Model charts retain categorical series colors and legends so their data remain distinguishable. Reserve green for a true success state, never a primary action or product surface. Keep existing saved `classic` Results preferences readable as Night Results; persist new selections as `night`.
+At normal text size, ink on paper has a contrast ratio of 14.49:1, muted text
+6.78:1, and vermilion links 5.18:1. White on a vermilion button is 5.76:1;
+yellow on the dark header is 10.58:1. The black-and-white base makes a small
+amount of color more salient through simultaneous contrast. Keep all selection,
+exclusion, warning, and comparison states identifiable with text, shape, or
+position as well. The Night Results choice retains its own dark scheme, and a
+saved `classic` Results preference still opens as Night Results.
 
 ## Data graphics and observation inspection
 
-Default graph series use marine blue (`#284f7b`), copper (`#ad552d`), violet
-(`#6f58a3`), ochre (`#8a5a1e`), slate (`#526173`), and plum (`#8b4b70`) in that
-order. Neighboring series differ in hue and lightness. Every one of these
-colors has at least 5.10:1 contrast against white and 4.68:1 against paper;
-thin lines, opacity, and overplotting still need chart-level review. Identify
-series with labels, legends, or accessible descriptions because color alone
-cannot carry statistical meaning.
+Categorical statistical charts retain six distinct series colors: marine blue
+(`#284f7b`), copper (`#ad552d`), violet (`#6f58a3`), ochre (`#8a5a1e`), slate
+(`#526173`), and rose (`#8b4b70`). They are separate from the shell's action
+color because a six-group graph cannot use one interface accent. The runtime
+palette in `src/runtime/graph-palette.js` matches the `--series-*` tokens.
+Explicit graph color names and options retain their established meanings.
+Series require labels, legends, or accessible descriptions; hue alone cannot
+carry statistical meaning.
 
-The shared CSS roles live in `assets/css/learn.css`, and
-`src/runtime/graph-palette.js` supplies matching colors to runtime graphs,
-margins plots, and downloadable coefficient SVGs. Explicit graph color names
-and options retain their established meanings; the new sequence changes only
-default colors.
+The landing scatterplot intentionally uses dark marks and a vermilion selected
+mark, like a color overlay on a monochrome base. A reader can select a
+fictional observation by pointer, Enter, or Space. One Tab stop enters the
+plot, and arrow keys move between observations. A live text line reports the
+selected values. Transparent hit areas support touch; when areas overlap, the
+pointer selects the nearest visible mark.
 
-In the landing scatterplot, a reader can select a fictional observation by
-pointer, Enter, or Space. One Tab stop enters the plot, and arrow keys move
-between observations. Copper marks the selection, and a live text line reports
-its values. Transparent hit areas support touch. If neighboring areas overlap,
-the pointer selects the nearest visible mark.
+Graphics in the Console keep honest scales, uncertainty, legends, and exported
+colors. A later chart pass should evaluate line styles, symbol shapes, and
+accessible descriptions for analyses with many groups. The visual shell alone
+does not establish that every chart is distinguishable for every viewer.

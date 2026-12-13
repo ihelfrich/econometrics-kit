@@ -870,7 +870,7 @@
   margin-top: 30px;
   padding-top: 16px;
   font-size: 10px;
-  color: #61718a;
+  color: var(--muted);
   line-height: 1.8;
 }
 .lab-error {

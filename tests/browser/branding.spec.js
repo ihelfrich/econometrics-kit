@@ -118,10 +118,10 @@ test("the main tools and reference share a palette and a usable Console route on
   }
   for (const color of colors) expect(color).toEqual(colors[0]);
   expect(colors[0]).toMatchObject({
-    paper: "rgb(247, 245, 240)",
-    ink: "rgb(32, 43, 58)",
-    muted: "#526173",
-    header: "rgb(255, 255, 255)",
+    paper: "rgb(242, 243, 244)",
+    ink: "rgb(32, 33, 36)",
+    muted: "#4f555d",
+    header: "rgb(32, 33, 36)",
   });
   for (const route of ["/Labs/", "/MethodLab/", "/CodeLibrary/"]) {
     await page.goto(route);
@@ -179,4 +179,24 @@ test("the main tools and reference share a palette and a usable Console route on
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
   expect(audit.violations).toEqual([]);
+});
+
+test("the high-contrast visual system keeps representative workflows accessible", async ({
+  page,
+}) => {
+  for (const route of ["/", "/Learn/", "/Console/", "/Labs/", "/Workspace/"]) {
+    await page.goto(route);
+    if (route === "/Console/")
+      await expect(page.locator("#console-status")).toHaveText("Ready.");
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(
+      results.violations.map((violation) => ({
+        route,
+        id: violation.id,
+        targets: violation.nodes.map((node) => node.target),
+      })),
+    ).toEqual([]);
+  }
 });

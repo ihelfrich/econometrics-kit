@@ -1,22 +1,5 @@
+@import url("./design-tokens.css");
 :root {
-  --ink: #202b3a;
-  --muted: #526173;
-  --accent: #284f7b;
-  --accent-dark: #1d3c60;
-  --accent-soft: #eaf0f6;
-  /* The same six chart colours are exported by runtime/graph-palette.js. */
-  --series-1: #284f7b;
-  --series-2: #ad552d;
-  --series-3: #6f58a3;
-  --series-4: #8a5a1e;
-  --series-5: #526173;
-  --series-6: #8b4b70;
-  --paper: #f7f5f0;
-  --line: #d6dde4;
-  --white: #fff;
-  --warm: #f7ebdc;
-  --warning: #80520b;
-  --red: #a32927;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --heading: var(--sans);
@@ -95,7 +78,7 @@ h3 {
 code {
   font-family: var(--mono);
   font-size: 0.9em;
-  background: #eaf0f6;
+  background: #e7e9eb;
   padding: 2px 5px;
   border-radius: 3px;
 }
@@ -138,7 +121,7 @@ button svg {
   align-items: center;
   padding: 0 32px;
   gap: 44px;
-  background: #fbfcf8;
+  background: #fff;
 }
 .wordmark {
   display: flex;
@@ -264,10 +247,10 @@ button svg {
   margin: 2px 0;
   font-size: 12px;
   line-height: 1.4;
-  color: #526173;
+  color: var(--muted);
 }
 .lesson-link:hover {
-  background: #eaf0f6;
+  background: #e7e9eb;
 }
 .lesson-link[aria-current="step"] {
   background: var(--accent);
@@ -290,7 +273,7 @@ button svg {
   margin-top: 5px;
 }
 .explore-button {
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   border-radius: 6px;
   text-align: left;
   padding: 13px 11px;
@@ -299,7 +282,7 @@ button svg {
   grid-template-columns: 1fr auto;
   font-size: 12px;
   font-weight: 600;
-  background: #fafbf7;
+  background: #fff;
 }
 .explore-button[aria-pressed="true"] {
   border-color: var(--accent);
@@ -349,7 +332,7 @@ button svg {
 }
 .step-progress span {
   height: 4px;
-  background: #d6dde4;
+  background: var(--line);
   flex: 1;
   border-radius: 5px;
 }
@@ -454,7 +437,7 @@ button svg {
   border: 0;
   background: transparent;
   padding: 14px 12px;
-  color: #1d3c60;
+  color: var(--accent-dark);
   border-radius: 6px;
   tab-size: 2;
 }
@@ -491,7 +474,7 @@ button svg {
 }
 .quiet-button:hover:not(:disabled) {
   background: #f3f6f9;
-  border-color: #bccabb;
+  border-color: #aeb3b8;
 }
 .text-button {
   padding: 0;
@@ -509,11 +492,11 @@ button svg {
 .exercise-check {
   font-size: 12px;
   margin: 16px 0;
-  color: #526173;
+  color: var(--muted);
 }
 .exercise-check.success {
   color: var(--accent);
-  background: #eaf0f6;
+  background: #e7e9eb;
   padding: 10px 12px;
   border-radius: 5px;
 }
@@ -552,7 +535,7 @@ button svg {
   margin: 3px 0 0;
 }
 .answer-option:has(input:checked) {
-  background: #eaf0f6;
+  background: #e7e9eb;
   border-color: #9db2c9;
 }
 .answer-feedback {
@@ -635,10 +618,10 @@ button svg {
   align-items: center;
 }
 .synthetic-badge {
-  color: #526173;
-  background: #eaf0f6;
+  color: var(--muted);
+  background: #e7e9eb;
   padding: 3px 7px;
-  border: 1px solid #d6dde4;
+  border: 1px solid var(--line);
   border-radius: 4px;
 }
 .view-tabs {
@@ -681,22 +664,22 @@ button svg {
 .data-table th {
   position: sticky;
   top: 0;
-  background: #eaf0f6;
-  color: #526173;
+  background: #e7e9eb;
+  color: var(--muted);
   z-index: 1;
   text-align: right;
   font-weight: 500;
-  border-bottom: 1px solid #c7d2de;
+  border-bottom: 1px solid #bfc3c8;
 }
 .data-table th:first-child {
   width: 35px;
-  color: #83917f;
+  color: #4f555d;
   text-align: center;
 }
 .data-table td,
 .data-table th {
   padding: 8px 11px;
-  border-bottom: 1px solid #ecf0e9;
+  border-bottom: 1px solid #e7e9eb;
   text-align: right;
 }
 .data-table th button {
@@ -718,11 +701,11 @@ button svg {
   color: #8a6115;
 }
 .data-table tr.highlighted {
-  background: #eaf0f6;
+  background: #e7e9eb;
 }
 .data-table td.new-column,
 .data-table th.new-column {
-  background: #eaf0f6;
+  background: #e7e9eb;
 }
 .variable-detail {
   border: 1px solid var(--line);
@@ -732,7 +715,7 @@ button svg {
   font-size: 11px;
   color: var(--muted);
   line-height: 1.65;
-  background: #fafbf7;
+  background: #fff;
 }
 .variable-detail strong {
   color: var(--ink);
@@ -799,7 +782,7 @@ button svg {
 .result-text {
   font-size: 11px;
   line-height: 1.65;
-  color: #526173;
+  color: var(--muted);
 }
 .result-error {
   font-size: 12px;
@@ -818,7 +801,7 @@ button svg {
   font-size: 11px;
   font-weight: 500;
   color: var(--muted);
-  border-bottom: 1px solid #b9c8b5;
+  border-bottom: 1px solid #c9cdd1;
   text-align: right;
 }
 .result-table td,
@@ -880,7 +863,7 @@ button svg {
 }
 .result-annotation {
   font-size: 11px;
-  background: #eaf0f6;
+  background: #e7e9eb;
   border-left: 2px solid #9db2c9;
   padding: 10px 12px;
   margin: 13px 0 0;
@@ -896,8 +879,8 @@ button svg {
 .empty-state {
   padding: 50px 25px;
   text-align: center;
-  background: #f7f9f2;
-  border: 1px dashed #cbd6c5;
+  background: #f2f3f4;
+  border: 1px dashed #c9cdd1;
   border-radius: 7px;
   color: var(--muted);
   font-size: 13px;
@@ -928,21 +911,21 @@ button svg {
   height: auto;
   display: block;
   background: #f9fbfd;
-  border: 1px solid #d6dde4;
+  border: 1px solid var(--line);
   border-radius: 6px;
 }
 .plot text {
   font-family: var(--mono);
   font-size: 10px;
-  fill: #526173;
+  fill: var(--muted);
 }
 .plot .axis-title {
   font-family: var(--sans);
   font-size: 11px;
-  fill: #202b3a;
+  fill: var(--ink);
 }
 .plot .gridline {
-  stroke: #d6dde4;
+  stroke: var(--line);
   stroke-width: 1;
 }
 .plot .dot {
@@ -1103,8 +1086,8 @@ dialog .reference-group {
   margin: 20px 0;
 }
 .completed-panel {
-  background: #eaf0f6;
-  border: 1px solid #c7d2de;
+  background: #e7e9eb;
+  border: 1px solid #bfc3c8;
   border-radius: 7px;
   padding: 16px;
   margin: 18px 0;
@@ -1389,6 +1372,7 @@ dialog .reference-group {
     grid-template-columns: 47px 1fr 60px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1440,7 +1424,7 @@ dialog .reference-group {
 }
 .data-table th:first-child,
 .data-table td:first-child {
-  color: #526173;
+  color: var(--muted);
 }
 /* Keep the result immediately before its interpretation on narrow screens. */
 .skip-link:not(:focus) {
@@ -1530,7 +1514,7 @@ dialog .reference-group {
   background: var(--accent-soft);
 }
 .lesson-link[aria-current="step"] {
-  background: #eaf0f6;
+  background: #e7e9eb;
   color: var(--accent-dark);
   border-left-color: var(--accent);
   box-shadow: none;
@@ -1578,7 +1562,7 @@ dialog .reference-group {
   display: block;
   min-height: 150px;
   background: #fff;
-  border-color: #c7d2de;
+  border-color: #bfc3c8;
   border-radius: 4px 4px 0 0;
   overflow: hidden;
   box-shadow: none;
@@ -1631,8 +1615,8 @@ dialog .reference-group {
   padding: 0 12px;
 }
 .cm-editor .cm-executed {
-  border-left: 2px solid #284f7b;
-  background: #eaf0f6;
+  border-left: 2px solid var(--accent);
+  background: #e7e9eb;
 }
 .cm-editor .cm-execution-error {
   border-left: 2px solid #bd3f3b;
@@ -1643,7 +1627,7 @@ dialog .reference-group {
   background: #dbe8f5 !important;
 }
 .cm-editor .cm-tooltip {
-  border-color: #c7d2de;
+  border-color: #bfc3c8;
   background: #fff;
   color: var(--ink);
   font-size: 12px;
@@ -1661,7 +1645,7 @@ dialog .reference-group {
   gap: 10px;
   padding: 5px 9px;
   background: var(--paper);
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   border-top: 0;
   color: var(--muted);
   font: 10px/1.5 var(--mono);
@@ -1669,7 +1653,7 @@ dialog .reference-group {
 .editor-actions #run {
   background: #fff;
   color: var(--accent-dark);
-  border-color: #c7d2de;
+  border-color: #bfc3c8;
 }
 .editor-actions #run:hover {
   background: var(--accent-soft);
@@ -1694,7 +1678,7 @@ dialog .reference-group {
 .editor-actions.run-together #run-line {
   background: #fff;
   color: var(--accent-dark);
-  border-color: #c7d2de;
+  border-color: #bfc3c8;
 }
 .editor-actions.run-together #run-line:hover {
   background: var(--accent-soft);
@@ -1721,14 +1705,14 @@ dialog .reference-group {
   color: var(--muted);
 }
 .data-table tbody tr:nth-child(even) {
-  background: #fafbf7;
+  background: #fff;
 }
 .data-table .changed-cell {
   background: #fff1c8 !important;
   box-shadow: inset 0 -2px #bd8624;
 }
 .data-table .new-column {
-  background: #eaf0f6;
+  background: #e7e9eb;
 }
 .data-table tr.highlighted {
   background: #dbe8f5;
@@ -1826,7 +1810,7 @@ dialog .reference-group {
     display: block;
     width: 100%;
     min-width: 0;
-    border: 1px solid #c7d2de;
+    border: 1px solid #bfc3c8;
     border-radius: 4px;
     padding: 9px 28px 9px 10px;
     background: #fff;
@@ -1872,7 +1856,7 @@ dialog .reference-group {
     min-height: 44px;
     margin-top: 10px;
     padding: 9px 12px;
-    border: 1px solid #c7d2de;
+    border: 1px solid #bfc3c8;
     border-radius: 4px;
     background: var(--white);
     color: var(--accent-dark);
@@ -1970,7 +1954,7 @@ dialog .reference-group {
 .track-select {
   width: 100%;
   min-height: 42px;
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   border-radius: 5px;
   background: #fff;
   color: var(--ink);
@@ -2022,7 +2006,7 @@ dialog .reference-group {
   width: min(100%, 260px);
   min-height: 46px;
   padding: 9px 12px;
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   border-radius: 5px;
   background: #fff;
   color: var(--ink);
@@ -2143,7 +2127,7 @@ dialog .reference-group {
   min-height: 40px;
   width: 100%;
   min-width: 0;
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   background: #fff;
   color: var(--ink);
   border-radius: 4px;
@@ -2164,7 +2148,7 @@ dialog .reference-group {
   overflow-wrap: anywhere;
 }
 .csv-status {
-  color: #284f7b;
+  color: var(--accent);
   font-size: 13px;
 }
 .csv-status.error,
@@ -2295,7 +2279,7 @@ dialog .reference-group {
 #data-pagination input {
   width: 55px;
   padding: 6px;
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   border-radius: 4px;
   font: inherit;
 }
@@ -2343,4 +2327,55 @@ dialog .reference-group {
     flex: 0 0 auto;
     white-space: nowrap;
   }
+}
+
+/* Toner-inspired chrome: strong grayscale structure leaves the accent for
+   decisions and observations. Results and equations keep quiet surfaces. */
+.app-header {
+  background: var(--ink);
+  border-bottom-color: var(--ink);
+}
+.app-header .wordmark,
+.app-header nav a,
+.app-header > .header-start {
+  color: #f5f5f3;
+}
+.app-header nav a:hover,
+.app-header nav a[aria-current],
+.app-header > .header-start:hover {
+  color: var(--flash);
+}
+.app-header nav a[aria-current] {
+  border-bottom-color: var(--flash);
+}
+.app-header > .quiet-button {
+  border-color: #82878d;
+  background: transparent;
+  color: #f5f5f3;
+}
+.app-header > .quiet-button:hover:not(:disabled) {
+  border-color: var(--flash);
+  background: #323437;
+}
+.learning-sidebar {
+  background: #e7e9eb;
+}
+.workspace-grid {
+  border-color: #aeb3b8;
+}
+.lesson-link:hover,
+.data-table th,
+.step-progress span.done {
+  background: #d9dcdf;
+}
+.lesson-link[aria-current="step"] {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: inset 4px 0 var(--flash);
+}
+.step-progress span.active {
+  background: var(--accent);
+}
+.quiet-button:hover:not(:disabled) {
+  border-color: var(--ink);
 }
