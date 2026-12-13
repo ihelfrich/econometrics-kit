@@ -4719,7 +4719,7 @@ window.addEventListener("beforeunload", (event) => {
   event.returnValue = "";
 });
 /** Takes files from the picker or a drop. Returns what to tell the student. */
-async function takeFiles(list, { autoLoad = true } = {}) {
+async function takeFiles(list, { autoLoad = true, report = null } = {}) {
   const notes = [],
     scripts = [];
   let loaded = "",
@@ -4778,6 +4778,7 @@ async function takeFiles(list, { autoLoad = true } = {}) {
       // A file added again is the last added, as the status says.
       uploads.delete(name);
       uploads.set(name, { blob: file, made: false });
+      report?.accepted.push({ sourceName: file.name, name });
       const kept = await shelve(name, file);
       showVariables(result.memory);
       notes.push(
@@ -4801,6 +4802,11 @@ async function takeFiles(list, { autoLoad = true } = {}) {
   }
   if (scripts.length) {
     const added = addDoFiles(scripts);
+    for (let i = 0; i < scripts.length; i++)
+      report?.accepted.push({
+        sourceName: scripts[i].name,
+        name: added.names[i],
+      });
     notes.push(
       `Opened ${added.names.join(", ")} in the do-file editor.`,
       ...added.notes,
@@ -4828,6 +4834,16 @@ async function takeFiles(list, { autoLoad = true } = {}) {
   if (notes.length) status.textContent = notes.join(" ");
   return notes;
 }
+// The host site's practice bridge uses this acknowledged handoff. A browser
+// drop still follows the same path, but cannot report which files were kept.
+window.econometricsKitImportFiles = async (files) => {
+  if (!Array.isArray(files) || !files.every((file) => file instanceof File))
+    throw Error("The handoff did not provide browser files.");
+  await startupReady;
+  const report = { accepted: [] };
+  const notes = await takeFiles(files, { report });
+  return { ...report, notes };
+};
 /** The files kept from earlier visits, given to the new session. */
 async function restoreFiles() {
   shelf = await openShelf();
