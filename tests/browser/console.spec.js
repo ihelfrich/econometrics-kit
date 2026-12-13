@@ -245,6 +245,18 @@ rename x z`);
   await expect(details.locator(".console-model-term-list > div")).toHaveCount(
     2,
   );
+  const preparation = card.locator(".console-model-preparation");
+  await preparation.locator("summary").click();
+  await expect(preparation).toContainText("not a complete history or lineage");
+  await expect(preparation.locator("li")).toHaveCount(5);
+  await expect(preparation.locator("ol")).toContainText(
+    "generate double x = _n/4",
+  );
+  await expect(preparation.locator("ol")).not.toContainText("rename x z");
+  await preparation
+    .getByRole("searchbox", { name: "Find preparation commands for original" })
+    .fill("generate double x");
+  await expect(preparation.locator("li")).toHaveCount(1);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -2301,6 +2313,14 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
       construction: "A constant equal to 1",
       status: "estimated",
     },
+  ]);
+  expect(
+    savedAudit.audit.models[0].preparationTrail.commands.map(
+      (entry) => entry.text,
+    ),
+  ).toEqual([
+    'import delimited using "panel.csv", clear',
+    'import delimited using "panel.csv", clear asdouble',
   ]);
 
   const context = await page.context().browser().newContext();

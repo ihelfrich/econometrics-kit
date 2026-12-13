@@ -1682,6 +1682,48 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       details.append(summary, intro, search, count, list);
       item.append(details);
     }
+    if (model.preparationTrail?.total) {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        intro = document.createElement("p"),
+        search = document.createElement("input"),
+        count = document.createElement("p"),
+        list = document.createElement("ol"),
+        { commands, omitted } = model.preparationTrail;
+      details.className = "console-model-preparation";
+      summary.textContent = "Data preparation before this fit";
+      intro.textContent =
+        "Selected completed preparation commands are shown in execution order, as expanded when they ran. This is a recent command trail, not a complete history or lineage of each variable. Inspect imported files, earlier datasets, unlisted command types, and commands that changed data before failing separately.";
+      search.type = "search";
+      search.placeholder = "Find a variable or command";
+      search.setAttribute(
+        "aria-label",
+        `Find preparation commands for ${model.name}`,
+      );
+      count.className = "console-model-term-count";
+      list.className = "console-model-preparation-list";
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase(),
+          matching = commands.filter((entry) =>
+            entry.text.toLocaleLowerCase().includes(query),
+          );
+        list.replaceChildren();
+        for (const entry of matching) {
+          const row = document.createElement("li"),
+            code = document.createElement("code");
+          code.textContent = entry.text;
+          row.append(code);
+          if (entry.shortened)
+            row.append(" · command shortened at 1,000 characters");
+          list.append(row);
+        }
+        count.textContent = `${matching.length} recorded ${matching.length === 1 ? "command" : "commands"} match${omitted ? ` · ${omitted} earlier ${omitted === 1 ? "command is" : "commands are"} outside this view` : ""}.`;
+      };
+      search.addEventListener("input", render);
+      render();
+      details.append(summary, intro, search, count, list);
+      item.append(details);
+    }
     for (const message of model.warnings ?? []) {
       const warning = document.createElement("p");
       warning.className = "console-model-sample-warning";

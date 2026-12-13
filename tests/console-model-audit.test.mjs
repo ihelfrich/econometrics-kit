@@ -3,6 +3,54 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("preparation trail belongs to each fit and records only completed commands", () => {
+  const session = createConsoleSession();
+  const first = session.run(`clear
+set obs 8
+generate x = _n
+generate y = 1 + x
+regress y x
+estimates store first`);
+  assert.equal(first.rc, 0);
+  const original = first.memory.modelAudit.models[0].preparationTrail;
+  assert.deepEqual(
+    original.commands.map((entry) => entry.text),
+    ["clear", "set obs 8", "generate x = _n", "generate y = 1 + x"],
+  );
+  assert.equal(original.omitted, 0);
+  assert.equal(
+    session.run("capture replace missing = 1\nreplace x = 20 in 1").rc,
+    0,
+  );
+  const second = session.run("regress y x\nestimates store second");
+  assert.equal(second.rc, 0);
+  const [oldFit, newFit] = second.memory.modelAudit.models;
+  assert.deepEqual(oldFit.preparationTrail, original);
+  assert.equal(newFit.preparationTrail.total, original.total + 1);
+  assert.equal(
+    newFit.preparationTrail.commands.at(-1).text,
+    "replace x = 20 in 1",
+  );
+  assert.ok(
+    !newFit.preparationTrail.commands.some((entry) =>
+      entry.text.includes("missing = 1"),
+    ),
+  );
+});
+
+test("preparation view reports its bounded command history", () => {
+  const session = createConsoleSession();
+  const commands = ["clear", "set obs 4", "generate x = _n", "generate y = x"];
+  for (let i = 0; i < 68; i++) commands.push(`replace x = ${i} in 1`);
+  const fit = session.run(`${commands.join("\n")}\nregress y x`);
+  assert.equal(fit.rc, 0);
+  const trail = fit.memory.modelAudit.models[0].preparationTrail;
+  assert.equal(trail.total, commands.length);
+  assert.equal(trail.commands.length, 60);
+  assert.equal(trail.omitted, commands.length - 60);
+  assert.equal(trail.commands.at(-1).text, "replace x = 67 in 1");
+});
+
 test("term recipes preserve fit-time factors and interactions after source variables change", () => {
   const session = createConsoleSession();
   const fit = session.run(`clear

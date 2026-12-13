@@ -945,6 +945,45 @@
 .console-model-term-status.is-omitted {
   color: var(--red);
 }
+.console-model-preparation {
+  margin: 10px 0 5px;
+  padding-top: 8px;
+  border-top: 2px solid var(--analysis);
+  font-size: 12px;
+}
+.console-model-preparation > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.console-model-preparation > p {
+  line-height: 1.5;
+}
+.console-model-preparation input[type="search"] {
+  width: min(100%, 390px);
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+.console-model-preparation-list {
+  margin: 10px 0 0;
+  padding-left: 28px;
+  max-height: 300px;
+  overflow: auto;
+}
+.console-model-preparation-list li {
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.console-model-preparation-list li + li {
+  margin-top: 6px;
+}
 .console-compare-method-note {
   margin: 12px 0 4px;
   font-size: 12px;

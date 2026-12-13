@@ -33,8 +33,10 @@ probabilities and response residuals; Poisson adds mean counts and response
 residuals. The plot is bounded and its axes retain the full fitted range.
 The Models drawer also spells out each retained continuous, categorical,
 interaction, and constant term from fit-time structure, marking reference
-and omitted terms. It does not yet reconstruct earlier data-cleaning
-commands. These measures make the fitted design easier to
+and omitted terms. Each fit now retains a bounded, searchable trail of
+completed data-preparation commands. The trail exposes formulas and cleaning
+steps as executed but is not yet a verified variable-dependency graph, and
+failed commands may still have changed data. These measures make the fitted design easier to
 inspect, but none establishes exogeneity. The next slice should connect
 fit-time transformations and other estimators' diagnostics to the same
 comparison and graph state. The capability matrix distinguishes

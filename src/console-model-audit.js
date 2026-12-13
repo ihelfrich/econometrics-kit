@@ -142,6 +142,26 @@ function termConstruction(model, coefficientRows) {
   }
 }
 
+function preparationTrail(model) {
+  const held = model.preparationTrail;
+  if (
+    !held ||
+    !Number.isSafeInteger(held.total) ||
+    held.total < 0 ||
+    !Array.isArray(held.commands) ||
+    held.commands.length > held.total
+  )
+    return null;
+  return {
+    total: held.total,
+    omitted: held.total - held.commands.length,
+    commands: held.commands.map((entry) => ({
+      text: entry.text,
+      shortened: entry.shortened === true,
+    })),
+  };
+}
+
 function panelWithinVariation(model) {
   if (
     model.command !== "xtreg" ||
@@ -915,6 +935,7 @@ export function modelAudit(session) {
           : null,
       coefficients: coefficientRows,
       termConstruction: termConstruction(model, coefficientRows),
+      preparationTrail: preparationTrail(model),
       withinVariation: panelWithinVariation(model),
       sample: material.sample,
     };

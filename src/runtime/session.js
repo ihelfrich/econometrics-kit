@@ -88,6 +88,48 @@ const READ_ONLY = new Set([
   "correlate",
   "tabstat",
 ]);
+// A bounded record of completed commands that could have prepared the data
+// for a later fit. This is an execution trail, not inferred variable lineage.
+const PREPARATION_COMMANDS = new Set([
+  "clear",
+  "use",
+  "import",
+  "set",
+  "generate",
+  "replace",
+  "egen",
+  "rename",
+  "drop",
+  "keep",
+  "recode",
+  "encode",
+  "decode",
+  "destring",
+  "tostring",
+  "merge",
+  "append",
+  "reshape",
+  "collapse",
+  "preserve",
+  "restore",
+  "xtset",
+  "tsset",
+]);
+const MAX_PREPARATION_COMMANDS = 60;
+function recordPreparation(session, name, body, expanded) {
+  if (
+    !PREPARATION_COMMANDS.has(name) ||
+    (name === "set" && !/^obs(?:ervations)?\b/i.test(body))
+  )
+    return;
+  const trail = session.preparationTrail;
+  trail.total++;
+  trail.commands.push({
+    text: expanded.slice(0, 1000),
+    shortened: expanded.length > 1000,
+  });
+  if (trail.commands.length > MAX_PREPARATION_COMMANDS) trail.commands.shift();
+}
 
 // The prefixes a block may carry (quietly {, capture noisily foreach ... {),
 // and the loops that follow them.
@@ -788,6 +830,7 @@ export class Session {
     this.programs = new Map();
     this.settings = { level: 95, seed: 123456789, linesize: 79 };
     this.preserved = [];
+    this.preparationTrail = { total: 0, commands: [] };
     this.rc = 0;
     this.steps = 0;
     this.temporary = 0;
@@ -2157,6 +2200,13 @@ export class Session {
       // The variables the fit's columns read, known by name, so that a
       // command after it reads them as the data now have them.
       if (model && model !== before) nameFitVariables(model, this.data);
+      if (model && model !== before && !model.preparationTrail)
+        model.preparationTrail = {
+          total: this.preparationTrail.total,
+          commands: this.preparationTrail.commands.map((entry) => ({
+            ...entry,
+          })),
+        };
       if (model && model !== before && !model.fitData) {
         // Only fits that can still be replayed are kept: the active one
         // and those stored.
@@ -2210,6 +2260,7 @@ export class Session {
             !splitAtComma(body)[0].trim()))
       )
         this.results.r = tableResults(this, model, body, command.name);
+      recordPreparation(this, command.name, body, text);
       return value;
     }
     if (this.programs.has(word)) {
