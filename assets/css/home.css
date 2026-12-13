@@ -838,3 +838,9 @@
     margin-top: 24px;
   }
 }
+
+@media (max-width: 720px) {
+  .home .app-header > nav[aria-label="Main navigation"] {
+    display: none;
+  }
+}

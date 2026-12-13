@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="../assets/css/labs.css" />
   </head>
   <body class="lab-app lab-hub-app">
-    <a class="skip-link" href="#labs-main">Skip to the list of labs</a>
+    <a class="skip-link" href="#labs-main">Skip to analysis labs</a>
     <header class="app-header">
       <a href="../" class="wordmark"
         ><img
@@ -32,250 +32,345 @@
     </header>
     <main id="labs-main" class="lab-page lab-hub" tabindex="-1">
       <header class="lab-hub-heading">
+        <p class="lab-hub-kicker">Five ways into empirical work</p>
         <h1>Analysis labs</h1>
         <p>
-          Each lab takes one part of empirical work and lets you change the data
-          underneath it. Four are experiments on small simulated datasets. The
-          fifth is a whole project, carried out in the Econometrics Kit command
-          workspace. The labs keep their data on your device and export the data
-          and analysis scripts, so you can continue the work elsewhere.
+          Change an assumption, trace a record, or build a model. Four labs let
+          you experiment with built-in or simulated data; the fifth takes a
+          firm-year panel through a complete analysis. Each one gives you data
+          and commands to carry into your own work.
         </p>
+        <div class="lab-hub-heading-facts" aria-label="About these labs">
+          <span><strong>04</strong> experiments</span>
+          <span><strong>01</strong> complete project</span>
+          <span>Runs in your browser</span>
+        </div>
       </header>
 
       <ol class="lab-hub-list" aria-label="The five labs">
         <li class="lab-card">
           <p class="lab-card-number" aria-hidden="true">01</p>
           <div class="lab-card-body">
-            <p class="lab-card-kind">Open experiment</p>
+            <p class="lab-card-kind">
+              Open experiment <span>· About 20 min</span>
+            </p>
             <h2><a href="Regression/">Regression and adjustment</a></h2>
+            <div
+              class="lab-card-visual lab-card-visual-regression"
+              role="img"
+              aria-label="Schematic: z is related to x and predicts y, while x also predicts y. Adjusting for z changes which variation identifies the x coefficient."
+            >
+              <span class="lab-visual-label"
+                >WHAT IDENTIFIES THE COEFFICIENT?</span
+              >
+              <span class="lab-visual-causal"
+                ><b>z</b><span class="lab-visual-branch">↔</span><b>x</b
+                ><span class="lab-visual-arrow">→</span><b>y</b></span
+              >
+              <span class="lab-visual-foot"
+                ><i>z</i> also predicts <i>y</i>. What changes when you
+                adjust?</span
+              >
+            </div>
             <p>
-              Set the direct effects of x and z, their correlation and the
-              noise, and draw a sample. The lab fits the regression with and
-              without z, shows the same observations in the raw scatterplot and
-              in the partial-regression plot, splits the gap between the two
-              coefficients into its omitted-variable parts, and lets you take
-              one observation out to see how far the estimates depend on it.
+              Change the relationship among <i>x</i>, <i>z</i>, and <i>y</i>.
+              Watch the coefficient move between raw and adjusted regressions,
+              then remove one observation to test its influence.
             </p>
           </div>
-          <dl class="lab-card-facts">
-            <div>
-              <dt>You work with</dt>
-              <dd>
-                A simulated sample. You choose the parameters, the sample size
-                and the seed.
-              </dd>
-            </div>
-            <div>
-              <dt>Time</dt>
-              <dd>About 20 minutes.</dd>
-            </div>
-            <div>
-              <dt>Before you start</dt>
-              <dd>
-                The <a href="../Learn/#regression">regression lesson</a> in
-                Practice, if regression output is new to you.
-              </dd>
-            </div>
-            <div>
-              <dt>In your analysis script</dt>
-              <dd>
-                <code>regress</code>, <code>avplot</code>,
-                <code>predict</code> for leverage and Cook's distance.
-              </dd>
-            </div>
-          </dl>
+          <details class="lab-card-details">
+            <summary>Data, prerequisites, and commands</summary>
+            <dl class="lab-card-facts">
+              <div>
+                <dt>You work with</dt>
+                <dd>
+                  A simulated sample. You choose the parameters, the sample size
+                  and the seed.
+                </dd>
+              </div>
+              <div>
+                <dt>Time</dt>
+                <dd>About 20 minutes.</dd>
+              </div>
+              <div>
+                <dt>Before you start</dt>
+                <dd>
+                  The <a href="../Learn/#regression">regression lesson</a> in
+                  Practice, if regression output is new to you.
+                </dd>
+              </div>
+              <div>
+                <dt>In your analysis script</dt>
+                <dd>
+                  <code>regress</code>, <code>avplot</code>,
+                  <code>predict</code> for leverage and Cook's distance.
+                </dd>
+              </div>
+            </dl>
+          </details>
         </li>
 
         <li class="lab-card">
           <p class="lab-card-number" aria-hidden="true">02</p>
           <div class="lab-card-body">
-            <p class="lab-card-kind">Open experiment</p>
+            <p class="lab-card-kind">
+              Open experiment <span>· About 25 min</span>
+            </p>
             <h2><a href="Inference/">Uncertainty and repeated samples</a></h2>
+            <div
+              class="lab-card-visual lab-card-visual-inference"
+              role="img"
+              aria-label="Schematic: three confidence intervals from repeated samples, two containing the set coefficient and one missing it."
+            >
+              <span class="lab-visual-label"
+                >WILL THE INTERVAL COVER THE TRUTH?</span
+              >
+              <span class="lab-visual-intervals"
+                ><i></i><i></i><i></i><b></b
+              ></span>
+              <span class="lab-visual-foot">Draw again. Count the misses.</span>
+            </div>
             <p>
-              Fit one regression with conventional, heteroskedasticity-robust
-              and cluster-robust standard errors. Then draw up to 2,000 new
-              samples from the same population and count how often each interval
-              contains the coefficient you set, with the Monte Carlo error of
-              that count.
+              Compare conventional, robust, and cluster-robust intervals. Draw
+              repeated samples and see how often each interval contains the
+              coefficient you set.
             </p>
           </div>
-          <dl class="lab-card-facts">
-            <div>
-              <dt>You work with</dt>
-              <dd>
-                Simulated grouped data. You choose the number of groups, the
-                rows in each and how the errors behave.
-              </dd>
-            </div>
-            <div>
-              <dt>Time</dt>
-              <dd>About 25 minutes.</dd>
-            </div>
-            <div>
-              <dt>Before you start</dt>
-              <dd>
-                The <a href="../Learn/#inference">inference lesson</a> in
-                Practice. Lab 01 helps but is not required.
-              </dd>
-            </div>
-            <div>
-              <dt>In your analysis script</dt>
-              <dd>
-                <code>regress</code> with <code>vce(robust)</code> and
-                <code>vce(cluster)</code>, <code>simulate</code>.
-              </dd>
-            </div>
-          </dl>
+          <details class="lab-card-details">
+            <summary>Data, prerequisites, and commands</summary>
+            <dl class="lab-card-facts">
+              <div>
+                <dt>You work with</dt>
+                <dd>
+                  Simulated grouped data. You choose the number of groups, the
+                  rows in each and how the errors behave.
+                </dd>
+              </div>
+              <div>
+                <dt>Time</dt>
+                <dd>About 25 minutes.</dd>
+              </div>
+              <div>
+                <dt>Before you start</dt>
+                <dd>
+                  The <a href="../Learn/#inference">inference lesson</a> in
+                  Practice. Lab 01 helps but is not required.
+                </dd>
+              </div>
+              <div>
+                <dt>In your analysis script</dt>
+                <dd>
+                  <code>regress</code> with <code>vce(robust)</code> and
+                  <code>vce(cluster)</code>, <code>simulate</code>.
+                </dd>
+              </div>
+            </dl>
+          </details>
         </li>
 
         <li class="lab-card">
           <p class="lab-card-number" aria-hidden="true">03</p>
           <div class="lab-card-body">
             <p class="lab-card-kind">
-              Three guided investigations, or open exploration
+              Guided or open <span>· About 15 min per investigation</span>
             </p>
             <h2><a href="Data/">Merge and reshape</a></h2>
+            <div
+              class="lab-card-visual lab-card-visual-data"
+              role="img"
+              aria-label="Schematic: records from two source tables meet on a shared key; matched and unmatched rows remain visible."
+            >
+              <span class="lab-visual-label"
+                >WHERE DID THIS ROW COME FROM?</span
+              >
+              <span class="lab-visual-tables"
+                ><b>Orders <small>id · amount</small></b
+                ><em>+</em><b>Customers <small>id · region</small></b
+                ><strong>→</strong
+                ><b>Matched? <small>trace each id</small></b></span
+              >
+              <span class="lab-visual-foot"
+                >Follow the key, then inspect the exceptions.</span
+              >
+            </div>
             <p>
-              Follow single records from their source tables to the result.
-              Change the keys, the relationship you declare or the layout, and
-              see which rows and cells the merge keeps, which keys are
-              duplicated or unmatched, and where two sources disagree about the
-              same value.
+              Follow records from their source tables into the result. Change a
+              key or layout and inspect duplicated, unmatched, and conflicting
+              values.
             </p>
           </div>
-          <dl class="lab-card-facts">
-            <div>
-              <dt>You work with</dt>
-              <dd>
-                Small built-in tables, such as orders and customers, or scores
-                and attendance by term.
-              </dd>
-            </div>
-            <div>
-              <dt>Time</dt>
-              <dd>
-                About 15 minutes for each investigation; 17 checked tasks in
-                all.
-              </dd>
-            </div>
-            <div>
-              <dt>Before you start</dt>
-              <dd>
-                The lesson on
-                <a href="../Learn/#data-quality">keys and duplicate records</a>
-                in Practice.
-              </dd>
-            </div>
-            <div>
-              <dt>In your analysis script</dt>
-              <dd>
-                <code>merge 1:1</code>, <code>m:1</code> and <code>1:m</code>,
-                <code>reshape long</code> and <code>wide</code>,
-                <code>isid</code>.
-              </dd>
-            </div>
-          </dl>
+          <details class="lab-card-details">
+            <summary>Data, prerequisites, and commands</summary>
+            <dl class="lab-card-facts">
+              <div>
+                <dt>You work with</dt>
+                <dd>
+                  Small built-in tables, such as orders and customers, or scores
+                  and attendance by term.
+                </dd>
+              </div>
+              <div>
+                <dt>Time</dt>
+                <dd>
+                  About 15 minutes for each investigation; 17 checked tasks in
+                  all.
+                </dd>
+              </div>
+              <div>
+                <dt>Before you start</dt>
+                <dd>
+                  The lesson on
+                  <a href="../Learn/#data-quality"
+                    >keys and duplicate records</a
+                  >
+                  in Practice.
+                </dd>
+              </div>
+              <div>
+                <dt>In your analysis script</dt>
+                <dd>
+                  <code>merge 1:1</code>, <code>m:1</code> and <code>1:m</code>,
+                  <code>reshape long</code> and <code>wide</code>,
+                  <code>isid</code>.
+                </dd>
+              </div>
+            </dl>
+          </details>
         </li>
 
         <li class="lab-card">
           <p class="lab-card-number" aria-hidden="true">04</p>
           <div class="lab-card-body">
             <p class="lab-card-kind">
-              Three guided investigations, or open exploration
+              Guided or open <span>· About 20 min per investigation</span>
             </p>
             <h2><a href="IV/">Instrumental variables</a></h2>
+            <div
+              class="lab-card-visual lab-card-visual-iv"
+              role="img"
+              aria-label="Schematic: instrument z shifts treatment x, which affects outcome y. A dashed direct path from z to y represents an exclusion failure."
+            >
+              <span class="lab-visual-label">WHAT IF EXCLUSION FAILS?</span>
+              <span class="lab-visual-iv-path"
+                ><b>z</b><i>→</i><b>x</b><i>→</i><b>y</b><em>z ⤏ y</em></span
+              >
+              <span class="lab-visual-foot"
+                >Change strength and the direct path.</span
+              >
+            </div>
             <p>
-              Follow an instrument from the first stage and the reduced form to
-              the IV ratio. Weaken the instrument, or let it affect the outcome
-              directly, and compare what two-stage least squares and the
-              Anderson–Rubin confidence set report with the coefficient you set.
+              Trace the first stage, reduced form, and IV estimate. Weaken the
+              instrument or break exclusion, then compare the resulting
+              estimates and confidence set.
             </p>
           </div>
-          <dl class="lab-card-facts">
-            <div>
-              <dt>You work with</dt>
-              <dd>
-                A simulated sample. You choose the strength of the instrument,
-                any exclusion failure, the sample size and the seed.
-              </dd>
-            </div>
-            <div>
-              <dt>Time</dt>
-              <dd>
-                About 20 minutes for each investigation; 16 checked tasks in
-                all.
-              </dd>
-            </div>
-            <div>
-              <dt>Before you start</dt>
-              <dd>
-                The omitted-variable argument in
-                <a href="Regression/">lab 01</a>.
-              </dd>
-            </div>
-            <div>
-              <dt>In your analysis script</dt>
-              <dd>
-                <code>ivregress 2sls</code>, with the first stage and reduced
-                form as <code>regress</code>.
-              </dd>
-            </div>
-          </dl>
+          <details class="lab-card-details">
+            <summary>Data, prerequisites, and commands</summary>
+            <dl class="lab-card-facts">
+              <div>
+                <dt>You work with</dt>
+                <dd>
+                  A simulated sample. You choose the strength of the instrument,
+                  any exclusion failure, the sample size and the seed.
+                </dd>
+              </div>
+              <div>
+                <dt>Time</dt>
+                <dd>
+                  About 20 minutes for each investigation; 16 checked tasks in
+                  all.
+                </dd>
+              </div>
+              <div>
+                <dt>Before you start</dt>
+                <dd>
+                  The omitted-variable argument in
+                  <a href="Regression/">lab 01</a>.
+                </dd>
+              </div>
+              <div>
+                <dt>In your analysis script</dt>
+                <dd>
+                  <code>ivregress 2sls</code>, with the first stage and reduced
+                  form as <code>regress</code>.
+                </dd>
+              </div>
+            </dl>
+          </details>
         </li>
 
         <li class="lab-card">
           <p class="lab-card-number" aria-hidden="true">05</p>
           <div class="lab-card-body">
-            <p class="lab-card-kind">Guided project in twelve checked steps</p>
+            <p class="lab-card-kind">
+              Complete project <span>· Two to three hours</span>
+            </p>
             <h2>
               <a href="Project/"
                 >A firm-year panel, from merged file to results table</a
               >
             </h2>
+            <div
+              class="lab-card-visual lab-card-visual-project"
+              role="img"
+              aria-label="Schematic: import a firm-year panel, define the sample, fit models, compare them, and export the project."
+            >
+              <span class="lab-visual-label"
+                >TAKE THE WHOLE ANALYSIS THROUGH</span
+              >
+              <span class="lab-visual-steps"
+                ><b>Import</b><i>→</i><b>Sample</b><i>→</i><b>Fit</b><i>→</i
+                ><b>Compare</b><i>→</i><b>Export</b></span
+              >
+              <span class="lab-visual-foot"
+                >Twelve checked steps; one continuing session.</span
+              >
+            </div>
             <p>
-              Take a merged firm-year file to a table of five models: lags under
-              <code>xtset</code>, a sample defined once, winsorizing by hand, a
-              clustered regression, firm fixed effects and a Poisson model that
-              keeps the zeros. Each step gives you analysis lines to complete,
-              runs them in a session that carries over from step to step, and
-              checks the result in the data.
+              Take a firm-year file from import to a five-model table. Write the
+              script yourself as you define the sample, handle tails, fit panel
+              models, compare results, and export the project.
             </p>
           </div>
-          <dl class="lab-card-facts">
-            <div>
-              <dt>You work with</dt>
-              <dd>
-                A firm-year panel simulated from a fixed seed, or your own
-                <code>.dta</code> or <code>.csv</code> file with the same
-                columns. Your file is read in this browser and is not uploaded.
-              </dd>
-            </div>
-            <div>
-              <dt>Time</dt>
-              <dd>
-                Two to three hours. Progress on the simulated panel is kept in
-                this browser.
-              </dd>
-            </div>
-            <div>
-              <dt>Before you start</dt>
-              <dd>
-                The lesson on
-                <a href="../Learn/#do-files">reproducible do-files</a> in
-                Practice. Labs 01 to 03 cover the ideas it uses.
-              </dd>
-            </div>
-            <div>
-              <dt>In your analysis script</dt>
-              <dd>
-                <code>xtset</code>, <code>egen</code>, <code>_pctile</code>,
-                <code>regress</code> with <code>vce(cluster)</code>,
-                <code>areg</code>, <code>poisson</code>,
-                <code>estimates table</code>, <code>logit</code>,
-                <code>margins</code>.
-              </dd>
-            </div>
-          </dl>
+          <details class="lab-card-details">
+            <summary>Data, prerequisites, and commands</summary>
+            <dl class="lab-card-facts">
+              <div>
+                <dt>You work with</dt>
+                <dd>
+                  A firm-year panel simulated from a fixed seed, or your own
+                  <code>.dta</code> or <code>.csv</code> file with the same
+                  columns. Your file is read in this browser and is not
+                  uploaded.
+                </dd>
+              </div>
+              <div>
+                <dt>Time</dt>
+                <dd>
+                  Two to three hours. Progress on the simulated panel is kept in
+                  this browser.
+                </dd>
+              </div>
+              <div>
+                <dt>Before you start</dt>
+                <dd>
+                  The lesson on
+                  <a href="../Learn/#do-files">reproducible do-files</a> in
+                  Practice. Labs 01 to 03 cover the ideas it uses.
+                </dd>
+              </div>
+              <div>
+                <dt>In your analysis script</dt>
+                <dd>
+                  <code>xtset</code>, <code>egen</code>, <code>_pctile</code>,
+                  <code>regress</code> with <code>vce(cluster)</code>,
+                  <code>areg</code>, <code>poisson</code>,
+                  <code>estimates table</code>, <code>logit</code>,
+                  <code>margins</code>.
+                </dd>
+              </div>
+            </dl>
+          </details>
         </li>
       </ol>
 

@@ -34,6 +34,7 @@ test("the hub lists the five labs and each link opens its lab", async ({
   await page.goto("/Labs/");
   await expect(page.locator("h1")).toHaveText("Analysis labs");
   await expect(page.locator(".lab-card")).toHaveCount(5);
+  await expect(page.getByRole("img", { name: /Schematic:/ })).toHaveCount(5);
   await expect(
     page.locator('.app-header nav a[aria-current="page"]'),
   ).toHaveText("Analysis labs");
@@ -58,13 +59,18 @@ test("the hub lists the five labs and each link opens its lab", async ({
   }
 });
 
-test("the hub fits a phone and a desktop and passes the accessibility scan", async ({
+test("the hub fits phones and a desktop and passes the accessibility scan", async ({
   page,
 }) => {
-  for (const width of [360, 768, 1280]) {
+  for (const width of [320, 360, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/Labs/");
     await expect(page.locator(".lab-card")).toHaveCount(5);
+    const details = page.locator(".lab-card-details").first();
+    await details.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(details).toHaveAttribute("open", "");
+    await expect(details.locator("dt")).toHaveCount(4);
     expect(await overflow(page)).toBe(0);
     const audit = await new AxeBuilder({ page }).analyze();
     expect(audit.violations).toEqual([]);

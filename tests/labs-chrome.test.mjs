@@ -103,7 +103,7 @@ test("the hub lists the five labs in order and each target exists", () => {
 
 test("lab stylesheets share the breakpoints and leave the chrome to labs.css", () => {
   const allowed = {
-    "labs.css": ["600", "720", "850", "1180", "1600"],
+    "labs.css": ["600", "850", "1000", "1180", "1600"],
     "inference.css": ["600", "850", "1180"],
     "data-lab.css": ["850", "1180"],
     "iv.css": ["850", "1180"],

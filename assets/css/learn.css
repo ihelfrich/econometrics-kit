@@ -2310,16 +2310,14 @@ dialog .reference-group {
   }
 }
 
-/* Keep the same one-row route between Practice, Console and the reference
-   areas on phones. A visible scroll bar signals that more destinations follow. */
+/* Keep the source links usable when scripts are unavailable on phones. */
 @media (max-width: 720px) {
   .app-header {
     position: relative;
   }
   .app-header nav {
     height: 44px;
-    width: calc(100% - 88px);
-    margin-left: 44px;
+    width: 100%;
     min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -2332,47 +2330,6 @@ dialog .reference-group {
   .app-header nav a {
     flex: 0 0 auto;
     white-space: nowrap;
-  }
-  .app-nav-earlier,
-  .app-nav-more {
-    position: absolute;
-    bottom: 13px;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--flash);
-    border-radius: 2px;
-    background: var(--ink);
-    color: var(--flash);
-    font-size: 20px;
-    line-height: 1;
-  }
-  .app-nav-earlier {
-    left: 17px;
-  }
-  .app-nav-more {
-    right: 17px;
-  }
-  .app-nav-earlier:hover:not(:disabled),
-  .app-nav-more:hover:not(:disabled) {
-    background: var(--flash);
-    color: var(--ink);
-  }
-  .app-nav-earlier:disabled,
-  .app-nav-more:disabled {
-    border-color: #777b80;
-    color: #a4a8ac;
-    cursor: default;
-  }
-  .app-nav-earlier[hidden],
-  .app-nav-more[hidden] {
-    display: none;
-  }
-  .home .app-nav-earlier,
-  .home .app-nav-more {
-    bottom: 0;
   }
 }
 
@@ -2473,5 +2430,85 @@ dialog .reference-group {
 @media (prefers-reduced-motion: reduce) {
   .app-header nav a {
     transition: none;
+  }
+}
+
+/* Phone navigation: one explicit route chooser in place of clipped links. */
+.app-header > .app-nav-menu {
+  display: none;
+}
+@media (max-width: 720px) {
+  body .app-header > nav[aria-label="Main navigation"] {
+    display: none;
+  }
+  .app-header > .app-nav-menu {
+    display: block;
+    order: 2;
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  .app-header .app-nav-menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid var(--flash);
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    list-style: none;
+  }
+  .app-header .app-nav-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .app-header .app-nav-current {
+    font-size: 13px;
+    font-weight: 750;
+  }
+  .app-header .app-nav-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--flash);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .app-header .app-nav-menu[open] .app-nav-chevron {
+    transform: rotate(180deg);
+  }
+  .app-header .app-nav-menu-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 0 12px;
+  }
+  .app-header .app-nav-menu-links a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 9px 12px;
+    border: 1px solid #697077;
+    color: var(--paper);
+    background: #24282b;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-decoration: none;
+  }
+  .app-header .app-nav-menu-links a[aria-current] {
+    border-color: var(--flash);
+    color: var(--ink);
+    background: var(--flash);
+  }
+  .app-header .app-nav-menu-links a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    border-color: var(--signal-cyan);
+  }
+  .app-header .app-nav-menu :focus-visible {
+    outline: 3px solid var(--flash);
+    outline-offset: 2px;
   }
 }

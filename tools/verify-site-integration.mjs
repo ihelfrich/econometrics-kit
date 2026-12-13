@@ -163,8 +163,9 @@ try {
           document.documentElement.clientWidth,
       })),
     );
+    await page.locator(".app-nav-menu summary").click();
     await page
-      .getByRole("navigation", { name: "Main navigation" })
+      .locator(".app-nav-menu")
       .getByRole("link", { name: "Console" })
       .click();
     assert.equal(
@@ -172,7 +173,7 @@ try {
       "/learn/econometrics-kit/Console/",
     );
     assert.equal(
-      await page.locator('.app-header nav a[aria-current="page"]').innerText(),
+      await page.locator(".app-nav-menu .app-nav-current").innerText(),
       "Console",
     );
   }
