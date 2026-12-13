@@ -1532,6 +1532,12 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     models = audit.models ?? [],
     comparisons = audit.comparisons ?? [];
   root.replaceChildren();
+  const coefficientTools = $("console-model-tools"),
+    coefficientTable = $("console-coefficient-table");
+  // With one fit, put its three familiar coefficient rows within the first
+  // inspection screen. For pairs, show the sample and change evidence first.
+  if (models.length === 1) root.before(coefficientTools, coefficientTable);
+  else root.after(coefficientTools, coefficientTable);
   const inspect = $("console-inspect-models");
   const jump = $("console-inspect-from-editor");
   $("console-compare-jump").hidden = comparisons.length === 0;

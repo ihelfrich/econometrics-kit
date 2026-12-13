@@ -382,9 +382,13 @@ The map reads the same fit-time pair and model records as the narrative and
 JSON; it does not recompute an estimator or infer a causal effect from a
 matched label. A matching predictor fingerprint can collide, and individual
 coefficient intervals are not intervals for the difference between fits.
+With one fit, the coefficient table now precedes its detailed card so the
+default model's three terms remain in the first phone inspection view.
 The browser checks cover partial and zero overlap, pair switching, the
-expanded narrative, phone layout, and accessibility. The presentation is a
-draft candidate, not a demonstrated improvement from user observation.
+expanded narrative, phone layout, and accessibility. The regression lab's
+small descriptive labels now use the shared muted text role with sufficient
+contrast. The presentation is a draft candidate, not a demonstrated
+improvement from user observation.
 
 When the two fits use different source rows, the pairwise summary now reads
 the other fit's recorded exclusion mask for each row used only by the first.
