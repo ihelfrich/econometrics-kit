@@ -610,6 +610,86 @@ export function sampleExclusions(
   };
 }
 
+/** Rows used by one fit but not the other, in the first fit's original order.
+ * Keep row identities inside the worker; the interface receives only fit and
+ * current observation numbers, plus the other fit's recorded exclusion. */
+export function pairSampleRows(
+  session,
+  { modelIndex, modelName, otherIndex, otherName, from = 0, count = 50 },
+) {
+  const listed = listedModels(session).models,
+    first = listed[modelIndex],
+    other = listed[otherIndex];
+  if (
+    first?.name !== modelName ||
+    other?.name !== otherName ||
+    modelIndex === otherIndex ||
+    !Number.isInteger(from) ||
+    from < 0
+  )
+    throw new Error("This model pair is unavailable; open Models again.");
+  const firstMaterial = fitMaterial(first.model),
+    otherMaterial = fitMaterial(other.model),
+    ids = firstMaterial.fitRowIds,
+    fitRows = firstMaterial.fitSample,
+    otherSample = otherMaterial.sample;
+  if (!firstMaterial.sample || !otherSample || !ids || !fitRows)
+    throw new Error(
+      "Fit-time sample identities are unavailable for this pair.",
+    );
+  const limit = Math.min(50, Math.max(1, Math.floor(Number(count) || 50))),
+    otherIds = otherMaterial.fitRowIds,
+    codes = otherMaterial.exclusionReason,
+    stages = otherMaterial.sampleAudit
+      ? sampleStageSteps(otherMaterial.sampleAudit)
+      : null,
+    validRoute =
+      codes instanceof Uint8Array &&
+      codes.length === otherIds?.length &&
+      stages?.every(([n]) => Number.isSafeInteger(n) && n >= 0) &&
+      stages.reduce((sum, [n]) => sum + n, 0) ===
+        otherMaterial.sampleAudit.rowsInMemory -
+          otherMaterial.sampleAudit.distinctUsed,
+    reasonByStage = new Map(
+      validRoute ? stages.map(([, reason, stage]) => [stage, reason]) : [],
+    );
+  const rows = [];
+  let total = 0;
+  for (const fitRow of fitRows) {
+    const rowId = ids[fitRow];
+    if (rowId === undefined || otherSample.has(rowId)) continue;
+    if (total >= from && rows.length < limit)
+      rows.push({ fitObservation: fitRow + 1, rowId });
+    total++;
+  }
+  const currentIds = session.data?.rowIds,
+    wanted = new Map(rows.map(({ rowId }, k) => [rowId, k]));
+  if (otherIds)
+    for (let i = 0; i < otherIds.length; i++) {
+      const k = wanted.get(otherIds[i]);
+      if (k !== undefined)
+        rows[k].reason =
+          reasonByStage.get(codes?.[i]) ??
+          "fit-time exclusion reason unavailable";
+    }
+  for (const row of rows)
+    row.reason ??= "not present in the other fit's source data";
+  if (currentIds?.length === session.data.n)
+    for (let i = 0; i < currentIds.length; i++) {
+      const k = wanted.get(currentIds[i]);
+      if (k !== undefined) rows[k].currentObservation = i + 1;
+    }
+  return {
+    total,
+    from,
+    rows: rows.map(({ fitObservation, currentObservation, reason }) => ({
+      fitObservation,
+      currentObservation: currentObservation ?? null,
+      reason,
+    })),
+  };
+}
+
 export function modelAudit(session) {
   const { models, olderModels } = listedModels(session);
   const materials = models.map(({ model }) => fitMaterial(model));

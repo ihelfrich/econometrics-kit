@@ -60,6 +60,60 @@ estimates store narrow`);
   );
 });
 
+test("pairwise row drill-down keeps fit-time reasons after sorting and dropping data", () => {
+  const session = createConsoleSession();
+  const fitted = session.run(`clear
+set obs 8
+generate x = _n
+generate y = 2*x
+generate z = x
+replace z = . in 7
+quietly regress y x
+estimates store broad
+quietly regress y x z if _n<=7
+estimates store narrow`);
+  assert.equal(fitted.rc, 0);
+  const request = {
+    modelIndex: 0,
+    modelName: "broad",
+    otherIndex: 1,
+    otherName: "narrow",
+  };
+  assert.deepEqual(session.pairSampleRows({ ...request, count: 1 }), {
+    total: 2,
+    from: 0,
+    rows: [
+      {
+        fitObservation: 7,
+        currentObservation: 7,
+        reason: "missing outcome or predictor value",
+      },
+    ],
+  });
+  const changed = session.run("gsort -x\ndrop in 1");
+  assert.equal(changed.rc, 0);
+  assert.deepEqual(session.pairSampleRows({ ...request, from: 1 }), {
+    total: 2,
+    from: 1,
+    rows: [
+      {
+        fitObservation: 8,
+        currentObservation: null,
+        reason: "outside this command's if, in, or by selection",
+      },
+    ],
+  });
+  assert.deepEqual(session.pairSampleRows({ ...request, count: 1 }).rows[0], {
+    fitObservation: 7,
+    currentObservation: 1,
+    reason: "missing outcome or predictor value",
+  });
+  assert.throws(
+    () => session.pairSampleRows({ ...request, otherName: "changed" }),
+    /model pair is unavailable/,
+  );
+});
+
 test("pairwise panel attrition distinguishes missing IDs from a different source dataset", () => {
   const session = createConsoleSession();
   const panel = session.run(`clear
@@ -96,6 +150,26 @@ estimates store other_data`);
       count: 5,
     },
   ]);
+  assert.deepEqual(
+    session.pairSampleRows({
+      modelIndex: 2,
+      modelName: "other_data",
+      otherIndex: 0,
+      otherName: "pooled",
+      count: 1,
+    }),
+    {
+      total: 5,
+      from: 0,
+      rows: [
+        {
+          fitObservation: 1,
+          currentObservation: 1,
+          reason: "not present in the other fit's source data",
+        },
+      ],
+    },
+  );
 });
 
 test("nonlinear fits retain convergence, separation, and coefficient scale", () => {

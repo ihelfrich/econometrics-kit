@@ -144,6 +144,43 @@ estimates store late`);
   expect(results.violations).toEqual([]);
 });
 
+test("Models comparison opens the actual rows unique to each fit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 8
+generate x = _n
+generate y = 2*x
+generate z = x
+replace z = . in 7
+quietly regress y x
+estimates store broad
+quietly regress y x z if _n<=7
+estimates store narrow`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-inspect-models")).toHaveText(
+    "Inspect models (2)",
+  );
+  await page.locator("#console-inspect-models").click();
+  await page
+    .getByRole("button", { name: "Inspect 2 rows only in broad" })
+    .click();
+  const rows = page.locator(".console-compare-discordant-rows li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(
+    "Fit observation 7 · missing outcome or predictor value in narrow · current observation 7",
+  );
+  await expect(rows.last()).toContainText(
+    "Fit observation 8 · outside this command's if, in, or by selection in narrow · current observation 8",
+  );
+  await rows.first().getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#drawer-browse")).toHaveAttribute("open", "");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("Models comparison explains panel ID attrition in the interface and export", async ({
   page,
 }) => {

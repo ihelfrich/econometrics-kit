@@ -17,6 +17,7 @@ async function answer(data) {
   if (kind === "peek") return session.peek(data.request);
   if (kind === "sample-exclusions")
     return session.sampleExclusions(data.request);
+  if (kind === "pair-sample-rows") return session.pairSampleRows(data.request);
   if (kind === "read") return { file: session.readFile(data.name) };
   // A long run says now and then where it is.
   return kind === "run"

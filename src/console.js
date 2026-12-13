@@ -208,13 +208,15 @@ function ask(message, progress, stream, { kept = true } = {}) {
                   ? local.peek(message.request)
                   : message.kind === "sample-exclusions"
                     ? local.sampleExclusions(message.request)
-                    : message.kind === "export"
-                      ? local.exportData(
-                          message.canonical ? new Date(0) : undefined,
-                        )
-                      : message.kind === "read"
-                        ? { file: local.readFile(message.name) }
-                        : local.reset(message.dataset),
+                    : message.kind === "pair-sample-rows"
+                      ? local.pairSampleRows(message.request)
+                      : message.kind === "export"
+                        ? local.exportData(
+                            message.canonical ? new Date(0) : undefined,
+                          )
+                        : message.kind === "read"
+                          ? { file: local.readFile(message.name) }
+                          : local.reset(message.dataset),
       ).then((reply) => recordRunOutcome(message, reply));
     } catch (error) {
       return Promise.reject(error);
@@ -1125,6 +1127,70 @@ async function appendSampleExclusions(
   }
 }
 
+async function appendPairSampleRows(root, first, other, from) {
+  const reply = await ask({
+      kind: "pair-sample-rows",
+      request: {
+        modelIndex: first.index,
+        modelName: first.name,
+        otherIndex: other.index,
+        otherName: other.name,
+        from,
+        count: 50,
+      },
+    }),
+    list = root.querySelector("ul") ?? document.createElement("ul");
+  if (!root.isConnected) return;
+  if (!list.parentNode) {
+    const note = document.createElement("p");
+    note.textContent =
+      "Fit observation numbers and exclusion reasons are fixed at estimation. Current row numbers and values may have changed.";
+    root.append(note, list);
+  }
+  for (const row of reply.rows) {
+    const item = document.createElement("li"),
+      label = document.createElement("strong");
+    label.textContent = `Fit observation ${row.fitObservation}`;
+    item.append(label, ` · ${row.reason} in ${other.name} · `);
+    if (row.currentObservation === null)
+      item.append("no longer in the data in memory.");
+    else {
+      item.append(`current observation ${row.currentObservation} `);
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "console-sample-action";
+      open.textContent = "View current row";
+      open.addEventListener("click", () =>
+        browser.open(`in ${row.currentObservation}`, false),
+      );
+      item.append(open);
+    }
+    list.append(item);
+  }
+  root.querySelector(".console-sample-more")?.remove();
+  if (from + reply.rows.length < reply.total) {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "console-sample-more console-sample-action";
+    more.textContent = `Show next ${Math.min(50, reply.total - from - reply.rows.length)} observations`;
+    more.addEventListener("click", async () => {
+      more.disabled = true;
+      try {
+        await appendPairSampleRows(
+          root,
+          first,
+          other,
+          from + reply.rows.length,
+        );
+      } catch (error) {
+        more.disabled = false;
+        root.append(` ${error.message}`);
+      }
+    });
+    root.append(more);
+  }
+}
+
 function comparisonText(pair, order = [pair.a, pair.b]) {
   const [first, second] = order,
     onlyFirst = first === pair.a ? pair.onlyA : pair.onlyB,
@@ -1559,6 +1625,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       controls = document.createElement("div"),
       selectedModels = document.createElement("div"),
       summary = document.createElement("p"),
+      discordant = document.createElement("section"),
       download = document.createElement("button"),
       all = document.createElement("details"),
       allSummary = document.createElement("summary"),
@@ -1569,6 +1636,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     selectedModels.className = "console-compare-models";
     summary.className = "console-compare-summary";
     summary.setAttribute("role", "status");
+    discordant.className = "console-compare-discordant";
     download.type = "button";
     download.className = "quiet-button";
     download.textContent = "Download comparison summary";
@@ -1589,7 +1657,45 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       );
     const render = () => {
       selectedModels.replaceChildren(...selected().map(comparisonModelCard));
-      summary.textContent = comparisonText(selectedPair(), comparisonSelection);
+      const pair = selectedPair();
+      summary.textContent = comparisonText(pair, comparisonSelection);
+      discordant.replaceChildren();
+      if (pair.overlap === null) return;
+      const counts = [
+        comparisonSelection[0] === pair.a ? pair.onlyA : pair.onlyB,
+        comparisonSelection[1] === pair.b ? pair.onlyB : pair.onlyA,
+      ];
+      for (const side of [0, 1]) {
+        if (!counts[side]) continue;
+        const first = models.findIndex(
+            (model) => model.name === comparisonSelection[side],
+          ),
+          other = models.findIndex(
+            (model) => model.name === comparisonSelection[1 - side],
+          ),
+          button = document.createElement("button"),
+          rows = document.createElement("div");
+        button.type = "button";
+        button.className = "quiet-button";
+        button.textContent = `Inspect ${counts[side]} rows only in ${comparisonSelection[side]}`;
+        rows.className = "console-compare-discordant-rows";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await appendPairSampleRows(
+              rows,
+              { index: first, name: comparisonSelection[side] },
+              { index: other, name: comparisonSelection[1 - side] },
+              0,
+            );
+            button.remove();
+          } catch (error) {
+            button.disabled = false;
+            rows.textContent = error.message;
+          }
+        });
+        discordant.append(button, rows);
+      }
     };
     const select = (side) => {
       const label = document.createElement("label"),
@@ -1675,6 +1781,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       controls,
       selectedModels,
       summary,
+      discordant,
       download,
       all,
     );
