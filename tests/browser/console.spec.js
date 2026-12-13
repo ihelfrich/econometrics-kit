@@ -2709,6 +2709,11 @@ test("the first screen is the editor, Run and Results; the rest is one step away
   // Run is in view without scrolling, on a laptop and on a phone.
   await expect(page.locator("#console-run")).toBeInViewport();
   await expect(page.locator("#console-source")).toBeInViewport();
+  if (page.viewportSize().width <= 600) {
+    const source = await page.locator("#console-source").boundingBox();
+    expect(source.y).toBeLessThan(650);
+    expect(source.y + 3 * 20).toBeLessThan(page.viewportSize().height);
+  }
   // Nothing below the work is open until it is asked for.
   for (const id of ["variables", "data", "commands", "about"])
     await expect(page.locator(`#drawer-${id}`)).not.toHaveAttribute("open");
@@ -2737,7 +2742,9 @@ test("the first screen is the editor, Run and Results; the rest is one step away
         parent.closest(
           "#console-source, #console-highlight, #console-gutter, option, .sr-only",
         ) ||
-        !parent.checkVisibility()
+        !parent.checkVisibility() ||
+        parent.getBoundingClientRect().top >= window.innerHeight ||
+        parent.getBoundingClientRect().bottom <= 0
       )
         continue;
       count += (node.textContent.trim().match(/\S+/g) ?? []).length;

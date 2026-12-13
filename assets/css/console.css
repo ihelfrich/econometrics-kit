@@ -3826,3 +3826,55 @@ button.console-session-step:hover {
     padding: 15px 17px;
   }
 }
+
+/* On a phone, keep the analysis state readable without making the user scroll
+   past three full cards before reaching the script. The export stays visible. */
+@media (max-width: 600px) {
+  .console-heading {
+    padding: 14px 16px 12px;
+    box-shadow: 5px 5px 0 var(--flash);
+  }
+  .console-heading h1 {
+    font-size: 30px;
+    line-height: 1.05;
+  }
+  .console-session-strip {
+    gap: 7px;
+    padding-top: 0;
+  }
+  .console-session-step {
+    min-height: 64px;
+    padding: 6px 9px 7px;
+  }
+  .console-session-step strong {
+    font-size: 13px;
+  }
+  .console-session-step > span:last-child:not(.console-session-step-number) {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+  .console-session-project {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    min-height: 0;
+  }
+  .console-session-project .console-session-step-number {
+    grid-column: 1;
+  }
+  #console-save-state {
+    grid-column: 1;
+    margin-top: 0;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .console-session-project .quiet-button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    padding-inline: 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
