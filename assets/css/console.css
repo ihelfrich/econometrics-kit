@@ -256,10 +256,27 @@
 #console-status[data-state="error"]::before {
   background: var(--red);
 }
-#console-save-state {
+.console-save-line {
   margin: 4px 0 0 16px;
+}
+#console-save-state {
+  display: inline;
+  margin: 0;
   color: var(--muted);
   font-size: 12.5px;
+}
+.console-save-line .quiet-button {
+  margin-left: 8px;
+  min-height: 36px;
+  padding: 6px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .console-save-line .quiet-button {
+    display: block;
+    margin: 5px 0 0;
+  }
 }
 #console-save-state[data-state="error"] {
   color: var(--red);

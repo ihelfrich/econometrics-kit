@@ -905,10 +905,13 @@ test("script storage failure stays visible and project export still works", asyn
   await page.locator("#console-source").fill("display 42");
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toContainText("Ran 1 command");
-  await expect(notice).toContainText("Download project before leaving");
+  await expect(notice).toContainText("Download the project ZIP before leaving");
   const waiting = page.waitForEvent("download");
-  await menu(page, "#console-download");
+  await page.locator("#console-download-shortcut").click();
   const download = await waiting;
+  await expect(page.locator("#console-status")).toContainText(
+    "Downloaded analysis-project.zip",
+  );
   const bytes = Buffer.concat(
     await (await download.createReadStream()).toArray(),
   );
@@ -919,7 +922,7 @@ test("script storage failure stays visible and project export still works", asyn
     Storage.prototype.setItem = window.originalSetItem;
   });
   await page.locator("#console-source").fill("display 43");
-  await expect(notice).toContainText("Scripts saved in this browser");
+  await expect(notice).toContainText("Scripts are saved in this browser");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -1020,6 +1023,7 @@ test("a long do-file can be stopped, which keeps every command that finished, as
     );
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toHaveText("Running…");
+  await expect(page.locator("#console-download-shortcut")).toBeDisabled();
   const stop = page.locator("#console-stop");
   await expect(stop).toBeVisible();
   // Stopped once the loop is running, as the progress line says.
@@ -2014,8 +2018,13 @@ test("the first screen is the editor, Run and Results; the rest is one step away
   // The save-state disclosure is visible before editing, so the first screen
   // includes it alongside the controls and still keeps the copy concise.
   await expect(page.locator("#console-save-state")).toContainText(
-    "Scripts saved in this browser",
+    "Scripts are saved in this browser",
   );
+  await expect(page.locator("#console-download-shortcut")).toBeInViewport();
+  await expect(page.locator("#console-download-shortcut")).toBeEnabled();
+  expect(
+    (await page.locator("#console-download-shortcut").boundingBox()).height,
+  ).toBeGreaterThanOrEqual(36);
   const words = await page.evaluate(() => {
     let count = 0;
     const walker = document.createTreeWalker(
