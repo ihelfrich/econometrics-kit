@@ -17,7 +17,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=3994259433" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=eaaac9ecf9" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -215,6 +215,15 @@
             tabindex="0"
             aria-label="Analysis trail text"
           ></pre>
+        </details>
+        <details id="console-saved-model-audit" hidden>
+          <summary>Saved model audit (read only)</summary>
+          <p>
+            This snapshot records fits made before the project was exported.
+            Opening the ZIP does not restore live estimates. Verify and use a
+            clean rerun to recreate them.
+          </p>
+          <div id="console-saved-model-audit-content"></div>
         </details>
         <p class="console-progress" id="console-progress" hidden>
           <progress
@@ -605,7 +614,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=3994259433"></script>
+    <script type="module" src="../assets/js/console.js?v=eaaac9ecf9"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>

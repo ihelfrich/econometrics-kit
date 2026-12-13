@@ -1721,6 +1721,11 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
   expect(
     unzipSync(archive)["analysis-project/session/replay.json"],
   ).toBeDefined();
+  const savedAudit = JSON.parse(
+    strFromU8(unzipSync(archive)["analysis-project/session/model-audit.json"]),
+  );
+  expect(savedAudit.audit.models[0].specification).toBe("regress y x");
+  expect(savedAudit.audit.models[0].observations).toBe(4);
 
   const context = await page.context().browser().newContext();
   try {
@@ -1744,6 +1749,14 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     });
     await expect(reopened.locator("#console-status")).toContainText(
       "Opened panel_analysis.do, entered_commands.do from a project made with Econometrics Kit",
+    );
+    await expect(reopened.locator("#console-saved-model-audit")).toBeVisible();
+    await reopened.locator("#console-saved-model-audit > summary").click();
+    await expect(
+      reopened.locator("#console-saved-model-audit-content"),
+    ).toContainText("regress y x");
+    await expect(reopened.locator("#console-saved-model-audit")).toContainText(
+      "Opening the ZIP does not restore live estimates",
     );
     expect(await reopened.locator("#console-memory").innerText()).toBe(
       beforeOpenMemory,

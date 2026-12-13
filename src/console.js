@@ -3245,6 +3245,7 @@ async function downloadProject() {
         allResults(),
         trail,
         replay,
+        memoryNow.modelAudit,
       );
     } catch (error) {
       if (!replay || !/60 MB reopen limit/.test(error.message)) throw error;
@@ -3258,11 +3259,13 @@ async function downloadProject() {
         [openedHistory, ...ranTyped].filter(Boolean).join("\n"),
         allResults(),
         trail,
+        null,
+        memoryNow.modelAudit,
       );
     }
     document.body.dataset.downloaded = String(bytes.length);
     hand(bytes, "analysis-project.zip", "application/zip");
-    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It includes entered commands, the analysis trail, and ${replay ? "a clean rerun you can verify after reopening" : "no clean rerun"}. ${replayNote}`;
+    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It includes entered commands, the analysis trail, ${memoryNow.modelAudit?.models?.length ? "a saved model audit, " : ""}and ${replay ? "a clean rerun you can verify after reopening" : "no clean rerun"}. ${replayNote}`;
   } catch (error) {
     status.textContent = `Project ZIP was not downloaded: ${error.message} Your files are still listed in Data; download them individually there.`;
   }
@@ -3276,7 +3279,29 @@ let openedReplay = null,
   openedReplayFiles = [],
   openedReplayScripts = [],
   openedReplayHistory = "",
+  openedModelAudit = null,
   replayCheck = null;
+function showSavedModelAudit(snapshot) {
+  const details = $("console-saved-model-audit"),
+    content = $("console-saved-model-audit-content");
+  details.hidden = !snapshot;
+  content.replaceChildren();
+  if (!snapshot) return;
+  const note = document.createElement("p");
+  note.textContent = `Recorded with Econometrics Kit ${snapshot.engineVersion} on ${new Date(snapshot.capturedAt).toLocaleString()}. ${snapshot.audit.models.length} fit${snapshot.audit.models.length === 1 ? "" : "s"} saved.`;
+  content.append(note, ...snapshot.audit.models.map(comparisonModelCard));
+  if (snapshot.audit.comparisons.length) {
+    const heading = document.createElement("h4"),
+      list = document.createElement("ul");
+    heading.textContent = "Fit-time comparisons";
+    for (const pair of snapshot.audit.comparisons) {
+      const item = document.createElement("li");
+      item.textContent = comparisonText(pair);
+      list.append(item);
+    }
+    content.append(heading, list);
+  }
+}
 const verifyProject = $("console-verify-project");
 const discardReplay = $("console-discard-replay");
 const returnSession = $("console-return-session");
@@ -3360,6 +3385,7 @@ async function useVerifiedReplay() {
     openedReplayFiles,
     openedReplayScripts,
     openedReplayHistory,
+    openedModelAudit,
     commandText: commandLine.value,
     projectFiles: project.files.map((file) => ({
       file,
@@ -3463,6 +3489,8 @@ returnSession.addEventListener("click", async () => {
   openedReplayFiles = prior.openedReplayFiles;
   openedReplayScripts = prior.openedReplayScripts;
   openedReplayHistory = prior.openedReplayHistory;
+  openedModelAudit = prior.openedModelAudit;
+  showSavedModelAudit(openedModelAudit);
   for (const entry of prior.projectFiles) {
     entry.file.name = entry.name;
     entry.file.text = entry.text;
@@ -3625,6 +3653,7 @@ $("console-project-file").addEventListener("change", async (event) => {
       enteredCommands,
       actionHistory,
       replay,
+      savedModelAudit,
       engineVersion,
     } = readProjectZip(new Uint8Array(await file.arrayBuffer()));
     if (isRunning) await whenIdle();
@@ -3663,6 +3692,8 @@ $("console-project-file").addEventListener("change", async (event) => {
     openedReplayFiles = files;
     openedReplayScripts = scripts;
     openedReplayHistory = enteredCommands;
+    openedModelAudit = savedModelAudit;
+    showSavedModelAudit(savedModelAudit);
     verifyProject.hidden = !replay;
     showTrail(actionHistory);
     const added = addDoFiles([...scripts, ...historyScript]);
@@ -3671,7 +3702,7 @@ $("console-project-file").addEventListener("change", async (event) => {
         ? `Entered commands are in ${added.names.at(-1)}; review them before rerunning.`
         : "Entered commands remain in the ZIP but exceed the editor limit."
       : "";
-    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${actionHistory ? "The saved analysis trail is available below." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
+    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${actionHistory ? "The saved analysis trail is available below." : ""} ${savedModelAudit ? "The saved model audit is available below as a read-only snapshot." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
   } catch (error) {
     status.textContent = `Project was not opened: ${error.message}`;
   }
