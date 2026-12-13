@@ -566,6 +566,128 @@
   margin: 8px 0 0;
   color: var(--muted);
 }
+#step-report .project-plot {
+  margin: 16px 0 20px;
+  padding: 15px;
+  border-top: 4px solid var(--flash);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--white);
+}
+#step-report .project-plot figcaption strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+}
+#step-report .project-plot figcaption span,
+#step-report .project-plot p {
+  color: color-mix(in srgb, var(--white) 78%, var(--ink));
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+#step-report .project-plot figcaption span {
+  display: block;
+  margin-top: 5px;
+}
+.project-plot-group {
+  margin-top: 13px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--white) 18%, var(--ink));
+  background: color-mix(in srgb, var(--white) 5%, var(--ink));
+}
+.project-plot-group h6 {
+  margin: 0;
+  color: var(--white);
+  font-size: 12px;
+  line-height: 1.4;
+}
+#step-report .project-plot-axis-title {
+  margin-top: 2px;
+}
+.project-plot-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 54px 2px 91px;
+  color: color-mix(in srgb, var(--white) 68%, var(--ink));
+  font: 10px var(--mono);
+}
+.project-plot-row {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 48px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.project-plot-row:hover {
+  background: color-mix(in srgb, var(--white) 8%, var(--ink));
+}
+.project-plot-row.is-selected {
+  border-color: color-mix(in srgb, var(--flash) 75%, var(--ink));
+  background: color-mix(in srgb, var(--flash) 10%, var(--ink));
+}
+.project-plot-row:focus-visible {
+  outline: 3px solid var(--flash);
+  outline-offset: 2px;
+}
+.project-plot-label {
+  font-size: 11px;
+  line-height: 1.3;
+}
+.project-plot-value {
+  font: 11px var(--mono);
+  text-align: right;
+}
+.project-plot-track {
+  position: relative;
+  display: block;
+  height: 29px;
+  background: color-mix(in srgb, var(--white) 7%, var(--ink));
+}
+.project-plot-zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--zero);
+  width: 2px;
+  background: var(--flash);
+}
+.project-plot-ci {
+  position: absolute;
+  top: 13px;
+  height: 4px;
+  background: var(--analysis);
+}
+.project-plot-point {
+  position: absolute;
+  top: 8px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+#step-report .project-plot-selection {
+  margin-top: 13px;
+  padding: 9px 11px;
+  border-left: 3px solid var(--flash);
+  background: color-mix(in srgb, var(--white) 9%, var(--ink));
+  color: var(--white);
+}
+#step-report .project-plot-unavailable {
+  color: var(--flash);
+}
+.project-report-models tbody tr.is-selected {
+  background: color-mix(in srgb, var(--flash) 12%, var(--white));
+}
 .project-see-output {
   display: none;
   font-size: 12.5px;

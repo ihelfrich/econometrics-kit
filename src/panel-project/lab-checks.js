@@ -12,6 +12,7 @@
 // leaves r() as the student's commands left it, and results are read with
 // display, which does the same.
 import { EXPECTED_COLUMNS } from "./lab-steps.js";
+import { projectComparisonPlot } from "./lab-plot.js";
 
 const count = (n) => Number(n).toLocaleString("en-US");
 const rows = (n, one = "row", many = "rows") =>
@@ -999,9 +1000,13 @@ const REPORT = {
         : model.vce || "Not reported";
     return {
       title: "The chair coefficient, model by model",
+      plot: projectComparisonPlot(
+        audit,
+        models.map(([name]) => name),
+      ),
       head: [
         "Model",
-        "What it is",
+        "Intended check",
         "Chair proxy",
         "Chair SE",
         "Firm-years",

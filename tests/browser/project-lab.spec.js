@@ -144,6 +144,26 @@ test("every step completes with its worked lines, and the session comes back aft
   await expect(page.locator("#step-report")).toContainText(
     "The chair coefficient, model by model",
   );
+  const plot = page.locator("#step-report .project-plot");
+  await expect(plot).toBeVisible();
+  await expect(plot.locator(".project-plot-group")).toHaveCount(2);
+  await expect(plot.locator("[data-plot-model]")).toHaveCount(5);
+  await expect(plot.locator('[data-plot-model="baseline"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await plot.locator('[data-plot-model="firm_fe"]').click();
+  await expect(plot.locator(".project-plot-selection")).toContainText(
+    "5,804 shared; same rows",
+  );
+  await expect(page.locator('[data-row-model="firm_fe"]')).toHaveClass(
+    /is-selected/,
+  );
+  await plot.locator('[data-plot-model="all_fees"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(plot.locator(".project-plot-selection")).toContainText(
+    "5,804 shared; +518 only here",
+  );
   await expect(page.locator("#step-report thead")).toContainText(
     "Fit-time overlap",
   );

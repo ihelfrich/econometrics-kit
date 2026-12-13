@@ -30,6 +30,7 @@ import {
   PLACEHOLDER,
   doFileOf,
 } from "../src/panel-project/lab-export.js";
+import { projectComparisonPlot } from "../src/panel-project/lab-plot.js";
 
 const bytes = panelDta();
 
@@ -221,6 +222,80 @@ test("the worked version of every step passes its checks, and the session carrie
     reports.robustness.note,
     /distinct source rows recorded when each model was fitted/,
   );
+  const plot = reports.robustness.plot;
+  assert.deepEqual(
+    plot.groups.map((group) => [
+      group.id,
+      group.items.map((item) => item.name),
+    ]),
+    [
+      ["logFee", ["baseline", "firm_fe", "date_screen", "uncapped"]],
+      ["poisson", ["all_fees"]],
+    ],
+  );
+  assert.deepEqual(plot.unavailable, []);
+  for (const group of plot.groups) {
+    assert.ok(group.min < 0 && group.max > 0);
+    assert.ok(group.zero > 0 && group.zero < 100);
+    for (const item of group.items)
+      assert.ok(item.left <= item.point && item.point <= item.right);
+  }
+  // Stata 17's fit-specific 95% intervals use t for the linear fits and
+  // normal for Poisson on these exact panel bytes.
+  const nativeIntervals = {
+    baseline: [0.035318, 0.2137391, "t(674)"],
+    firm_fe: [-0.0709472, 0.0635941, "t(674)"],
+    all_fees: [0.0174581, 0.2826579, "normal"],
+    date_screen: [0.0195163, 0.1973934, "t(668)"],
+    uncapped: [0.0320787, 0.210573, "t(674)"],
+  };
+  for (const item of plot.groups.flatMap((group) => group.items)) {
+    const [lower, upper, reference] = nativeIntervals[item.name];
+    assert.ok(Math.abs(item.lower - lower) < 1e-6);
+    assert.ok(Math.abs(item.upper - upper) < 1e-6);
+    assert.equal(item.reference, reference);
+  }
+  const wrongScale = structuredClone(session.run("").memory.modelAudit);
+  wrongScale.models.find((model) => model.name === "all_fees").outcome =
+    "lnnas";
+  const restricted = projectComparisonPlot(wrongScale, [
+    "baseline",
+    "all_fees",
+  ]);
+  assert.deepEqual(
+    restricted.groups.map((group) => group.id),
+    ["logFee"],
+  );
+  assert.deepEqual(
+    restricted.unavailable.map((item) => item.name),
+    ["all_fees"],
+  );
+  const missingInterval = structuredClone(session.run("").memory.modelAudit);
+  missingInterval.models
+    .find((model) => model.name === "baseline")
+    .coefficients.find(
+      (coefficient) => coefficient.term === "dual_proxy",
+    ).interval = null;
+  const incomplete = projectComparisonPlot(missingInterval, [
+    "baseline",
+    "firm_fe",
+  ]);
+  assert.deepEqual(
+    incomplete.groups[0].items.map((item) => item.name),
+    ["firm_fe"],
+  );
+  assert.deepEqual(
+    incomplete.unavailable.map((item) => item.name),
+    ["baseline"],
+  );
+  const hugeRange = structuredClone(session.run("").memory.modelAudit);
+  const chair = hugeRange.models
+    .find((model) => model.name === "baseline")
+    .coefficients.find((coefficient) => coefficient.term === "dual_proxy");
+  chair.interval = { lower: -1e308, upper: 1e308 };
+  const unplottable = projectComparisonPlot(hugeRange, ["baseline"]);
+  assert.deepEqual(unplottable.groups, []);
+  assert.match(unplottable.unavailable[0].reason, /too large to draw/);
   assert.deepEqual(
     assess("robustness", fitted).report.rows.map((row) => row[5]),
     Array(5).fill("Not available"),

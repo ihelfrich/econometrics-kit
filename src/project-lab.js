@@ -69,6 +69,7 @@ const state = {
   historyAt: 0,
   browse: { where: "", from: 0 },
   tab: "results",
+  plotSelected: "baseline",
 };
 
 // ----- the worker -----
@@ -877,6 +878,46 @@ function renderStep() {
   renderFeedback();
 }
 
+const plotNumber = (value) =>
+  value !== 0 && (Math.abs(value) < 0.0005 || Math.abs(value) >= 10000)
+    ? value.toExponential(2)
+    : value.toFixed(3);
+const plotTick = (value) =>
+  Math.abs(value) >= 100 || (value !== 0 && Math.abs(value) < 0.01)
+    ? value.toExponential(1)
+    : value.toFixed(2);
+
+function plotDetail(item, row) {
+  return `${item.label}: b = ${plotNumber(item.estimate)}, 95% interval ${plotNumber(item.lower)} to ${plotNumber(item.upper)} (${item.reference} reference). ${row?.[4] ?? "N unavailable"} firm-years; ${row?.[5] ?? "sample overlap unavailable"}; ${row?.[6] ?? "inference unavailable"}.`;
+}
+
+function plotMarkup(plot, rows) {
+  if (!plot?.groups?.length) return "";
+  const byName = new Map(rows.map((row) => [row[0], row]));
+  const items = plot.groups.flatMap((group) => group.items);
+  const first =
+    items.find((item) => item.name === state.plotSelected) ?? items[0];
+  state.plotSelected = first.name;
+  const groups = plot.groups
+    .map(
+      (group) =>
+        `<div class="project-plot-group"><h6>${escapeHTML(group.title)}</h6><p class="project-plot-axis-title">${escapeHTML(group.axis)}</p><div class="project-plot-axis" aria-hidden="true"><span>${plotTick(group.min)}</span><span>${plotTick(group.max)}</span></div><div class="project-plot-rows">${group.items
+          .map(
+            (item) =>
+              `<button type="button" class="project-plot-row${item.name === first.name ? " is-selected" : ""}" data-plot-model="${item.name}" aria-pressed="${item.name === first.name}" aria-label="${escapeHTML(`${item.label}: coefficient ${plotNumber(item.estimate)}, 95% interval ${plotNumber(item.lower)} to ${plotNumber(item.upper)}. Select to inspect this model.`)}"><span class="project-plot-label">${escapeHTML(item.label)}</span><span class="project-plot-track" aria-hidden="true" style="--zero:${group.zero}%"><span class="project-plot-zero"></span><span class="project-plot-ci" style="left:${item.left}%;width:${item.right - item.left}%"></span><span class="project-plot-point" style="left:${item.point}%"></span></span><span class="project-plot-value">${plotNumber(item.estimate)}</span></button>`,
+          )
+          .join("")}</div></div>`,
+    )
+    .join("");
+  const unavailable = plot.unavailable.length
+    ? `<p class="project-plot-unavailable">Not plotted: ${plot.unavailable.map((item) => `${escapeHTML(item.label)} (${escapeHTML(item.reason)})`).join("; ")}.</p>`
+    : "";
+  const scaleNote = plot.groups.some((group) => group.id === "poisson")
+    ? '<p class="project-plot-scale-note">The Poisson model uses the fee, including zeros, and a log-mean link. Its separate axis keeps it distinct from the log-fee regressions.</p>'
+    : "";
+  return `<figure class="project-plot" aria-label="Chair coefficient comparison"><figcaption><strong>How much does the chair estimate move?</strong><span>Dots are coefficients; bars are 95% intervals from each fit's stored covariance and reference distribution. The yellow line marks zero.</span></figcaption>${groups}${scaleNote}${unavailable}<p class="project-plot-selection" role="status" aria-live="polite">${escapeHTML(plotDetail(first, byName.get(first.name)))}</p></figure>`;
+}
+
 function renderFeedback() {
   const step = LAB_STEPS[state.step],
     result = state.results[step.id],
@@ -930,7 +971,29 @@ function renderFeedback() {
     .join("");
   if (result.report) {
     const r = result.report;
-    report.innerHTML = `<h4>${escapeHTML(r.title)}</h4><div class="project-table-wrap" tabindex="0"><table><thead><tr>${r.head.map((h) => `<th scope="col">${escapeHTML(h)}</th>`).join("")}</tr></thead><tbody>${r.rows.map((row) => `<tr>${row.map((cell, k) => (k ? `<td data-label="${escapeHTML(r.head[k])}">${escapeHTML(cell)}</td>` : `<th scope="row">${escapeHTML(cell)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>${r.note ? `<p>${escapeHTML(r.note)}</p>` : ""}`;
+    report.innerHTML = `${plotMarkup(r.plot, r.rows)}<h4>${escapeHTML(r.title)}</h4><div class="project-table-wrap" tabindex="0"><table><thead><tr>${r.head.map((h) => `<th scope="col">${escapeHTML(h)}</th>`).join("")}</tr></thead><tbody>${r.rows.map((row) => `<tr data-row-model="${escapeHTML(row[0])}">${row.map((cell, k) => (k ? `<td data-label="${escapeHTML(r.head[k])}">${escapeHTML(cell)}</td>` : `<th scope="row">${escapeHTML(cell)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>${r.note ? `<p>${escapeHTML(r.note)}</p>` : ""}`;
+    if (r.plot?.groups?.length) {
+      const items = r.plot.groups.flatMap((group) => group.items),
+        byName = new Map(items.map((item) => [item.name, item])),
+        rows = new Map(r.rows.map((row) => [row[0], row]));
+      for (const button of report.querySelectorAll("[data-plot-model]"))
+        button.addEventListener("click", () => {
+          const name = button.dataset.plotModel;
+          state.plotSelected = name;
+          for (const each of report.querySelectorAll("[data-plot-model]")) {
+            const selected = each.dataset.plotModel === name;
+            each.setAttribute("aria-pressed", String(selected));
+            each.classList.toggle("is-selected", selected);
+          }
+          for (const row of report.querySelectorAll("[data-row-model]"))
+            row.classList.toggle("is-selected", row.dataset.rowModel === name);
+          report.querySelector(".project-plot-selection").textContent =
+            plotDetail(byName.get(name), rows.get(name));
+        });
+      report
+        .querySelector(`[data-row-model="${state.plotSelected}"]`)
+        ?.classList.add("is-selected");
+    }
   }
   next.hidden = !result.passed || last;
 }
