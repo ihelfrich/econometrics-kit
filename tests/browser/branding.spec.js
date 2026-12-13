@@ -45,33 +45,60 @@ test("the legacy content-library navigation carries the new name and mark", asyn
   ).toContain("econometrics-kit-mark.svg");
 });
 
-test("phone navigation exposes and operates its overflow control", async ({
+test("phone navigation shows both directions and keeps the current route visible", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const route of ["/Console/", "/Labs/Project/"]) {
+  for (const route of ["/Console/", "/Labs/", "/Labs/Project/"]) {
     await page.goto(route);
     const nav = page.getByRole("navigation", { name: "Main navigation" });
-    const more = page.getByRole("button", {
-      name: "Show more navigation links",
+    const earlier = page.getByRole("button", {
+      name: "Show earlier navigation links",
     });
+    const more = page.getByRole("button", {
+      name: "Show later navigation links",
+    });
+    await expect(earlier, route).toBeVisible();
     await expect(more, route).toBeVisible();
     const navBox = await nav.boundingBox();
+    const earlierBox = await earlier.boundingBox();
     const buttonBox = await more.boundingBox();
+    expect(earlierBox.x + earlierBox.width, route).toBeLessThanOrEqual(
+      navBox.x,
+    );
     expect(navBox.x + navBox.width, route).toBeLessThanOrEqual(buttonBox.x);
+    expect(earlierBox.height, route).toBe(44);
+    expect(buttonBox.height, route).toBe(44);
+    expect(
+      Math.abs(earlierBox.y + 22 - navBox.y - navBox.height / 2),
+      route,
+    ).toBeLessThanOrEqual(2);
+    const active = nav.locator("[aria-current]");
+    const activeBox = await active.boundingBox();
+    expect(activeBox.x, route).toBeGreaterThanOrEqual(navBox.x);
+    expect(activeBox.x + activeBox.width, route).toBeLessThanOrEqual(
+      navBox.x + navBox.width,
+    );
+    if (route === "/Console/") await expect(earlier).toBeDisabled();
+    else await expect(earlier).toBeEnabled();
     const before = await nav.evaluate((element) => element.scrollLeft);
     await more.click();
     await expect
       .poll(() => nav.evaluate((element) => element.scrollLeft))
       .toBeGreaterThan(before);
-    await expect(
-      page.getByRole("button", { name: "Show earlier navigation links" }),
-    ).toBeVisible();
+    await expect(earlier).toBeEnabled();
+    await expect(more).toBeDisabled();
     await expect(
       nav.getByRole("link", { name: "Saved work" }),
     ).toBeInViewport();
+    await earlier.focus();
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() => nav.evaluate((element) => element.scrollLeft))
+      .toBeLessThan(before + navBox.width);
   }
   await page.setViewportSize({ width: 1100, height: 844 });
+  await expect(page.locator(".app-nav-earlier")).toBeHidden();
   await expect(page.locator(".app-nav-more")).toBeHidden();
 });
 

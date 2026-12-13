@@ -1252,10 +1252,17 @@
 }
 @media (max-width: 720px) {
   .lab-app .app-header nav {
-    width: calc(100% - 44px);
+    width: calc(100% - 88px);
+  }
+  .lab-app .app-nav-earlier,
+  .lab-app .app-nav-more {
+    bottom: 0;
+  }
+  .lab-app .app-nav-earlier {
+    left: var(--lab-pad);
   }
   .lab-app .app-nav-more {
-    bottom: 4px;
+    right: var(--lab-pad);
   }
 }
 .lab-switcher {

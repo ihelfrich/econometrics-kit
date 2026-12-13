@@ -2318,7 +2318,8 @@ dialog .reference-group {
   }
   .app-header nav {
     height: 44px;
-    width: calc(100% - 44px);
+    width: calc(100% - 88px);
+    margin-left: 44px;
     min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -2332,15 +2333,15 @@ dialog .reference-group {
     flex: 0 0 auto;
     white-space: nowrap;
   }
+  .app-nav-earlier,
   .app-nav-more {
     position: absolute;
-    right: 18px;
-    bottom: 18px;
+    bottom: 13px;
     z-index: 1;
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--flash);
     border-radius: 2px;
     background: var(--ink);
@@ -2348,9 +2349,30 @@ dialog .reference-group {
     font-size: 20px;
     line-height: 1;
   }
-  .app-nav-more:hover {
+  .app-nav-earlier {
+    left: 17px;
+  }
+  .app-nav-more {
+    right: 17px;
+  }
+  .app-nav-earlier:hover:not(:disabled),
+  .app-nav-more:hover:not(:disabled) {
     background: var(--flash);
     color: var(--ink);
+  }
+  .app-nav-earlier:disabled,
+  .app-nav-more:disabled {
+    border-color: #777b80;
+    color: #a4a8ac;
+    cursor: default;
+  }
+  .app-nav-earlier[hidden],
+  .app-nav-more[hidden] {
+    display: none;
+  }
+  .home .app-nav-earlier,
+  .home .app-nav-more {
+    bottom: 0;
   }
 }
 
