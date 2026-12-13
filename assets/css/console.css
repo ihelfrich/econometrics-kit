@@ -916,6 +916,11 @@
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
 }
+.console-diagnostic-guide {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
 .console-diagnostic-plot circle {
   fill: var(--analysis);
   fill-opacity: 0.66;
@@ -931,6 +936,48 @@
   min-height: 2.5em;
   margin: 8px 0;
   color: var(--ink);
+}
+.console-diagnostic-decomposition {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 700px;
+}
+.console-diagnostic-decomposition[hidden],
+.console-diagnostic-equation[hidden] {
+  display: none;
+}
+.console-diagnostic-decomposition > div {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--ink);
+  background: var(--surface-raised);
+}
+.console-diagnostic-decomposition > div:nth-child(2) {
+  border-top-color: var(--analysis);
+}
+.console-diagnostic-decomposition > div:nth-child(3) {
+  border-top-color: var(--accent);
+}
+.console-diagnostic-decomposition span,
+.console-diagnostic-decomposition strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.console-diagnostic-decomposition span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.console-diagnostic-decomposition strong {
+  margin-top: 4px;
+  font: 700 14px var(--mono);
+}
+.console-diagnostic-equation {
+  margin: 8px 0 12px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
 }
 .console-diagnostic-controls {
   display: flex;

@@ -58,12 +58,27 @@ drop in 1`);
   await expect(plot.locator(".console-diagnostic-readout")).toContainText(
     "Fit observation 3: fitted 5.700, residual -0.7000. Current observation 1",
   );
+  await expect(
+    plot.locator(".console-diagnostic-decomposition strong"),
+  ).toHaveText(["5.000", "5.700", "-0.7000"]);
+  await expect(plot.locator(".console-diagnostic-guide")).toHaveCount(2);
+  const plotWidth = Number(
+    (await plot.locator("svg").getAttribute("viewBox")).split(" ")[2],
+  );
+  if (page.viewportSize().width < 500) {
+    expect(plotWidth).toBeLessThanOrEqual(390);
+    const axisLabel = await plot.locator("svg text").first().boundingBox();
+    expect(axisLabel.height).toBeGreaterThanOrEqual(9);
+  } else expect(plotWidth).toBe(640);
   await plot.locator("svg circle").nth(1).scrollIntoViewIfNeeded();
   const mark = await plot.locator("svg circle").nth(1).boundingBox();
   await page.mouse.click(mark.x + mark.width + 7, mark.y + mark.height + 7);
   await expect(plot.locator(".console-diagnostic-readout")).toContainText(
     "Fit observation 2: fitted 3.800, residual 0.2000. Current observation 2",
   );
+  await expect(
+    plot.locator(".console-diagnostic-decomposition strong"),
+  ).toHaveText(["4.000", "3.800", "0.2000"]);
   await plot.getByRole("button", { name: "View current row" }).click();
   await expect(page.locator("#browse-where")).toHaveText("Showing browse in 2");
   await plot.locator("svg circle").nth(3).click();
@@ -85,6 +100,8 @@ drop in 1`);
   const svg = await fs.readFile(await file.path(), "utf8");
   expect(svg).toContain("Residuals against fitted values");
   expect(svg.match(/<circle/g)).toHaveLength(4);
+  expect(svg).toContain("Selected fit observation 1");
+  expect(svg.match(/console-diagnostic-guide/g).length).toBeGreaterThan(2);
   expect(svg).not.toContain('aria-hidden="true"');
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);

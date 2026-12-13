@@ -1754,6 +1754,8 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
           figure.className = "console-diagnostic-figure";
           content.replaceChildren(note, figure);
           mountDiagnosticPlot(figure, data, {
+            modelName: model.name,
+            outcome: model.outcome,
             inspect: (at) =>
               ask({
                 kind: "model-diagnostic-point",

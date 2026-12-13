@@ -763,9 +763,16 @@ export function modelDiagnosticPoint(session, request) {
   if (!Number.isInteger(at) || at < 0 || at >= held.rows.length)
     throw new Error("That fitted observation is unavailable.");
   const rowId = model.fitRowIds[held.rows[at]],
-    current = session.data?.rowIds?.indexOf(rowId) ?? -1;
+    current = session.data?.rowIds?.indexOf(rowId) ?? -1,
+    source = model.outcomeValues,
+    observed =
+      source?.rows?.[at] === held.rows[at] &&
+      Number.isFinite(source?.values?.[at])
+        ? source.values[at]
+        : null;
   return {
     fitObservation: held.rows[at] + 1,
+    observed,
     fitted: held.fitted[at],
     residual: held.residuals[at],
     currentObservation: current < 0 ? null : current + 1,

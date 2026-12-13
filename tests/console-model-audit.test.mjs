@@ -33,6 +33,8 @@ estimates store initial`);
     session.modelDiagnosticPoint({ ...request, at: 1 }).currentObservation,
     2,
   );
+  assert.equal(session.modelDiagnosticPoint({ ...request, at: 1 }).observed, 4);
+  assert.equal(session.modelDiagnosticPoint({ ...request, at: 2 }).observed, 5);
   assert.equal(
     session.modelDiagnosticPoint({ ...request, at: 3 }).currentObservation,
     null,
