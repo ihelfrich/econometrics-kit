@@ -843,13 +843,30 @@ function openLesson(id) {
   persist();
   announce(`Opened ${lesson.title}.`);
 }
+const mobilePathToggle = $("#mobile-path-toggle");
+function setMobilePathOpen(open) {
+  $(".learning-sidebar").dataset.pathOpen = String(open);
+  mobilePathToggle.setAttribute("aria-expanded", String(open));
+}
+function focusMobileTask() {
+  if (!window.matchMedia("(max-width: 720px)").matches) return;
+  setMobilePathOpen(false);
+  const title = $("#lesson-title");
+  title.tabIndex = -1;
+  title.scrollIntoView({ block: "start" });
+  title.focus({ preventScroll: true });
+}
+mobilePathToggle.addEventListener("click", () => {
+  setMobilePathOpen(mobilePathToggle.getAttribute("aria-expanded") !== "true");
+});
 $("#lesson-list").addEventListener("click", (e) => {
   const button = e.target.closest("[data-lesson]");
   if (button) openLesson(button.dataset.lesson);
 });
-$("#lesson-switch").addEventListener("change", (event) =>
-  openLesson(event.target.value),
-);
+$("#lesson-switch").addEventListener("change", (event) => {
+  openLesson(event.target.value);
+  focusMobileTask();
+});
 window.addEventListener("hashchange", () => {
   const id = location.hash.slice(1);
   if (
@@ -891,6 +908,7 @@ $("#free-mode").addEventListener("click", () => {
   history.replaceState(null, "", "#practice");
   loadSession();
   persist();
+  focusMobileTask();
   announce("Open practice. Choose a dataset and write your own commands.");
 });
 $("#restart").addEventListener("click", () => {

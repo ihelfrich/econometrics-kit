@@ -5,6 +5,39 @@ import fs from "node:fs/promises";
 import { LESSONS } from "../../src/lessons.js";
 import { PRACTICE_KEY } from "../../src/persistence.js";
 
+test("Practice keeps the task in view and lesson choices reachable on phones", async ({
+  page,
+}) => {
+  await page.goto("/Learn/");
+  await expect(page.locator("#main")).toHaveAttribute("aria-busy", "false");
+  const toggle = page.locator("#mobile-path-toggle");
+  if (page.viewportSize().width > 720) {
+    await expect(toggle).toBeHidden();
+    await expect(page.locator("#track-select")).toBeVisible();
+    return;
+  }
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#track-select")).toBeHidden();
+  await expect(page.locator("#free-mode")).toBeVisible();
+  await expect(page.locator("#import-open")).toBeVisible();
+  expect(
+    await page
+      .locator("#lesson-title")
+      .evaluate((title) => title.getBoundingClientRect().top),
+  ).toBeLessThan(page.viewportSize().height);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#track-select")).toBeVisible();
+  await page.locator("#lesson-switch").selectOption({ index: 1 });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#lesson-title")).toBeFocused();
+  await toggle.click();
+  await page.locator("#free-mode").click();
+  await expect(page.locator("#lesson-title")).toHaveText("Open practice");
+  await expect(page.locator("#lesson-title")).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("lesson links within an open workspace change the lesson and preserve the draft", async ({
   page,
 }) => {
@@ -173,6 +206,8 @@ test("existing lesson progress remains attached to its original lesson after cur
   await expect(page.locator("#student-notes")).toHaveValue(
     "Original audit note",
   );
+  if (await page.locator("#mobile-path-toggle").isVisible())
+    await page.locator("#mobile-path-toggle").click();
   await page.locator("#track-select").selectOption("models");
   await expect(page.locator("#lesson-title")).toHaveText(
     "Find duplicate identifiers",
