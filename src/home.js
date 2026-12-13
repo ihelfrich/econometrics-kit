@@ -10,6 +10,13 @@ function show(command) {
   const result = HOME_EXAMPLES[command];
   document.querySelector("#preview-command").textContent =
     ". " + commands[command];
+  const sample = {
+    scatter: ["22", "plotted with both variables observed"],
+    summarize: ["23", "per variable; the missing rows differ"],
+    regress: ["22", "complete cases in the fitted model"],
+  }[command];
+  document.querySelector("#preview-sample-used").textContent = sample[0];
+  document.querySelector("#preview-sample-reason").textContent = sample[1];
   document
     .querySelectorAll("[data-preview]")
     .forEach((b) =>

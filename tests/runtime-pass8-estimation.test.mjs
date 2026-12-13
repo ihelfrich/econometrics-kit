@@ -8,6 +8,7 @@
 // (pass8-estimation-* cases).
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { Session } from "../src/runtime/session.js";
 
 const close = (actual, expected, tolerance = 1e-7) =>
@@ -947,6 +948,48 @@ xtset id t`);
       .join("\n"),
     "variable nosuch not found\n(error in option exposure())",
   );
+});
+
+test("panel-constant aweights: fixed-effects predictions match Stata 17", () => {
+  // Stata 19 MP under version 17: 20 observations, four balanced panels,
+  // xtreg y x [aw=w], fe; predict xbhat/uhat/ehat/xbuhat, xb/u/e/xbu.
+  // The CSV records the input data and the four Stata predictions.
+  const lines = fs
+    .readFileSync(
+      new URL(
+        "./fixtures/panel-weighted-predictions-stata17.csv",
+        import.meta.url,
+      ),
+      "utf8",
+    )
+    .trim()
+    .split("\n");
+  const columns = lines.shift().split(",");
+  const reference = lines.map((line) =>
+    Object.fromEntries(
+      line.split(",").map((value, j) => [columns[j], Number(value)]),
+    ),
+  );
+  const s = run(
+    [
+      "clear",
+      "input double id t x y w",
+      ...reference.map(({ id, t, x, y, w }) => `${id} ${t} ${x} ${y} ${w}`),
+      "end",
+      "xtset id t",
+      "xtreg y x [aw=w], fe",
+      "predict double xbhat, xb",
+      "predict double uhat, u",
+      "predict double ehat, e",
+      "predict double xbuhat, xbu",
+    ].join("\n"),
+  );
+  close(s.estimates.b[0], 0.654820209372504, 3e-8);
+  close(s.estimates.b[1], 1.75318678864002, 3e-8);
+  for (const name of ["xbhat", "uhat", "ehat", "xbuhat"])
+    reference.forEach((row, i) =>
+      close(s.data.get(name).data[i], row[name], 2e-7),
+    );
 });
 
 test("estimates table: column widths, stfmt(), nobase and bad formats", () => {

@@ -97,6 +97,71 @@ function coefficients(model) {
   }
 }
 
+// Describe only terms whose fit-time source variables and expanded level
+// names are both known. A later rename or import may rebind model.columns;
+// dataName, recorded when the fit was made, remains the authority here.
+function termConstruction(model, coefficientRows) {
+  if (!coefficientRows || !Array.isArray(model.columns)) return null;
+  try {
+    const entries = coefficientSpace(model).entries,
+      terms = [];
+    if (entries.length !== coefficientRows.length) return null;
+    for (const [index, entry] of entries.entries()) {
+      const name = entry.name,
+        term = coefficientRows[index].term,
+        status = coefficientRows[index].status;
+      if (name === "_cons") {
+        terms.push({ term, construction: "A constant equal to 1", status });
+        continue;
+      }
+      const column = model.columns[entry.index],
+        components = column?.term?.components;
+      if (column?.name !== name || !Array.isArray(components)) continue;
+      const named = name.split("#");
+      if (named.length !== components.length) continue;
+      const parts = components.map((component, k) => {
+        const source = component.dataName;
+        if (typeof source !== "string" || !source) return null;
+        if (!component.factor) return `the value of ${source}`;
+        const level = /^(-?\d+)(?:b|bn|o)?\.(.+)$/.exec(named[k]);
+        return level?.[2] === source
+          ? `an indicator that ${source} equals ${level[1]}`
+          : null;
+      });
+      if (parts.some((part) => part === null)) continue;
+      terms.push({
+        term,
+        construction:
+          parts.length === 1 ? parts[0] : parts.join(" multiplied by "),
+        status,
+      });
+    }
+    return { terms, unavailable: entries.length - terms.length };
+  } catch {
+    return null;
+  }
+}
+
+function preparationTrail(model) {
+  const held = model.preparationTrail;
+  if (
+    !held ||
+    !Number.isSafeInteger(held.total) ||
+    held.total < 0 ||
+    !Array.isArray(held.commands) ||
+    held.commands.length > held.total
+  )
+    return null;
+  return {
+    total: held.total,
+    omitted: held.total - held.commands.length,
+    commands: held.commands.map((entry) => ({
+      text: entry.text,
+      shortened: entry.shortened === true,
+    })),
+  };
+}
+
 function panelWithinVariation(model) {
   if (
     model.command !== "xtreg" ||
@@ -131,6 +196,101 @@ function publicSampleAudit(model) {
   // requested; routine model summaries transfer only the stage counts.
   const { exclusionReason, ...summary } = model.sampleAudit;
   return summary;
+}
+
+// One description of each fit-time exclusion stage serves both the single
+// model route and the pairwise explanation of a changed sample.
+export function sampleStageSteps(audit) {
+  const selection = [
+    audit.rowsInMemory - audit.selectedByCommand,
+    "outside this command's if, in, or by selection",
+    1,
+  ];
+  if (audit.kind === "xtreg")
+    return [
+      selection,
+      [
+        audit.selectedByCommand - audit.afterPanelId,
+        `missing panel ID ${audit.panelVariable}`,
+        2,
+      ],
+      [
+        audit.afterPanelId - audit.afterTime,
+        `missing time value ${audit.timeVariable}`,
+        3,
+      ],
+      [
+        audit.afterTime - audit.afterCluster,
+        `missing cluster value ${audit.clusterVariable}`,
+        4,
+      ],
+      [audit.afterCluster - audit.afterWeight, "missing or zero weight", 5],
+      [
+        audit.afterWeight - audit.completeCases,
+        "missing outcome or predictor value",
+        6,
+      ],
+    ];
+  if (audit.kind === "areg")
+    return [
+      selection,
+      [
+        audit.selectedByCommand - audit.completeCases,
+        "missing outcome or predictor value",
+        2,
+      ],
+      [
+        audit.completeCases - audit.afterAbsorb,
+        `missing absorbed ID ${audit.absorbVariable}`,
+        3,
+      ],
+      [
+        audit.afterAbsorb - audit.afterCluster,
+        `missing cluster value ${audit.clusterVariable}`,
+        4,
+      ],
+      [audit.afterCluster - audit.afterWeight, "missing or zero weight", 5],
+    ];
+  if (audit.kind === "likelihood")
+    return [
+      selection,
+      [
+        audit.selectedByCommand - audit.afterWeight,
+        "missing or zero weight",
+        2,
+      ],
+      [
+        audit.afterWeight - audit.afterCluster,
+        `missing cluster value ${audit.clusterVariable}`,
+        3,
+      ],
+      [
+        audit.afterCluster - audit.completeCases,
+        "missing outcome or predictor value",
+        4,
+      ],
+      [
+        audit.completeCases - audit.distinctUsed,
+        "excluded by perfect prediction",
+        5,
+      ],
+    ];
+  if (audit.kind === "regress")
+    return [
+      selection,
+      [
+        audit.selectedByCommand - audit.completeCases,
+        "missing outcome or predictor value",
+        2,
+      ],
+      [audit.completeCases - audit.afterCluster, "missing cluster value", 3],
+      [
+        audit.afterCluster - audit.afterWeight,
+        "missing, zero, or disallowed weight",
+        4,
+      ],
+    ];
+  return null;
 }
 
 function fitValueAudit(model, held) {
@@ -332,6 +492,8 @@ function fitMaterial(model) {
     designFingerprint: model.designFingerprint,
     weight: model.wtype ?? null,
     sample: sampleIds(model),
+    exclusionReason: model.sampleAudit?.exclusionReason ?? null,
+    sampleAudit: publicSampleAudit(model),
     inputWeightSummary: weights.summary,
     inputWeightSource: weights.source,
     outcomeValueSummary: outcome.summary,
@@ -341,6 +503,59 @@ function fitMaterial(model) {
   };
   fitMaterialCache.set(model, material);
   return material;
+}
+
+function exclusionBreakdown(included, other) {
+  if (!included.sample || !other.sample) return null;
+  const onlyHere = new Set();
+  for (const id of included.sample) if (!other.sample.has(id)) onlyHere.add(id);
+  if (!onlyHere.size) return [];
+  const codes = other.exclusionReason,
+    ids = other.fitRowIds,
+    steps = other.sampleAudit && sampleStageSteps(other.sampleAudit);
+  if (
+    !(codes instanceof Uint8Array) ||
+    ids?.length !== codes.length ||
+    !steps ||
+    steps.some(([count]) => !Number.isSafeInteger(count) || count < 0) ||
+    steps.reduce((total, [count]) => total + count, 0) !==
+      other.sampleAudit.rowsInMemory - other.sampleAudit.distinctUsed
+  )
+    return null;
+  const counts = new Map(),
+    matched = new Set();
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    if (!onlyHere.has(id)) continue;
+    matched.add(id);
+    counts.set(codes[i], (counts.get(codes[i]) ?? 0) + 1);
+  }
+  const known = steps
+    .map(([unused, reason, stage]) => ({
+      stage,
+      reason,
+      count: counts.get(stage) ?? 0,
+    }))
+    .filter(({ count }) => count > 0);
+  const unexplained = [...counts].reduce(
+    (total, [stage, count]) =>
+      total +
+      (steps.some(([, , knownStage]) => knownStage === stage) ? 0 : count),
+    0,
+  );
+  if (unexplained)
+    known.push({
+      stage: null,
+      reason: "fit-time exclusion reason unavailable",
+      count: unexplained,
+    });
+  if (matched.size < onlyHere.size)
+    known.push({
+      stage: null,
+      reason: "not present in the other fit's source data",
+      count: onlyHere.size - matched.size,
+    });
+  return known;
 }
 
 function pairFitData(a, b) {
@@ -360,7 +575,12 @@ function pairFitData(a, b) {
   const data = {
     overlap: a.sample && b.sample ? shared : null,
     ...(a.sample && b.sample
-      ? { onlyA: a.sample.size - shared, onlyB: b.sample.size - shared }
+      ? {
+          onlyA: a.sample.size - shared,
+          onlyB: b.sample.size - shared,
+          onlyAReasons: exclusionBreakdown(a, b),
+          onlyBReasons: exclusionBreakdown(b, a),
+        }
       : {}),
     ...compareInputWeights(a, b, shared, weightCache),
     ...compareOutcomeValues(a, b, shared, outcomeCache),
@@ -455,11 +675,183 @@ export function sampleExclusions(
   };
 }
 
+/** Rows used by one fit but not the other, in the first fit's original order.
+ * Keep row identities inside the worker; the interface receives only fit and
+ * current observation numbers, plus the other fit's recorded exclusion. */
+export function pairSampleRows(
+  session,
+  { modelIndex, modelName, otherIndex, otherName, from = 0, count = 50 },
+) {
+  const listed = listedModels(session).models,
+    first = listed[modelIndex],
+    other = listed[otherIndex];
+  if (
+    first?.name !== modelName ||
+    other?.name !== otherName ||
+    modelIndex === otherIndex ||
+    !Number.isInteger(from) ||
+    from < 0
+  )
+    throw new Error("This model pair is unavailable; open Models again.");
+  const firstMaterial = fitMaterial(first.model),
+    otherMaterial = fitMaterial(other.model),
+    ids = firstMaterial.fitRowIds,
+    fitRows = firstMaterial.fitSample,
+    otherSample = otherMaterial.sample;
+  if (!firstMaterial.sample || !otherSample || !ids || !fitRows)
+    throw new Error(
+      "Fit-time sample identities are unavailable for this pair.",
+    );
+  const limit = Math.min(50, Math.max(1, Math.floor(Number(count) || 50))),
+    otherIds = otherMaterial.fitRowIds,
+    codes = otherMaterial.exclusionReason,
+    stages = otherMaterial.sampleAudit
+      ? sampleStageSteps(otherMaterial.sampleAudit)
+      : null,
+    validRoute =
+      codes instanceof Uint8Array &&
+      codes.length === otherIds?.length &&
+      stages?.every(([n]) => Number.isSafeInteger(n) && n >= 0) &&
+      stages.reduce((sum, [n]) => sum + n, 0) ===
+        otherMaterial.sampleAudit.rowsInMemory -
+          otherMaterial.sampleAudit.distinctUsed,
+    reasonByStage = new Map(
+      validRoute ? stages.map(([, reason, stage]) => [stage, reason]) : [],
+    );
+  const rows = [];
+  let total = 0;
+  for (const fitRow of fitRows) {
+    const rowId = ids[fitRow];
+    if (rowId === undefined || otherSample.has(rowId)) continue;
+    if (total >= from && rows.length < limit)
+      rows.push({ fitObservation: fitRow + 1, rowId });
+    total++;
+  }
+  const currentIds = session.data?.rowIds,
+    wanted = new Map(rows.map(({ rowId }, k) => [rowId, k]));
+  if (otherIds)
+    for (let i = 0; i < otherIds.length; i++) {
+      const k = wanted.get(otherIds[i]);
+      if (k !== undefined)
+        rows[k].reason =
+          reasonByStage.get(codes?.[i]) ??
+          "fit-time exclusion reason unavailable";
+    }
+  for (const row of rows)
+    row.reason ??= "not present in the other fit's source data";
+  if (currentIds?.length === session.data.n)
+    for (let i = 0; i < currentIds.length; i++) {
+      const k = wanted.get(currentIds[i]);
+      if (k !== undefined) rows[k].currentObservation = i + 1;
+    }
+  return {
+    total,
+    from,
+    rows: rows.map(({ fitObservation, currentObservation, reason }) => ({
+      fitObservation,
+      currentObservation: currentObservation ?? null,
+      reason,
+    })),
+  };
+}
+
+function diagnosticFit(session, { modelIndex, modelName }) {
+  const listed = listedModels(session).models[modelIndex],
+    model = listed?.model,
+    held = model?.fitDiagnostics;
+  if (
+    listed?.name !== modelName ||
+    !["regress", "xtreg", "logit", "probit", "poisson"].includes(
+      model?.command,
+    ) ||
+    !(held?.rows instanceof Uint32Array) ||
+    !(held.fitted instanceof Float64Array) ||
+    !(held.residuals instanceof Float64Array) ||
+    held.rows.length !== held.fitted.length ||
+    held.rows.length !== held.residuals.length ||
+    !model.fitRowIds
+  )
+    throw new Error(
+      "Fit-time diagnostics are unavailable for this model. Supported regression, panel, and nonlinear fits retain finite diagnostics for at most 100,000 distinct source rows.",
+    );
+  return { model, held };
+}
+
+/** A bounded plot sample; limits use every distinct fitted source row. */
+export function modelDiagnosticRows(session, request) {
+  const { held } = diagnosticFit(session, request),
+    n = held.rows.length,
+    limit = 500,
+    indices = new Set();
+  if (n <= limit) for (let i = 0; i < n; i++) indices.add(i);
+  else {
+    // Spread observations over the fit order, then retain the twenty most
+    // extreme absolute residuals so the display does not hide them.
+    for (let i = 0; i < 480; i++) indices.add(Math.floor((i * (n - 1)) / 479));
+    const extremes = [];
+    for (let i = 0; i < n; i++) {
+      const magnitude = Math.abs(held.residuals[i]);
+      if (extremes.length === 20 && magnitude <= extremes.at(-1).magnitude)
+        continue;
+      extremes.push({ at: i, magnitude });
+      extremes.sort((a, b) => b.magnitude - a.magnitude || a.at - b.at);
+      if (extremes.length > 20) extremes.pop();
+    }
+    for (const extreme of extremes) indices.add(extreme.at);
+  }
+  let minFitted = Infinity,
+    maxFitted = -Infinity,
+    minResidual = Infinity,
+    maxResidual = -Infinity;
+  for (let i = 0; i < n; i++) {
+    minFitted = Math.min(minFitted, held.fitted[i]);
+    maxFitted = Math.max(maxFitted, held.fitted[i]);
+    minResidual = Math.min(minResidual, held.residuals[i]);
+    maxResidual = Math.max(maxResidual, held.residuals[i]);
+  }
+  return {
+    total: n,
+    points: [...indices]
+      .sort((a, b) => a - b)
+      .map((at) => ({
+        at,
+        fitObservation: held.rows[at] + 1,
+        fitted: held.fitted[at],
+        residual: held.residuals[at],
+      })),
+    range: { minFitted, maxFitted, minResidual, maxResidual },
+  };
+}
+
+/** Resolve one plotted source identity against today's data only on request. */
+export function modelDiagnosticPoint(session, request) {
+  const { model, held } = diagnosticFit(session, request),
+    at = request.at;
+  if (!Number.isInteger(at) || at < 0 || at >= held.rows.length)
+    throw new Error("That fitted observation is unavailable.");
+  const rowId = model.fitRowIds[held.rows[at]],
+    current = session.data?.rowIds?.indexOf(rowId) ?? -1,
+    source = model.outcomeValues,
+    observed =
+      source?.rows?.[at] === held.rows[at] &&
+      Number.isFinite(source?.values?.[at])
+        ? source.values[at]
+        : null;
+  return {
+    fitObservation: held.rows[at] + 1,
+    observed,
+    fitted: held.fitted[at],
+    residual: held.residuals[at],
+    currentObservation: current < 0 ? null : current + 1,
+  };
+}
+
 export function modelAudit(session) {
   const { models, olderModels } = listedModels(session);
   const materials = models.map(({ model }) => fitMaterial(model));
   const records = models.map(({ name, model }, k) => {
     const material = materials[k];
+    const coefficientRows = coefficients(model);
     return {
       name,
       command: model.shownFit?.command ?? model.command ?? "",
@@ -541,7 +933,9 @@ export function modelAudit(session) {
         ["logit", "probit", "poisson"].includes(model.command)
           ? publicSampleAudit(model)
           : null,
-      coefficients: coefficients(model),
+      coefficients: coefficientRows,
+      termConstruction: termConstruction(model, coefficientRows),
+      preparationTrail: preparationTrail(model),
       withinVariation: panelWithinVariation(model),
       sample: material.sample,
     };

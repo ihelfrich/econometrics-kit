@@ -255,7 +255,7 @@ button svg {
 .lesson-link[aria-current="step"] {
   background: var(--accent);
   color: white;
-  box-shadow: 0 3px 6px #284f7b12;
+  box-shadow: 0 3px 6px #006e901a;
 }
 .lesson-number {
   font-family: var(--mono);
@@ -2313,8 +2313,13 @@ dialog .reference-group {
 /* Keep the same one-row route between Practice, Console and the reference
    areas on phones. A visible scroll bar signals that more destinations follow. */
 @media (max-width: 720px) {
+  .app-header {
+    position: relative;
+  }
   .app-header nav {
     height: 44px;
+    width: calc(100% - 88px);
+    margin-left: 44px;
     min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -2322,10 +2327,52 @@ dialog .reference-group {
     overscroll-behavior-inline: contain;
     scrollbar-width: thin;
     white-space: nowrap;
+    scrollbar-color: var(--flash) transparent;
   }
   .app-header nav a {
     flex: 0 0 auto;
     white-space: nowrap;
+  }
+  .app-nav-earlier,
+  .app-nav-more {
+    position: absolute;
+    bottom: 13px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--flash);
+    border-radius: 2px;
+    background: var(--ink);
+    color: var(--flash);
+    font-size: 20px;
+    line-height: 1;
+  }
+  .app-nav-earlier {
+    left: 17px;
+  }
+  .app-nav-more {
+    right: 17px;
+  }
+  .app-nav-earlier:hover:not(:disabled),
+  .app-nav-more:hover:not(:disabled) {
+    background: var(--flash);
+    color: var(--ink);
+  }
+  .app-nav-earlier:disabled,
+  .app-nav-more:disabled {
+    border-color: #777b80;
+    color: #a4a8ac;
+    cursor: default;
+  }
+  .app-nav-earlier[hidden],
+  .app-nav-more[hidden] {
+    display: none;
+  }
+  .home .app-nav-earlier,
+  .home .app-nav-more {
+    bottom: 0;
   }
 }
 
@@ -2358,15 +2405,18 @@ dialog .reference-group {
   background: #323437;
 }
 .learning-sidebar {
-  background: #e7e9eb;
+  background: var(--surface-muted);
 }
 .workspace-grid {
   border-color: #aeb3b8;
+  box-shadow: 7px 7px 0 #d2d5d7;
 }
 .lesson-link:hover,
-.data-table th,
+.data-table th {
+  background: var(--paper-deep);
+}
 .step-progress span.done {
-  background: #d9dcdf;
+  background: var(--ink);
 }
 .lesson-link[aria-current="step"] {
   background: var(--ink);
@@ -2376,6 +2426,52 @@ dialog .reference-group {
 .step-progress span.active {
   background: var(--accent);
 }
+.task-card {
+  background: var(--accent-soft);
+}
 .quiet-button:hover:not(:disabled) {
   border-color: var(--ink);
+}
+
+/* The work surfaces use one strong frame: ink for structure, yellow for the
+   current route, vermilion for action, and cyan only for analytical evidence. */
+.app-header {
+  border-bottom: 3px solid var(--flash);
+}
+.app-header nav a {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+.app-header nav a:hover {
+  background: #303337;
+}
+.workspace-heading {
+  padding-block: 30px 26px;
+  border-bottom: 2px solid var(--ink);
+  background:
+    linear-gradient(
+        90deg,
+        var(--ink) 0 72%,
+        var(--flash) 72% 88%,
+        var(--accent) 88%
+      )
+      top / 100% 5px no-repeat,
+    var(--white);
+}
+.workspace-heading h1 {
+  font-size: clamp(27px, 2.6vw, 36px);
+  letter-spacing: -1.3px;
+}
+.workspace-grid {
+  border: 2px solid var(--ink);
+  box-shadow: 7px 7px 0 var(--flash);
+}
+.learning-sidebar {
+  background: var(--paper-deep);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-header nav a {
+    transition: none;
+  }
 }

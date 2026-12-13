@@ -65,6 +65,37 @@ test("an exported project reopens with original commands and referenced data", (
   );
 });
 
+test("reopening rejects commands that disagree with the archived do-files", () => {
+  const archive = projectZip(
+    [{ name: "main.do", text: "display 1\n" }],
+    [],
+    new Date("2026-12-12T12:00:00Z"),
+    "display 2\n",
+  );
+  const original = unzip(archive);
+  const changed = (name, data) =>
+    zip(
+      [...original].map(([entry, bytes]) => ({
+        name: entry,
+        data: entry === name ? data : bytes,
+      })),
+    );
+  assert.throws(
+    () => readProjectZip(changed("analysis-project/main.do", "display 9\r\n")),
+    /do-file main\.do differs from its manifest/,
+  );
+  assert.throws(
+    () =>
+      readProjectZip(
+        changed(
+          "analysis-project/session/entered-commands.do",
+          "display 9\r\n",
+        ),
+      ),
+    /command history differs from its do-file/,
+  );
+});
+
 test("project ZIP preserves fit-time model audit without restoring a live fit", () => {
   const session = createConsoleSession();
   const fitted = session.run(
@@ -108,6 +139,7 @@ test("project ZIP preserves fit-time model audit without restoring a live fit", 
         files: [],
       }),
     },
+    { name: "analysis-project/main.do", data: "display 1" },
     { name: "analysis-project/session/model-audit.json", data: "{}" },
   ]);
   assert.throws(

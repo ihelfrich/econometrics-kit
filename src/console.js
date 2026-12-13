@@ -44,6 +44,9 @@ import { splitCommands } from "./runtime/dofile.js";
 import { commandLines } from "./runtime/echo.js";
 import { errorText } from "./console-wrap.js";
 import { actionTrail, describeActionTrail } from "./console-action-trail.js";
+import { sampleStageSteps } from "./console-model-audit.js";
+import { mountDiagnosticPlot } from "./console-diagnostic-plot.js";
+import { takeConsoleHandoff } from "./console-handoff.js";
 import {
   captureReplay,
   replayJournal,
@@ -207,13 +210,19 @@ function ask(message, progress, stream, { kept = true } = {}) {
                   ? local.peek(message.request)
                   : message.kind === "sample-exclusions"
                     ? local.sampleExclusions(message.request)
-                    : message.kind === "export"
-                      ? local.exportData(
-                          message.canonical ? new Date(0) : undefined,
-                        )
-                      : message.kind === "read"
-                        ? { file: local.readFile(message.name) }
-                        : local.reset(message.dataset),
+                    : message.kind === "pair-sample-rows"
+                      ? local.pairSampleRows(message.request)
+                      : message.kind === "model-diagnostic-rows"
+                        ? local.modelDiagnosticRows(message.request)
+                        : message.kind === "model-diagnostic-point"
+                          ? local.modelDiagnosticPoint(message.request)
+                          : message.kind === "export"
+                            ? local.exportData(
+                                message.canonical ? new Date(0) : undefined,
+                              )
+                            : message.kind === "read"
+                              ? { file: local.readFile(message.name) }
+                              : local.reset(message.dataset),
       ).then((reply) => recordRunOutcome(message, reply));
     } catch (error) {
       return Promise.reject(error);
@@ -990,7 +999,8 @@ function showCoefficients() {
   root.replaceChildren();
   root.tabIndex = names.length ? 0 : -1;
   showCoefficientIntervals(models, plottedTerm);
-  $("console-model-tools").hidden = names.length === 0;
+  $("console-model-tools").hidden =
+    names.length === 0 || (models.length === 1 && names.length <= 8 && !filter);
   if (!names.length) return;
   const table = document.createElement("table"),
     caption = document.createElement("caption"),
@@ -998,10 +1008,14 @@ function showCoefficients() {
     head = document.createElement("thead"),
     heading = document.createElement("tr"),
     body = document.createElement("tbody");
+  if (models.length === 1) table.className = "console-model-table-single";
   description.className = "console-model-table-description";
-  description.textContent = `${focusComparison && comparisonSelection ? `Focused on ${comparisonSelection.join(" and ")}. ` : ""}Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Inspect each specification for coefficient scale and convergence. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}${plotTerms.size ? " Select Plot beside a term to compare its intervals." : ""}`;
+  description.textContent =
+    models.length === 1
+      ? `Fit-time coefficients (standard errors) and 95% intervals where supported.${matching.length > shown.length ? ` Showing ${shown.length} of ${matching.length} terms; narrow the search to see more.` : ""}`
+      : `${focusComparison && comparisonSelection ? `Focused on ${comparisonSelection.join(" and ")}. ` : ""}Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Inspect each specification for coefficient scale and convergence. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}${plotTerms.size ? " Select Plot beside a term to compare its intervals." : ""}`;
   caption.className = "sr-only";
-  caption.textContent = description.textContent;
+  caption.textContent = `${description.textContent}${models.length === 1 && models[0].coefficientScale ? ` Coefficient scale: ${models[0].coefficientScale}.` : ""}`;
   table.append(caption);
   for (const label of ["Term", ...models.map((model) => model.name)]) {
     const cell = document.createElement("th");
@@ -1124,14 +1138,91 @@ async function appendSampleExclusions(
   }
 }
 
+async function appendPairSampleRows(root, first, other, from) {
+  const reply = await ask({
+      kind: "pair-sample-rows",
+      request: {
+        modelIndex: first.index,
+        modelName: first.name,
+        otherIndex: other.index,
+        otherName: other.name,
+        from,
+        count: 50,
+      },
+    }),
+    list = root.querySelector("ul") ?? document.createElement("ul");
+  if (!root.isConnected) return;
+  if (!list.parentNode) {
+    const note = document.createElement("p");
+    note.textContent =
+      "Fit observation numbers and exclusion reasons are fixed at estimation. Current row numbers and values may have changed.";
+    root.append(note, list);
+  }
+  for (const row of reply.rows) {
+    const item = document.createElement("li"),
+      label = document.createElement("strong");
+    label.textContent = `Fit observation ${row.fitObservation}`;
+    item.append(label, ` · ${row.reason} in ${other.name} · `);
+    if (row.currentObservation === null)
+      item.append("no longer in the data in memory.");
+    else {
+      item.append(`current observation ${row.currentObservation} `);
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "console-sample-action";
+      open.textContent = "View current row";
+      open.addEventListener("click", () =>
+        browser.open(`in ${row.currentObservation}`, false),
+      );
+      item.append(open);
+    }
+    list.append(item);
+  }
+  root.querySelector(".console-sample-more")?.remove();
+  if (from + reply.rows.length < reply.total) {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "console-sample-more console-sample-action";
+    more.textContent = `Show next ${Math.min(50, reply.total - from - reply.rows.length)} observations`;
+    more.addEventListener("click", async () => {
+      more.disabled = true;
+      try {
+        await appendPairSampleRows(
+          root,
+          first,
+          other,
+          from + reply.rows.length,
+        );
+      } catch (error) {
+        more.disabled = false;
+        root.append(` ${error.message}`);
+      }
+    });
+    root.append(more);
+  }
+}
+
 function comparisonText(pair, order = [pair.a, pair.b]) {
   const [first, second] = order,
     onlyFirst = first === pair.a ? pair.onlyA : pair.onlyB,
-    onlySecond = second === pair.b ? pair.onlyB : pair.onlyA;
+    onlySecond = second === pair.b ? pair.onlyB : pair.onlyA,
+    firstReasons = first === pair.a ? pair.onlyAReasons : pair.onlyBReasons,
+    secondReasons = second === pair.b ? pair.onlyBReasons : pair.onlyAReasons;
   const description =
     pair.overlap === null
       ? `${first} and ${second}: sample identity unavailable.`
       : `${first} and ${second}: ${pair.overlap} shared observations; ${onlyFirst} only in ${first}; ${onlySecond} only in ${second}.`;
+  const reasonsFor = (count, included, excluded, reasons) =>
+    !count
+      ? ""
+      : reasons === null || reasons === undefined
+        ? ` Fit-time reasons for rows only in ${included} are unavailable.`
+        : ` Rows only in ${included} did not enter ${excluded}: ${reasons.map(({ count: n, reason }) => `${n} ${reason}`).join("; ")}.`;
+  const sampleReasons =
+    pair.overlap === null
+      ? ""
+      : reasonsFor(onlyFirst, first, second, firstReasons) +
+        reasonsFor(onlySecond, second, first, secondReasons);
   const changed = [
     pair.sameEstimator === false ? "estimator" : null,
     pair.sameCoefficientScale === false ? "coefficient scale" : null,
@@ -1166,7 +1257,216 @@ function comparisonText(pair, order = [pair.a, pair.b]) {
     pair.sameWeightExpression,
     pair.sameInputWeights,
   ].some((value) => value === null);
-  return `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
+  return `${description}${sampleReasons} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
+}
+
+// A short reading order for the pairwise evidence. A recorded match is not a
+// test that the two estimates or their causal interpretations are equivalent.
+function comparisonChangeMap(pair, selectedModels) {
+  const [first, second] = selectedModels;
+  const root = document.createElement("section"),
+    heading = document.createElement("h4"),
+    list = document.createElement("dl");
+  root.className = "console-compare-change-map";
+  heading.textContent = "What changed between these fits?";
+  list.className = "console-compare-change-list";
+  const record = (label, state, text) => {
+    const row = document.createElement("div"),
+      term = document.createElement("dt"),
+      badge = document.createElement("span"),
+      detail = document.createElement("dd");
+    row.dataset.state = state;
+    term.textContent = label;
+    badge.textContent =
+      state === "changed"
+        ? "Changed"
+        : state === "same"
+          ? "No detected change"
+          : "Not fully known";
+    detail.textContent = text;
+    term.append(badge);
+    row.append(term, detail);
+    list.append(row);
+  };
+  const sample =
+    pair.overlap === null
+      ? ["unknown", "Fit-time row identities are unavailable."]
+      : pair.onlyA || pair.onlyB
+        ? [
+            "changed",
+            `${pair.overlap} shared rows; ${pair.onlyA} only in ${pair.a}; ${pair.onlyB} only in ${pair.b}.`,
+          ]
+        : ["same", `${pair.overlap} shared source rows in both fits.`];
+  record("Sample", ...sample);
+  const outcomeChanged =
+    pair.sameOutcome === false || pair.sameOutcomeValues === false;
+  record(
+    "Outcome",
+    outcomeChanged
+      ? "changed"
+      : pair.sameOutcome === true && pair.sameOutcomeValues === true
+        ? "same"
+        : "unknown",
+    pair.sameOutcome === false
+      ? `${first.outcome || "Unknown outcome"} versus ${second.outcome || "unknown outcome"}.`
+      : pair.differentOutcomeRows
+        ? `Recorded outcome values differ on ${pair.differentOutcomeRows} of ${pair.outcomeRowsCompared} shared rows.`
+        : pair.sameOutcomeValues === true
+          ? "The outcome name and recorded values match on shared rows."
+          : "Shared-row outcome values could not be compared.",
+  );
+  const designFlags = [
+    pair.sameEstimator,
+    pair.sameCoefficientScale,
+    pair.sameTerms,
+    pair.sameDesignFingerprint,
+  ];
+  const designChanges = [
+    pair.sameEstimator === false ? "estimator" : null,
+    pair.sameCoefficientScale === false ? "coefficient scale" : null,
+    pair.sameTerms === false ? "terms or estimability" : null,
+    pair.sameDesignFingerprint === false
+      ? `predictor design on ${pair.differentDesignFingerprintRows} shared rows`
+      : null,
+  ].filter(Boolean);
+  record(
+    "Design",
+    designChanges.length
+      ? "changed"
+      : designFlags.every((flag) => flag === true)
+        ? "same"
+        : "unknown",
+    designChanges.length
+      ? `Changed: ${designChanges.join(", ")}.`
+      : pair.sameDesignFingerprint === true
+        ? "Estimator, scale, and terms match where recorded; no predictor fingerprint difference detected on shared rows."
+        : "Estimator, scale, terms, or shared-row design could not all be compared.",
+  );
+  const weightTypeChanged = first.weight !== second.weight,
+    weightChanged =
+      weightTypeChanged ||
+      pair.sameWeightExpression === false ||
+      pair.sameInputWeights === false;
+  record(
+    "Weights",
+    weightChanged
+      ? "changed"
+      : !first.weight && !second.weight
+        ? "same"
+        : pair.sameWeightExpression === true && pair.sameInputWeights === true
+          ? "same"
+          : "unknown",
+    weightTypeChanged
+      ? `Weight type differs: ${first.weight || "none"} versus ${second.weight || "none"}.`
+      : pair.differentInputWeightRows
+        ? `Input weights differ on ${pair.differentInputWeightRows} of ${pair.inputWeightRowsCompared} shared rows.`
+        : pair.sameWeightExpression === false
+          ? "Weight expressions differ."
+          : !first.weight && !second.weight
+            ? "Neither fit records weights."
+            : pair.sameInputWeights === true
+              ? "Weight expressions and recorded input weights match on shared rows."
+              : "Input weights on shared rows could not be compared.",
+  );
+  const covarianceKnown =
+    first.covariance !== "not recorded" && second.covariance !== "not recorded";
+  const inferenceChanged =
+    covarianceKnown && first.covariance !== second.covariance;
+  record(
+    "Inference",
+    inferenceChanged || pair.sameReference === false
+      ? "changed"
+      : covarianceKnown && pair.sameReference === true
+        ? "same"
+        : "unknown",
+    `Covariance: ${first.covariance || "unavailable"} versus ${second.covariance || "unavailable"}. Reference: ${first.reference || "unavailable"} versus ${second.reference || "unavailable"}.`,
+  );
+  root.append(heading, list);
+  return root;
+}
+
+function sampleOverlapFigure(pair, order, inspectUnique) {
+  const figure = document.createElement("figure"),
+    heading = document.createElement("figcaption");
+  figure.className = "console-sample-overlap";
+  heading.textContent = "How the fitted samples overlap";
+  figure.append(heading);
+  const state = document.createElement("span");
+  state.className = "console-sample-overlap-state";
+  heading.append(state);
+  if (pair.overlap === null) {
+    state.textContent = "Overlap unavailable";
+    state.dataset.kind = "unknown";
+    const unavailable = document.createElement("p");
+    unavailable.textContent =
+      "Fit-time row identities are unavailable for this pair, so sample overlap cannot be plotted.";
+    figure.append(unavailable);
+    return figure;
+  }
+  const firstIsA = order[0] === pair.a,
+    counts = [
+      firstIsA ? pair.onlyA : pair.onlyB,
+      pair.overlap,
+      firstIsA ? pair.onlyB : pair.onlyA,
+    ],
+    total = counts.reduce((sum, count) => sum + count, 0),
+    count = (value) => value.toLocaleString("en-US"),
+    names = [`Only ${order[0]}`, "Shared", `Only ${order[1]}`],
+    kinds = ["first", "shared", "second"];
+  if (
+    !counts.every((value) => Number.isSafeInteger(value) && value >= 0) ||
+    !Number.isSafeInteger(total) ||
+    total === 0
+  ) {
+    state.textContent = "Overlap unavailable";
+    state.dataset.kind = "unknown";
+    const unavailable = document.createElement("p");
+    unavailable.textContent =
+      "The fit-time row counts cannot form a reliable overlap chart.";
+    figure.append(unavailable);
+    return figure;
+  }
+  state.textContent =
+    counts[0] || counts[2] ? "Different fitted rows" : "Same fitted rows";
+  state.dataset.kind = counts[0] || counts[2] ? "different" : "same";
+  const bar = document.createElement("div"),
+    legend = document.createElement("dl"),
+    note = document.createElement("p");
+  bar.className = "console-sample-overlap-bar";
+  bar.setAttribute("aria-hidden", "true");
+  legend.className = "console-sample-overlap-legend";
+  for (let i = 0; i < counts.length; i++) {
+    const segment = document.createElement("span"),
+      item = document.createElement("div"),
+      term = document.createElement("dt"),
+      value = document.createElement("dd"),
+      swatch = document.createElement("span");
+    segment.className = `console-sample-overlap-${kinds[i]}`;
+    segment.style.width = `${(counts[i] / total) * 100}%`;
+    segment.hidden = counts[i] === 0;
+    bar.append(segment);
+    swatch.className = `console-sample-overlap-swatch console-sample-overlap-${kinds[i]}`;
+    swatch.setAttribute("aria-hidden", "true");
+    if ((i === 0 || i === 2) && counts[i]) {
+      const inspect = document.createElement("button"),
+        side = i === 0 ? 0 : 1;
+      inspect.type = "button";
+      inspect.className = "console-sample-overlap-action";
+      inspect.textContent = names[i];
+      inspect.setAttribute(
+        "aria-label",
+        `${names[i]}: inspect ${count(counts[i])} source rows`,
+      );
+      inspect.addEventListener("click", () => inspectUnique(side));
+      term.append(swatch, inspect);
+    } else term.append(swatch, names[i]);
+    value.textContent = count(counts[i]);
+    item.append(term, value);
+    legend.append(item);
+  }
+  note.textContent = `${count(total)} distinct source rows across the two fits. Bar widths show shares of that union, not reported N or model weights. Select an Only group to inspect its rows.`;
+  figure.append(bar, legend, note);
+  return figure;
 }
 
 function comparisonModelCard(model) {
@@ -1232,12 +1532,27 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     models = audit.models ?? [],
     comparisons = audit.comparisons ?? [];
   root.replaceChildren();
+  const coefficientTools = $("console-model-tools"),
+    coefficientTable = $("console-coefficient-table");
+  // With one fit, put its three familiar coefficient rows within the first
+  // inspection screen. For pairs, show the sample and change evidence first.
+  if (models.length === 1) root.before(coefficientTools, coefficientTable);
+  else root.after(coefficientTools, coefficientTable);
   const inspect = $("console-inspect-models");
+  const jump = $("console-inspect-from-editor");
+  $("console-compare-jump").hidden = comparisons.length === 0;
   inspect.hidden = models.length === 0;
   inspect.textContent = `Inspect ${models.length === 1 ? "model" : `models (${models.length})`}`;
+  jump.hidden = models.length === 0;
+  jump.textContent =
+    models.length === 1 ? "Model ↓" : `Models (${models.length}) ↓`;
   $("console-model-count").textContent = models.length
     ? `${models.length} recent fitted ${models.length === 1 ? "model" : "models"}${audit.olderModels ? `; ${audit.olderModels} older (use estimates table to inspect them)` : ""}`
     : "No fitted models.";
+  $("console-model-overview-label").textContent = models.length
+    ? `${models.length} fitted ${models.length === 1 ? "model" : "models"}`
+    : "No fitted models";
+  $("console-model-overview").dataset.state = models.length ? "ready" : "empty";
   if (!models.length) {
     comparisonSelection = null;
     focusComparison = false;
@@ -1263,18 +1578,58 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   if (models.length > 3 && previousModelCount <= 3) focusComparison = true;
   previousModelCount = models.length;
   const heading = document.createElement("h3");
-  heading.textContent = "Specifications";
+  heading.textContent = models.length === 1 ? "Fitted model" : "Specifications";
   const list = document.createElement("ul");
   list.className = "console-model-list";
   for (const [modelIndex, model] of models.entries()) {
     const item = document.createElement("li"),
       title = document.createElement("strong"),
-      detail = document.createElement("span");
+      compact = document.createElement("span"),
+      facts = document.createElement("dl");
     item.className = "console-model-card";
     title.textContent = model.name;
     const fit = model.fit;
-    detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.coefficientScale ? ` · ${model.coefficientScale} coefficients` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
-    item.append(title, detail);
+    compact.className = "console-model-compact";
+    const compactPrimary = document.createElement("span"),
+      compactSecondary = document.createElement("span");
+    compactPrimary.textContent = `${model.command || "model"} · outcome ${model.outcome || "unknown"} · reported N ${model.observations ?? "?"}`;
+    compactSecondary.textContent = `${model.covariance} covariance${model.clusters !== null ? ` · ${model.clusters} clusters` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.coefficientScale && model.coefficientScale !== "outcome units" ? ` · ${model.coefficientScale} coefficients` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
+    compact.append(compactPrimary, compactSecondary);
+    facts.className = "console-model-facts";
+    const addFact = (label, value) => {
+      const entry = document.createElement("div"),
+        term = document.createElement("dt"),
+        description = document.createElement("dd");
+      term.textContent = label;
+      description.textContent = value;
+      entry.append(term, description);
+      facts.append(entry);
+    };
+    addFact(
+      "Estimator",
+      model.command === "xtreg" && fit?.panelEstimator
+        ? `xtreg, ${fit.panelEstimator}`
+        : model.command || "model",
+    );
+    addFact("Outcome", model.outcome || "Unknown");
+    addFact("Reported N", String(model.observations ?? "?"));
+    addFact(
+      "Inference",
+      `${model.covariance} covariance${model.clusters !== null ? ` · ${model.clusters} clusters` : ""}${model.reference ? ` · ${model.reference} reference` : ""}`,
+    );
+    if (fit?.rSquared !== null && fit?.rSquared !== undefined)
+      addFact("R²", fit.rSquared.toFixed(3));
+    if (fit?.rootMse !== null && fit?.rootMse !== undefined)
+      addFact("Root MSE", fit.rootMse.toPrecision(4));
+    if (model.weight)
+      addFact(
+        "Weight",
+        `${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}`,
+      );
+    if (model.coefficientScale && model.coefficientScale !== "outcome units")
+      addFact("Coefficient scale", `${model.coefficientScale} coefficients`);
+    if (!model.sampleKnown) addFact("Sample identity", "Unavailable");
+    item.append(title, compact, facts);
     if (model.sampleAudit) {
       const audit = model.sampleAudit,
         used = audit.distinctUsed,
@@ -1390,18 +1745,119 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       summary.textContent = `Input weights at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations, before estimator scaling.`;
       item.append(summary);
     }
-    if (model.outcomeValueSummary) {
-      const held = model.outcomeValueSummary,
-        summary = document.createElement("p"),
-        format = (value) =>
-          value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
-      summary.textContent = `Outcome at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations.`;
-      item.append(summary);
+    if (model.outcomeValueSummary || model.designFingerprintColumns !== null) {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary");
+      details.className = "console-model-fit-data";
+      summary.textContent = "Fit-time outcome and design";
+      details.append(summary);
+      if (model.outcomeValueSummary) {
+        const held = model.outcomeValueSummary,
+          note = document.createElement("p"),
+          format = (value) =>
+            value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
+        note.textContent = `Outcome at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations.`;
+        details.append(note);
+      }
+      if (model.designFingerprintColumns !== null) {
+        const note = document.createElement("p");
+        note.textContent = `Predictor fingerprint at fit: ${model.designFingerprintColumns} realized design ${model.designFingerprintColumns === 1 ? "column" : "columns"}.`;
+        details.append(note);
+      }
+      item.append(details);
     }
-    if (model.designFingerprintColumns !== null) {
-      const summary = document.createElement("p");
-      summary.textContent = `Predictor fingerprint at fit: ${model.designFingerprintColumns} realized design ${model.designFingerprintColumns === 1 ? "column" : "columns"}.`;
-      item.append(summary);
+    if (model.termConstruction?.terms.length) {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        intro = document.createElement("p"),
+        search = document.createElement("input"),
+        count = document.createElement("p"),
+        list = document.createElement("dl"),
+        { terms, unavailable } = model.termConstruction;
+      details.className = "console-model-term-construction";
+      summary.textContent = "How model terms were formed";
+      intro.textContent =
+        "These are the model terms recorded at fit. They do not reconstruct earlier data cleaning or generated-variable formulas.";
+      search.type = "search";
+      search.placeholder = "Find a term or source variable";
+      search.setAttribute("aria-label", `Find terms in ${model.name}`);
+      count.className = "console-model-term-count";
+      list.className = "console-model-term-list";
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase(),
+          matching = terms.filter((term) =>
+            `${term.term} ${term.construction}`
+              .toLocaleLowerCase()
+              .includes(query),
+          );
+        list.replaceChildren();
+        for (const term of matching.slice(0, 40)) {
+          const row = document.createElement("div"),
+            name = document.createElement("dt"),
+            code = document.createElement("code"),
+            status = document.createElement("span"),
+            definition = document.createElement("dd");
+          code.textContent = term.term;
+          status.className = `console-model-term-status is-${term.status}`;
+          status.textContent =
+            term.status === "base"
+              ? "Reference"
+              : term.status === "omitted"
+                ? "Omitted"
+                : "Estimated";
+          definition.textContent = term.construction;
+          name.append(code, status);
+          row.append(name, definition);
+          list.append(row);
+        }
+        count.textContent = `${matching.length} ${matching.length === 1 ? "term" : "terms"} match${matching.length > 40 ? "; showing the first 40" : ""}${unavailable ? ` · ${unavailable} term ${unavailable === 1 ? "recipe is" : "recipes are"} unavailable` : ""}.`;
+      };
+      search.addEventListener("input", render);
+      render();
+      details.append(summary, intro, search, count, list);
+      item.append(details);
+    }
+    if (model.preparationTrail?.total) {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        intro = document.createElement("p"),
+        search = document.createElement("input"),
+        count = document.createElement("p"),
+        list = document.createElement("ol"),
+        { commands, omitted } = model.preparationTrail;
+      details.className = "console-model-preparation";
+      summary.textContent = "Data preparation before this fit";
+      intro.textContent =
+        "Selected commands that completed before this fit. The trail may include earlier datasets or omit other changes; it does not prove variable lineage.";
+      search.type = "search";
+      search.placeholder = "Find a variable or command";
+      search.setAttribute(
+        "aria-label",
+        `Find preparation commands for ${model.name}`,
+      );
+      count.className = "console-model-term-count";
+      list.className = "console-model-preparation-list";
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase(),
+          matching = commands.filter((entry) =>
+            entry.text.toLocaleLowerCase().includes(query),
+          );
+        list.replaceChildren();
+        for (const entry of matching) {
+          const row = document.createElement("li"),
+            code = document.createElement("code");
+          code.textContent = entry.text;
+          row.append(code);
+          if (entry.shortened)
+            row.append(" · command shortened at 1,000 characters");
+          list.append(row);
+        }
+        count.textContent = `${matching.length} recorded ${matching.length === 1 ? "command" : "commands"} match${omitted ? ` · ${omitted} earlier ${omitted === 1 ? "command is" : "commands are"} outside this view` : ""}.`;
+      };
+      search.addEventListener("input", render);
+      render();
+      details.append(summary, intro, search, count, list);
+      item.append(details);
     }
     for (const message of model.warnings ?? []) {
       const warning = document.createElement("p");
@@ -1436,118 +1892,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       stages.className = "console-sample-stages";
       summary.textContent = `Sample route: ${count(audit.distinctUsed)} of ${count(audit.rowsInMemory)} rows in memory at fit`;
       details.append(summary);
-      const steps =
-        audit.kind === "xtreg"
-          ? [
-              [
-                audit.rowsInMemory - audit.selectedByCommand,
-                "outside this command's if, in, or by selection",
-                1,
-              ],
-              [
-                audit.selectedByCommand - audit.afterPanelId,
-                `missing panel ID ${audit.panelVariable}`,
-                2,
-              ],
-              [
-                audit.afterPanelId - audit.afterTime,
-                `missing time value ${audit.timeVariable}`,
-                3,
-              ],
-              [
-                audit.afterTime - audit.afterCluster,
-                `missing cluster value ${audit.clusterVariable}`,
-                4,
-              ],
-              [
-                audit.afterCluster - audit.afterWeight,
-                "missing or zero weight",
-                5,
-              ],
-              [
-                audit.afterWeight - audit.completeCases,
-                "missing outcome or predictor value",
-                6,
-              ],
-            ]
-          : audit.kind === "areg"
-            ? [
-                [
-                  audit.rowsInMemory - audit.selectedByCommand,
-                  "outside this command's if, in, or by selection",
-                  1,
-                ],
-                [
-                  audit.selectedByCommand - audit.completeCases,
-                  "missing outcome or predictor value",
-                  2,
-                ],
-                [
-                  audit.completeCases - audit.afterAbsorb,
-                  `missing absorbed ID ${audit.absorbVariable}`,
-                  3,
-                ],
-                [
-                  audit.afterAbsorb - audit.afterCluster,
-                  `missing cluster value ${audit.clusterVariable}`,
-                  4,
-                ],
-                [
-                  audit.afterCluster - audit.afterWeight,
-                  "missing or zero weight",
-                  5,
-                ],
-              ]
-            : audit.kind === "likelihood"
-              ? [
-                  [
-                    audit.rowsInMemory - audit.selectedByCommand,
-                    "outside this command's if, in, or by selection",
-                    1,
-                  ],
-                  [
-                    audit.selectedByCommand - audit.afterWeight,
-                    "missing or zero weight",
-                    2,
-                  ],
-                  [
-                    audit.afterWeight - audit.afterCluster,
-                    `missing cluster value ${audit.clusterVariable}`,
-                    3,
-                  ],
-                  [
-                    audit.afterCluster - audit.completeCases,
-                    "missing outcome or predictor value",
-                    4,
-                  ],
-                  [
-                    audit.completeCases - audit.distinctUsed,
-                    "excluded by perfect prediction",
-                    5,
-                  ],
-                ]
-              : [
-                  [
-                    audit.rowsInMemory - audit.selectedByCommand,
-                    "outside this command's if, in, or by selection",
-                    1,
-                  ],
-                  [
-                    audit.selectedByCommand - audit.completeCases,
-                    "missing outcome or predictor value",
-                    2,
-                  ],
-                  [
-                    audit.completeCases - audit.afterCluster,
-                    "missing cluster value",
-                    3,
-                  ],
-                  [
-                    audit.afterCluster - audit.afterWeight,
-                    "missing, zero, or disallowed weight",
-                    4,
-                  ],
-                ];
+      const steps = sampleStageSteps(audit) ?? [];
       const routeConsistent =
         Number.isSafeInteger(audit.rowsInMemory) &&
         audit.rowsInMemory > 0 &&
@@ -1648,6 +1993,117 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       details.append(stages);
       item.append(details);
     }
+    if (
+      ["regress", "xtreg", "logit", "probit", "poisson"].includes(model.command)
+    ) {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        content = document.createElement("div");
+      details.className = "console-model-diagnostics";
+      const panelMode =
+        model.command === "xtreg" ? model.fit?.panelEstimator : null;
+      const binaryMode = ["logit", "probit"].includes(model.command),
+        countMode = model.command === "poisson";
+      summary.textContent = panelMode
+        ? `Inspect ${panelMode.toUpperCase()} observation residuals and conditional fitted values`
+        : binaryMode
+          ? "Inspect fit-time probabilities and outcome residuals"
+          : countMode
+            ? "Inspect fit-time mean counts and outcome residuals"
+            : "Inspect fit-time residuals and fitted values";
+      content.className = "console-model-diagnostic-content";
+      let loaded = false;
+      details.addEventListener("toggle", async () => {
+        if (!details.open || loaded) return;
+        loaded = true;
+        content.textContent = "Preparing the fit-time plot…";
+        const request = { modelIndex, modelName: model.name };
+        try {
+          const data = await ask({
+            kind: "model-diagnostic-rows",
+            request,
+          });
+          if (!details.isConnected) return;
+          const note = document.createElement("p"),
+            figure = document.createElement("div");
+          note.className = "console-diagnostic-note";
+          note.textContent = `${data.points.length.toLocaleString("en-US")} of ${data.total.toLocaleString("en-US")} distinct fitted source rows shown. ${data.total > data.points.length ? "Points are spread across fit order and include the 20 largest absolute residuals. " : ""}Axes use all fitted rows. Dot size does not show weights; plotted values are fixed at fit.${panelMode ? ` Fitted is xb plus the estimated panel effect (xbu); residual is the observation-level e prediction.${panelMode === "be" ? " Between effects estimates coefficients from panel means; these dots are source observations, not the group-mean estimation residuals." : ""}` : ""}${binaryMode ? ` Each fitted value is a ${model.command === "logit" ? "logistic" : "normal-CDF"} probability; residual is the observed 0 or 1 minus that probability. These points show individual errors, not calibration or causal validity.` : ""}${countMode ? " Each fitted value is the Poisson conditional mean count; residual is the observed count minus that mean. These are raw response residuals, not Pearson or deviance residuals." : ""}${model.convergence && !model.convergence.converged ? " This fit did not converge; its displayed predictions are provisional." : ""}`;
+          figure.className = "console-diagnostic-figure";
+          content.replaceChildren(note, figure);
+          mountDiagnosticPlot(figure, data, {
+            modelName: model.name,
+            outcome: model.outcome,
+            fittedLabel: panelMode
+              ? "Conditional fitted value (xbu)"
+              : binaryMode
+                ? "Predicted probability"
+                : countMode
+                  ? "Predicted mean count"
+                  : "Fitted value",
+            residualLabel: panelMode
+              ? "Observation residual (e)"
+              : binaryMode || countMode
+                ? "Outcome minus prediction"
+                : "Residual",
+            inspect: (at) =>
+              ask({
+                kind: "model-diagnostic-point",
+                request: { ...request, at },
+              }),
+            openRow: (observation) => browser.open(`in ${observation}`, false),
+            download: (svg) => {
+              hand(
+                new TextEncoder().encode(svg),
+                "fit-time-residuals.svg",
+                "image/svg+xml",
+              );
+              status.textContent = "Downloaded the plotted diagnostic SVG.";
+            },
+          });
+        } catch (error) {
+          content.textContent = error.message;
+          loaded = false;
+        }
+      });
+      details.append(summary, content);
+      item.append(details);
+    }
+    const destinations = [
+      ["Sample", ".console-sample-route", "sample"],
+      ["Terms", ".console-model-term-construction", "terms"],
+      ["Preparation", ".console-model-preparation", "preparation"],
+      ["Plot", ".console-model-diagnostics", "plot"],
+    ];
+    const available = destinations
+      .map(([label, selector, kind]) => ({
+        label,
+        kind,
+        target: item.querySelector(selector),
+      }))
+      .filter(({ target }) => target);
+    if (available.length > 1) {
+      const navigation = document.createElement("nav"),
+        caption = document.createElement("span");
+      navigation.className = "console-model-explore";
+      navigation.setAttribute("aria-label", `Explore ${model.name} fit`);
+      caption.textContent = "Explore this fit";
+      navigation.append(caption);
+      for (const { label, kind, target } of available) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `console-model-explore-${kind}`;
+        button.textContent = `${label} ↓`;
+        button.addEventListener("click", () => {
+          target.open = true;
+          target.querySelector("summary")?.focus({ preventScroll: true });
+          target.scrollIntoView({ block: "start" });
+        });
+        navigation.append(button);
+      }
+      (item.querySelector(".console-model-sample-overview") ?? facts).after(
+        navigation,
+      );
+    }
     list.append(item);
   }
   if (comparisons.length) {
@@ -1655,17 +2111,26 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       compareHeading = document.createElement("h3"),
       controls = document.createElement("div"),
       selectedModels = document.createElement("div"),
-      summary = document.createElement("p"),
+      overlap = document.createElement("div"),
+      summary = document.createElement("details"),
+      summaryHeading = document.createElement("summary"),
+      discordant = document.createElement("section"),
       download = document.createElement("button"),
       all = document.createElement("details"),
       allSummary = document.createElement("summary"),
       pairs = document.createElement("ul");
     workspace.className = "console-compare-workspace";
+    workspace.id = "console-comparison";
     compareHeading.textContent = "Compare two fits";
+    compareHeading.id = "console-comparison-title";
+    compareHeading.tabIndex = -1;
     controls.className = "console-compare-controls";
     selectedModels.className = "console-compare-models";
+    overlap.className = "console-compare-overlap";
     summary.className = "console-compare-summary";
-    summary.setAttribute("role", "status");
+    summaryHeading.textContent = "Full comparison record";
+    summary.append(summaryHeading);
+    discordant.className = "console-compare-discordant";
     download.type = "button";
     download.className = "quiet-button";
     download.textContent = "Download comparison summary";
@@ -1686,7 +2151,69 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       );
     const render = () => {
       selectedModels.replaceChildren(...selected().map(comparisonModelCard));
-      summary.textContent = comparisonText(selectedPair(), comparisonSelection);
+      const pair = selectedPair();
+      const detail = document.createElement("p");
+      detail.textContent = comparisonText(pair, comparisonSelection);
+      summary.replaceChildren(summaryHeading, detail);
+      changeMap.replaceWith(
+        (changeMap = comparisonChangeMap(pair, selected())),
+      );
+      discordant.replaceChildren();
+      if (pair.overlap === null) {
+        overlap.replaceChildren(sampleOverlapFigure(pair, comparisonSelection));
+        return;
+      }
+      const counts = [
+          comparisonSelection[0] === pair.a ? pair.onlyA : pair.onlyB,
+          comparisonSelection[1] === pair.b ? pair.onlyB : pair.onlyA,
+        ],
+        rowActions = [];
+      for (const side of [0, 1]) {
+        if (!counts[side]) continue;
+        const first = models.findIndex(
+            (model) => model.name === comparisonSelection[side],
+          ),
+          other = models.findIndex(
+            (model) => model.name === comparisonSelection[1 - side],
+          ),
+          button = document.createElement("button"),
+          rows = document.createElement("div");
+        button.type = "button";
+        button.className = "quiet-button";
+        button.textContent = `Inspect ${counts[side]} rows only in ${comparisonSelection[side]}`;
+        rows.className = "console-compare-discordant-rows";
+        rows.tabIndex = -1;
+        rowActions[side] = { button, rows };
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await appendPairSampleRows(
+              rows,
+              { index: first, name: comparisonSelection[side] },
+              { index: other, name: comparisonSelection[1 - side] },
+              0,
+            );
+            button.remove();
+            rows.focus({ preventScroll: true });
+            rows.scrollIntoView({ block: "nearest" });
+          } catch (error) {
+            button.disabled = false;
+            rows.textContent = error.message;
+          }
+        });
+        discordant.append(button, rows);
+      }
+      overlap.replaceChildren(
+        sampleOverlapFigure(pair, comparisonSelection, (side) => {
+          const action = rowActions[side];
+          if (!action) return;
+          if (action.button.isConnected) action.button.click();
+          else {
+            action.rows.focus({ preventScroll: true });
+            action.rows.scrollIntoView({ block: "nearest" });
+          }
+        }),
+      );
     };
     const select = (side) => {
       const label = document.createElement("label"),
@@ -1706,6 +2233,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     };
     const first = select("a"),
       second = select("b");
+    let changeMap = document.createElement("section");
     let focus;
     if (models.length > 2) {
       const label = document.createElement("label");
@@ -1770,8 +2298,11 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     workspace.append(
       compareHeading,
       controls,
-      selectedModels,
+      overlap,
+      changeMap,
       summary,
+      selectedModels,
+      discordant,
       download,
       all,
     );
@@ -1785,20 +2316,42 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     specifications.append(summary, heading, list);
     root.append(specifications);
   } else root.append(heading, list);
-  const note = document.createElement("p");
-  note.textContent = `Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged. Differing predictor fingerprints establish changed fit-time design values; matching fingerprints cannot prove equality because hashes can collide.${models.some((model) => model.command === "xtreg") ? " Within, between, and overall panel R² summarize different variation; compare like measures and samples." : ""}`;
-  root.append(note);
+  if (comparisons.length) {
+    const details = document.createElement("details"),
+      summary = document.createElement("summary"),
+      note = document.createElement("p");
+    details.className = "console-compare-method-note";
+    summary.textContent = "How sample and design comparisons work";
+    note.textContent = `Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged. Differing predictor fingerprints establish changed fit-time design values; matching fingerprints cannot prove equality because hashes can collide.${models.some((model) => model.command === "xtreg") ? " Within, between, and overall panel R² summarize different variation; compare like measures and samples." : ""}`;
+    details.append(summary, note);
+    root.append(details);
+  }
   showCoefficients();
 }
-$("console-inspect-models").addEventListener("click", () => {
-  const drawer = $("drawer-models");
+function jumpToModels() {
+  jumpToDrawer("drawer-models");
+}
+$("console-compare-jump").addEventListener("click", () => {
+  const heading = $("console-comparison-title");
+  if (!heading) return;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: "start" });
+});
+function jumpToDrawer(id) {
+  const drawer = $(id);
   // Let the jump use the drawer's full height before calculating scroll range.
   drawer.classList.add("console-jump-open");
   drawer.open = true;
   drawer.scrollIntoView({ block: "start" });
   drawer.querySelector("summary").focus({ preventScroll: true });
   requestAnimationFrame(() => drawer.classList.remove("console-jump-open"));
-});
+}
+$("console-inspect-models").addEventListener("click", jumpToModels);
+$("console-inspect-from-editor").addEventListener("click", jumpToModels);
+$("console-model-overview").addEventListener("click", jumpToModels);
+$("console-data-overview").addEventListener("click", () =>
+  jumpToDrawer(memoryNow.variables.length ? "drawer-variables" : "drawer-data"),
+);
 $("console-model-term-filter").addEventListener("input", showCoefficients);
 function showVariables(memory) {
   memoryNow = memory;
@@ -1942,6 +2495,15 @@ function showVariables(memory) {
   $("console-memory").textContent = memory.variables.length
     ? `${memory.observations.toLocaleString("en-US")} observations, ${memory.variables.length} variable${memory.variables.length === 1 ? "" : "s"}${memory.sortedBy.length ? `, sorted by ${memory.sortedBy.join(" ")}` : ""}.`
     : "No data in memory.";
+  $("console-data-overview-label").textContent = memory.variables.length
+    ? `${memory.observations.toLocaleString("en-US")} rows · ${memory.variables.length} variables`
+    : "Choose data";
+  $("console-data-overview-action").textContent = memory.variables.length
+    ? "Inspect variables →"
+    : "Add or inspect data →";
+  $("console-data-overview").dataset.state = memory.variables.length
+    ? "ready"
+    : "empty";
 }
 
 /** Shows the variables whose name or labels hold what is typed. */
@@ -2699,6 +3261,8 @@ function finish(rc, commands, started, output = [], before = commands > 1) {
 }
 function begin() {
   save();
+  if ($("console-project-next").dataset.action === "run")
+    $("console-project-arrival").hidden = true;
   busy(true);
   status.textContent = "Running…";
   fox.running();
@@ -3635,11 +4199,9 @@ verifyProject.addEventListener("click", async () => {
     }
   }
 });
-$("console-project-file").addEventListener("change", async (event) => {
-  const file = event.target.files?.[0];
-  event.target.value = "";
-  if (!file) return;
+async function openProjectBytes(bytes) {
   await startupReady;
+  $("console-project-arrival").hidden = true;
   if (replayCheck) {
     replayCheck.abort(Error("Another project was opened."));
     replayCheck = null;
@@ -3655,7 +4217,7 @@ $("console-project-file").addEventListener("change", async (event) => {
       replay,
       savedModelAudit,
       engineVersion,
-    } = readProjectZip(new Uint8Array(await file.arrayBuffer()));
+    } = readProjectZip(bytes);
     if (isRunning) await whenIdle();
     const data = files.filter((entry) => !entry.made);
     const fileNotes = data.length
@@ -3697,16 +4259,81 @@ $("console-project-file").addEventListener("change", async (event) => {
     verifyProject.hidden = !replay;
     showTrail(actionHistory);
     const added = addDoFiles([...scripts, ...historyScript]);
+    if (added.names.length) setMode(false);
     const historyNote = enteredCommands.trim()
       ? historyScript.length
         ? `Entered commands are in ${added.names.at(-1)}; review them before rerunning.`
         : "Entered commands remain in the ZIP but exceed the editor limit."
       : "";
     status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${actionHistory ? "The saved analysis trail is available below." : ""} ${savedModelAudit ? "The saved model audit is available below as a read-only snapshot." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
+    if (added.names.length) {
+      const hasLabDrafts = scripts.some(
+        (script) => script.name === "lab-editor-drafts.do",
+      );
+      $("console-project-arrival-title").textContent =
+        `Project imported: ${added.names[0]}`;
+      $("console-project-arrival-note").textContent = replay
+        ? "This project includes saved results as a read-only snapshot. Verify a clean rerun before using them as live results."
+        : `Your project files and do-file are open, but the analysis commands have not run. Review the do-file, then run it to recreate results.${hasLabDrafts ? " Saved step edits are in lab-editor-drafts.do; review them separately. They will not run with this do-file." : ""}`;
+      const next = $("console-project-next");
+      next.dataset.action = replay ? "verify" : "run";
+      if (hasLabDrafts) next.dataset.runName = added.names[0];
+      else delete next.dataset.runName;
+      next.textContent = replay ? "Verify clean rerun" : "Run do-file";
+      $("console-project-inspect-data").hidden =
+        !!replay || !memoryNow.variables.length;
+      const arrival = $("console-project-arrival");
+      arrival.hidden = false;
+      if (window.matchMedia("(max-width: 900px)").matches) {
+        arrival.focus({ preventScroll: true });
+        arrival.scrollIntoView({ block: "start" });
+      }
+    }
   } catch (error) {
     status.textContent = `Project was not opened: ${error.message}`;
   }
+}
+$("console-project-next").addEventListener("click", (event) => {
+  const { action, runName } = event.currentTarget.dataset;
+  if (action === "run" && runName) {
+    const index = project.files.findIndex((file) => file.name === runName);
+    if (index < 0) {
+      status.textContent = `The imported ${runName} is no longer open. Review the project tabs before running a do-file.`;
+      return;
+    }
+    openFile(index);
+  }
+  $("console-project-arrival").hidden = true;
+  if (action === "verify") verifyProject.click();
+  else if (action === "run") run.click();
 });
+$("console-project-review").addEventListener("click", () => {
+  jumpToArea("console-editor");
+});
+$("console-project-inspect-data").addEventListener("click", () => {
+  $("console-data-overview").click();
+});
+$("console-project-file").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (file) await openProjectBytes(new Uint8Array(await file.arrayBuffer()));
+});
+const handoffToken = new URL(location.href).searchParams.get("lab-project");
+if (handoffToken) {
+  window.history.replaceState(null, "", location.pathname + location.hash);
+  takeConsoleHandoff(handoffToken)
+    .then((bytes) => {
+      if (!bytes) {
+        status.textContent =
+          "The lab transfer expired or was already opened. Download the project ZIP from the lab and open it here.";
+        return;
+      }
+      return openProjectBytes(bytes);
+    })
+    .catch((error) => {
+      status.textContent = `The lab transfer could not be opened: ${error.message}. Download the project ZIP from the lab instead.`;
+    });
+}
 function showTrail(trail) {
   const details = $("console-action-trail");
   details.hidden = !trail;
@@ -3850,6 +4477,16 @@ scheme.addEventListener("click", () => {
 });
 
 run.addEventListener("click", () => (mapping ? map.runAll() : execute()));
+const emptyRun = $("console-empty-run");
+const syncEmptyRun = () => {
+  emptyRun.disabled = run.disabled;
+};
+new MutationObserver(syncEmptyRun).observe(run, {
+  attributes: true,
+  attributeFilter: ["disabled"],
+});
+syncEmptyRun();
+emptyRun.addEventListener("click", () => run.click());
 function jumpToArea(id) {
   const area = $(id);
   area.focus({ preventScroll: true });
@@ -4384,7 +5021,7 @@ window.addEventListener("beforeunload", (event) => {
   event.returnValue = "";
 });
 /** Takes files from the picker or a drop. Returns what to tell the student. */
-async function takeFiles(list, { autoLoad = true } = {}) {
+async function takeFiles(list, { autoLoad = true, report = null } = {}) {
   const notes = [],
     scripts = [];
   let loaded = "",
@@ -4443,6 +5080,7 @@ async function takeFiles(list, { autoLoad = true } = {}) {
       // A file added again is the last added, as the status says.
       uploads.delete(name);
       uploads.set(name, { blob: file, made: false });
+      report?.accepted.push({ sourceName: file.name, name });
       const kept = await shelve(name, file);
       showVariables(result.memory);
       notes.push(
@@ -4466,6 +5104,11 @@ async function takeFiles(list, { autoLoad = true } = {}) {
   }
   if (scripts.length) {
     const added = addDoFiles(scripts);
+    for (let i = 0; i < scripts.length; i++)
+      report?.accepted.push({
+        sourceName: scripts[i].name,
+        name: added.names[i],
+      });
     notes.push(
       `Opened ${added.names.join(", ")} in the do-file editor.`,
       ...added.notes,
@@ -4493,6 +5136,16 @@ async function takeFiles(list, { autoLoad = true } = {}) {
   if (notes.length) status.textContent = notes.join(" ");
   return notes;
 }
+// The host site's practice bridge uses this acknowledged handoff. A browser
+// drop still follows the same path, but cannot report which files were kept.
+window.econometricsKitImportFiles = async (files) => {
+  if (!Array.isArray(files) || !files.every((file) => file instanceof File))
+    throw Error("The handoff did not provide browser files.");
+  await startupReady;
+  const report = { accepted: [] };
+  const notes = await takeFiles(files, { report });
+  return { ...report, notes };
+};
 /** The files kept from earlier visits, given to the new session. */
 async function restoreFiles() {
   shelf = await openShelf();

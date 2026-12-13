@@ -3,6 +3,279 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("preparation trail belongs to each fit and records only completed commands", () => {
+  const session = createConsoleSession();
+  const first = session.run(`clear
+set obs 8
+generate x = _n
+generate y = 1 + x
+regress y x
+estimates store first`);
+  assert.equal(first.rc, 0);
+  const original = first.memory.modelAudit.models[0].preparationTrail;
+  assert.deepEqual(
+    original.commands.map((entry) => entry.text),
+    ["clear", "set obs 8", "generate x = _n", "generate y = 1 + x"],
+  );
+  assert.equal(original.omitted, 0);
+  assert.equal(
+    session.run("capture replace missing = 1\nreplace x = 20 in 1").rc,
+    0,
+  );
+  const second = session.run("regress y x\nestimates store second");
+  assert.equal(second.rc, 0);
+  const [oldFit, newFit] = second.memory.modelAudit.models;
+  assert.deepEqual(oldFit.preparationTrail, original);
+  assert.equal(newFit.preparationTrail.total, original.total + 1);
+  assert.equal(
+    newFit.preparationTrail.commands.at(-1).text,
+    "replace x = 20 in 1",
+  );
+  assert.ok(
+    !newFit.preparationTrail.commands.some((entry) =>
+      entry.text.includes("missing = 1"),
+    ),
+  );
+});
+
+test("preparation view reports its bounded command history", () => {
+  const session = createConsoleSession();
+  const commands = ["clear", "set obs 4", "generate x = _n", "generate y = x"];
+  for (let i = 0; i < 68; i++) commands.push(`replace x = ${i} in 1`);
+  const fit = session.run(`${commands.join("\n")}\nregress y x`);
+  assert.equal(fit.rc, 0);
+  const trail = fit.memory.modelAudit.models[0].preparationTrail;
+  assert.equal(trail.total, commands.length);
+  assert.equal(trail.commands.length, 60);
+  assert.equal(trail.omitted, commands.length - 60);
+  assert.equal(trail.commands.at(-1).text, "replace x = 67 in 1");
+});
+
+test("term recipes preserve fit-time factors and interactions after source variables change", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 24
+generate double x = _n/4
+generate byte g = mod(_n,3)
+generate double y = 1 + .6*x + .2*g + sin(_n)
+quietly regress y x i.g c.x#i.g
+estimates store original`);
+  assert.equal(fit.rc, 0);
+  const model = fit.memory.modelAudit.models[0],
+    construction = model.termConstruction;
+  assert.equal(construction.unavailable, 0);
+  assert.deepEqual(
+    construction.terms.filter((row) =>
+      ["x", "0b.g", "1.g#c.x", "_cons"].includes(row.term),
+    ),
+    [
+      { term: "x", construction: "the value of x", status: "estimated" },
+      {
+        term: "0b.g",
+        construction: "an indicator that g equals 0",
+        status: "base",
+      },
+      {
+        term: "1.g#c.x",
+        construction:
+          "an indicator that g equals 1 multiplied by the value of x",
+        status: "estimated",
+      },
+      {
+        term: "_cons",
+        construction: "A constant equal to 1",
+        status: "estimated",
+      },
+    ],
+  );
+  assert.equal(session.run("rename x z\nreplace g = 2 in 1").rc, 0);
+  assert.deepEqual(
+    session.run("display 1").memory.modelAudit.models[0].termConstruction,
+    construction,
+  );
+});
+
+test("term recipes leave unsupported lag construction unavailable", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 12
+generate t = _n
+generate x = _n
+generate y = 1 + x + sin(_n)
+tsset t
+quietly regress y L.x`);
+  assert.equal(fit.rc, 0);
+  assert.deepEqual(fit.memory.modelAudit.models[0].termConstruction, {
+    terms: [
+      {
+        term: "_cons",
+        construction: "A constant equal to 1",
+        status: "estimated",
+      },
+    ],
+    unavailable: 1,
+  });
+});
+
+test("nonlinear diagnostics retain outcome-scale predictions from the fitted data", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 30
+generate double x = (_n-15)/6
+generate yb = mod(_n,3)==0 | (x>0 & mod(_n,5)==0)
+generate yc = mod(_n,4)
+quietly logit yb x
+estimates store logit_fit
+quietly probit yb x
+estimates store probit_fit
+quietly poisson yc x
+estimates store poisson_fit`);
+  assert.equal(fit.rc, 0);
+  // Independent R 4.6 glm references, using the same double x values and
+  // binomial(logit), binomial(probit), and poisson(log) families.
+  for (const [index, name, expected] of [
+    [0, "logit_fit", [0.253298490198171, 0.262006770261742, 0.270905818379459]],
+    [
+      1,
+      "probit_fit",
+      [0.251137067435715, 0.260219894970932, 0.269469108836285],
+    ],
+    [2, "poisson_fit", [1.54231478821964, 1.53934379928345, 1.53637853341712]],
+  ]) {
+    const request = { modelIndex: index, modelName: name },
+      plotted = session.modelDiagnosticRows(request);
+    assert.equal(plotted.total, 30);
+    for (let i = 0; i < expected.length; i++) {
+      assert.ok(Math.abs(plotted.points[i].fitted - expected[i]) < 1e-7);
+      const point = session.modelDiagnosticPoint({ ...request, at: i });
+      assert.ok(
+        Math.abs(point.observed - point.fitted - point.residual) < 1e-12,
+      );
+    }
+  }
+  const retained = session.modelDiagnosticPoint({
+    modelIndex: 0,
+    modelName: "logit_fit",
+    at: 0,
+  });
+  assert.equal(session.run("gsort -x\nreplace yb = 1 in 1\ndrop in 2").rc, 0);
+  const after = session.modelDiagnosticPoint({
+    modelIndex: 0,
+    modelName: "logit_fit",
+    at: 0,
+  });
+  assert.equal(after.observed, retained.observed);
+  assert.equal(after.fitted, retained.fitted);
+  assert.equal(after.residual, retained.residual);
+  assert.notEqual(after.currentObservation, retained.currentObservation);
+});
+
+test("fit-time diagnostic points retain the computed regression after edits and row loss", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 4
+generate x = _n
+generate y = 2 in 1
+replace y = 4 in 2
+replace y = 5 in 3
+replace y = 8 in 4
+regress y x
+estimates store initial`);
+  assert.equal(fit.rc, 0);
+  const request = { modelIndex: 0, modelName: "initial" };
+  const plotted = session.modelDiagnosticRows(request);
+  assert.equal(plotted.total, 4);
+  for (const [i, expected] of [1.9, 3.8, 5.7, 7.6].entries())
+    assert.ok(Math.abs(plotted.points[i].fitted - expected) < 1e-12);
+  for (const [i, expected] of [0.1, 0.2, -0.7, 0.4].entries())
+    assert.ok(Math.abs(plotted.points[i].residual - expected) < 1e-12);
+  assert.ok(
+    Math.abs(
+      plotted.points.reduce((sum, point) => sum + point.residual ** 2, 0) - 0.7,
+    ) < 1e-12,
+  );
+  const changed = session.run("gsort -x\nreplace y = 100 in 2\ndrop in 1");
+  assert.equal(changed.rc, 0);
+  assert.equal(
+    session.modelDiagnosticPoint({ ...request, at: 1 }).currentObservation,
+    2,
+  );
+  assert.equal(session.modelDiagnosticPoint({ ...request, at: 1 }).observed, 4);
+  assert.equal(session.modelDiagnosticPoint({ ...request, at: 2 }).observed, 5);
+  assert.equal(
+    session.modelDiagnosticPoint({ ...request, at: 3 }).currentObservation,
+    null,
+  );
+  assert.equal(
+    session.modelDiagnosticRows(request).points[2].residual,
+    plotted.points[2].residual,
+  );
+});
+
+test("panel diagnostics retain conditional fitted values and outcomes after data edits", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 8
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + id/10
+generate y = 2 + .5*x + .3*id + .1*sin(_n)
+xtset id t
+xtreg y x, fe
+estimates store panel`);
+  assert.equal(fit.rc, 0);
+  const request = { modelIndex: 0, modelName: "panel" };
+  const before = session.modelDiagnosticPoint({ ...request, at: 0 });
+  assert.ok(
+    Math.abs(before.observed - (2 + 0.5 * 1.1 + 0.3 + 0.1 * Math.sin(1))) <
+      1e-5,
+  );
+  assert.ok(
+    Math.abs(before.observed - before.fitted - before.residual) < 1e-12,
+  );
+  assert.equal(session.modelDiagnosticRows(request).total, 8);
+  assert.equal(session.run("gsort -x\nreplace y = 100 in 2\ndrop in 1").rc, 0);
+  const after = session.modelDiagnosticPoint({ ...request, at: 0 });
+  assert.equal(after.observed, before.observed);
+  assert.equal(after.fitted, before.fitted);
+  assert.equal(after.residual, before.residual);
+  assert.notEqual(after.currentObservation, before.currentObservation);
+});
+
+test("frequency-weight diagnostics show distinct source rows and exact expanded-fit values", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 4
+generate x = _n
+generate y = x*x
+generate w = 1
+replace w = 3 in 2
+regress y x [fw=w]`);
+  assert.equal(fit.rc, 0);
+  const modelName = fit.memory.modelAudit.models[0].name;
+  const plotted = session.modelDiagnosticRows({ modelIndex: 0, modelName });
+  assert.equal(plotted.total, 4);
+  assert.equal(fit.memory.modelAudit.models[0].observations, 6);
+  for (const [i, expected] of [-0.5, 4.625, 9.75, 14.875].entries())
+    assert.ok(Math.abs(plotted.points[i].fitted - expected) < 1e-12);
+});
+
+test("large fit diagnostic plots keep the extreme residual among at most 500 points", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 600
+generate x = _n
+generate y = x + (x==599)*100
+regress y x`);
+  assert.equal(fit.rc, 0);
+  const modelName = fit.memory.modelAudit.models[0].name;
+  const plotted = session.modelDiagnosticRows({ modelIndex: 0, modelName });
+  assert.equal(plotted.total, 600);
+  assert.ok(plotted.points.length <= 500);
+  assert.ok(plotted.points.some((point) => point.fitObservation === 599));
+  assert.equal(plotted.range.maxFitted > plotted.range.minFitted, true);
+});
+
 test("an unstored current fit has a distinct name beside a stored Current fit", () => {
   const session = createConsoleSession();
   const result = session.run(`clear
@@ -25,6 +298,150 @@ quietly regress y x if x<=4`);
   assert.deepEqual(
     [audit.comparisons[0].overlap, audit.comparisons[0].onlyA],
     [4, 2],
+  );
+});
+
+test("pairwise sample differences retain each later fit's actual exclusion reason", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 8
+generate x = _n
+generate y = 2*x
+generate z = x
+replace z = . in 7
+quietly regress y x
+estimates store broad
+quietly regress y x z if _n<=7
+estimates store narrow`);
+  assert.equal(result.rc, 0);
+  const pair = result.memory.modelAudit.comparisons[0];
+  assert.deepEqual([pair.overlap, pair.onlyA, pair.onlyB], [6, 2, 0]);
+  assert.deepEqual(pair.onlyAReasons, [
+    {
+      stage: 1,
+      reason: "outside this command's if, in, or by selection",
+      count: 1,
+    },
+    { stage: 2, reason: "missing outcome or predictor value", count: 1 },
+  ]);
+  assert.deepEqual(pair.onlyBReasons, []);
+  const after = session.run("gsort -x\nreplace z = 4 in 7\ndrop in 8");
+  assert.equal(after.rc, 0);
+  assert.deepEqual(
+    after.memory.modelAudit.comparisons[0].onlyAReasons,
+    pair.onlyAReasons,
+  );
+});
+
+test("pairwise row drill-down keeps fit-time reasons after sorting and dropping data", () => {
+  const session = createConsoleSession();
+  const fitted = session.run(`clear
+set obs 8
+generate x = _n
+generate y = 2*x
+generate z = x
+replace z = . in 7
+quietly regress y x
+estimates store broad
+quietly regress y x z if _n<=7
+estimates store narrow`);
+  assert.equal(fitted.rc, 0);
+  const request = {
+    modelIndex: 0,
+    modelName: "broad",
+    otherIndex: 1,
+    otherName: "narrow",
+  };
+  assert.deepEqual(session.pairSampleRows({ ...request, count: 1 }), {
+    total: 2,
+    from: 0,
+    rows: [
+      {
+        fitObservation: 7,
+        currentObservation: 7,
+        reason: "missing outcome or predictor value",
+      },
+    ],
+  });
+  const changed = session.run("gsort -x\ndrop in 1");
+  assert.equal(changed.rc, 0);
+  assert.deepEqual(session.pairSampleRows({ ...request, from: 1 }), {
+    total: 2,
+    from: 1,
+    rows: [
+      {
+        fitObservation: 8,
+        currentObservation: null,
+        reason: "outside this command's if, in, or by selection",
+      },
+    ],
+  });
+  assert.deepEqual(session.pairSampleRows({ ...request, count: 1 }).rows[0], {
+    fitObservation: 7,
+    currentObservation: 1,
+    reason: "missing outcome or predictor value",
+  });
+  assert.throws(
+    () => session.pairSampleRows({ ...request, otherName: "changed" }),
+    /model pair is unavailable/,
+  );
+});
+
+test("pairwise panel attrition distinguishes missing IDs from a different source dataset", () => {
+  const session = createConsoleSession();
+  const panel = session.run(`clear
+set obs 12
+generate id = ceil(_n/3)
+generate t = mod(_n-1,3)+1
+generate x = _n
+generate y = 2*x+id
+replace id = . in 5
+quietly regress y x
+estimates store pooled
+xtset id t
+quietly xtreg y x, fe
+estimates store panel`);
+  assert.equal(panel.rc, 0);
+  assert.deepEqual(panel.memory.modelAudit.comparisons[0].onlyAReasons, [
+    { stage: 2, reason: "missing panel ID id", count: 1 },
+  ]);
+  const different = session.run(`clear
+set obs 5
+generate x = _n
+generate y = 2*x
+quietly regress y x
+estimates store other_data`);
+  assert.equal(different.rc, 0);
+  const pair = different.memory.modelAudit.comparisons.find(
+    ({ a, b }) => a === "pooled" && b === "other_data",
+  );
+  assert.equal(pair.overlap, 0);
+  assert.deepEqual(pair.onlyBReasons, [
+    {
+      stage: null,
+      reason: "not present in the other fit's source data",
+      count: 5,
+    },
+  ]);
+  assert.deepEqual(
+    session.pairSampleRows({
+      modelIndex: 2,
+      modelName: "other_data",
+      otherIndex: 0,
+      otherName: "pooled",
+      count: 1,
+    }),
+    {
+      total: 5,
+      from: 0,
+      rows: [
+        {
+          fitObservation: 1,
+          currentObservation: 1,
+          reason: "not present in the other fit's source data",
+        },
+      ],
+    },
   );
 });
 
@@ -243,6 +660,20 @@ estimates store late`);
       overlap: 2,
       onlyA: 2,
       onlyB: 2,
+      onlyAReasons: [
+        {
+          stage: 1,
+          reason: "outside this command's if, in, or by selection",
+          count: 2,
+        },
+      ],
+      onlyBReasons: [
+        {
+          stage: 1,
+          reason: "outside this command's if, in, or by selection",
+          count: 2,
+        },
+      ],
       sameEstimator: true,
       sameCoefficientScale: true,
       sameTerms: true,
@@ -449,6 +880,8 @@ estimates store adjusted`);
     overlap: 12,
     onlyA: 0,
     onlyB: 0,
+    onlyAReasons: [],
+    onlyBReasons: [],
     sameEstimator: true,
     sameCoefficientScale: true,
     sameTerms: false,
@@ -501,6 +934,8 @@ estimates store second`);
     overlap: 12,
     onlyA: 0,
     onlyB: 0,
+    onlyAReasons: [],
+    onlyBReasons: [],
     sameEstimator: true,
     sameCoefficientScale: true,
     sameTerms: true,

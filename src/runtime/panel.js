@@ -13,6 +13,8 @@ import {
   design,
   hooks,
   invertSymmetric,
+  MAX_FIT_DIAGNOSTIC_ROWS,
+  panelEffect,
   quadratic,
   statisticCell,
   tableWidth,
@@ -1770,6 +1772,33 @@ function xtreg(session, text, ctx) {
     for (const row of accepted) exclusionReason[row] = stage + 2;
   for (const row of rows) exclusionReason[row] = 0;
   const fitRows = Uint32Array.from(rows);
+  let fitDiagnostics = null;
+  if (N <= MAX_FIT_DIAGNOSTIC_ROWS) {
+    const xb = new Float64Array(N),
+      fitted = new Float64Array(N),
+      residuals = new Float64Array(N),
+      totals = new Map(),
+      panelMode = useBe ? "be" : useFe ? "fe" : "re",
+      sigmaE = Math.sqrt(sigmaE2);
+    for (let i = 0; i < N; i++) {
+      xb[i] =
+        b.reduce((total, slope, k) => total + slope * x[k][i], 0) + constant;
+      const entry = totals.get(groupOf[i]) ?? [0, 0];
+      entry[0] += y[i] - xb[i];
+      entry[1]++;
+      totals.set(groupOf[i], entry);
+    }
+    let finiteDiagnostics = true;
+    for (let i = 0; i < N; i++) {
+      fitted[i] =
+        xb[i] + panelEffect(totals, groupOf[i], panelMode, sigmaU, sigmaE);
+      residuals[i] = y[i] - fitted[i];
+      finiteDiagnostics &&=
+        Number.isFinite(fitted[i]) && Number.isFinite(residuals[i]);
+    }
+    if (finiteDiagnostics)
+      fitDiagnostics = { rows: fitRows, fitted, residuals };
+  }
   session.estimates = {
     command: "xtreg",
     title: header,
@@ -1811,6 +1840,7 @@ function xtreg(session, text, ctx) {
       rows: fitRows,
       values: Float64Array.from(y),
     },
+    fitDiagnostics,
     sampleAudit: {
       kind: "xtreg",
       rowsInMemory: data.n,

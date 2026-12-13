@@ -116,8 +116,8 @@ const highlight = HighlightStyle.define([
   { tag: tags.string, color: "#96510c" },
   { tag: tags.number, color: "#8a3fa0" },
   { tag: tags.comment, color: "#647284", fontStyle: "italic" },
-  { tag: tags.atom, color: "#6f58a3" },
-  { tag: tags.standard(tags.name), color: "#6f58a3" },
+  { tag: tags.atom, color: "#006e90" },
+  { tag: tags.standard(tags.name), color: "#006e90" },
 ]);
 const markExecution = StateEffect.define();
 const executionMarks = StateField.define({

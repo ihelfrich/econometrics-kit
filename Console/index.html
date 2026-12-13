@@ -17,7 +17,7 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=3f6dbb8065" />
+    <link rel="stylesheet" href="../assets/css/console.css?v=change-map-1" />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -47,6 +47,72 @@
         <h1>Console</h1>
         <p>Write commands, run them, and follow each result.</p>
       </header>
+      <section class="console-session-strip" aria-label="Analysis state">
+        <button
+          type="button"
+          class="console-session-step"
+          id="console-data-overview"
+        >
+          <span class="console-session-step-number">01 / DATA</span>
+          <strong id="console-data-overview-label">Choose data</strong>
+          <span id="console-data-overview-action">Add or inspect data →</span>
+        </button>
+        <button
+          type="button"
+          class="console-session-step"
+          id="console-model-overview"
+        >
+          <span class="console-session-step-number">02 / MODELS</span>
+          <strong id="console-model-overview-label">No fitted models</strong>
+          <span>Inspect results →</span>
+        </button>
+        <div class="console-session-step console-session-project">
+          <span class="console-session-step-number">03 / PROJECT</span>
+          <p id="console-save-state" role="status" aria-live="polite"></p>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-download-shortcut"
+            disabled
+          >
+            Download project ZIP
+          </button>
+        </div>
+      </section>
+      <section
+        class="console-project-arrival"
+        id="console-project-arrival"
+        aria-labelledby="console-project-arrival-title"
+        tabindex="-1"
+        hidden
+      >
+        <div>
+          <p class="console-project-arrival-kicker">PROJECT OPENED</p>
+          <h2 id="console-project-arrival-title"></h2>
+          <p id="console-project-arrival-note"></p>
+        </div>
+        <div class="console-project-arrival-actions">
+          <button
+            type="button"
+            class="primary-button"
+            id="console-project-next"
+          ></button>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-project-review"
+          >
+            Review do-file
+          </button>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-project-inspect-data"
+          >
+            Inspect data
+          </button>
+        </div>
+      </section>
       <section
         class="console-editor"
         id="console-editor"
@@ -95,6 +161,15 @@
             aria-controls="console-results"
           >
             Results ↓
+          </button>
+          <button
+            type="button"
+            class="quiet-button console-model-jump"
+            id="console-inspect-from-editor"
+            aria-controls="drawer-models"
+            hidden
+          >
+            Models ↓
           </button>
           <span class="console-gap"></span>
           <label class="console-pick" id="console-example-pick"
@@ -197,17 +272,6 @@
           </details>
         </div>
         <p id="console-status" role="status">Loading the interpreter…</p>
-        <div class="console-save-line">
-          <p id="console-save-state" role="status" aria-live="polite"></p>
-          <button
-            type="button"
-            class="quiet-button"
-            id="console-download-shortcut"
-            disabled
-          >
-            Download project ZIP
-          </button>
-        </div>
         <details id="console-action-trail" hidden>
           <summary>Analysis trail</summary>
           <pre
@@ -341,6 +405,25 @@
             aria-labelledby="results-title"
             tabindex="0"
           ></pre>
+          <div
+            class="console-empty-state"
+            aria-label="How to begin an analysis"
+          >
+            <p class="console-empty-kicker">FROM SCRIPT TO EVIDENCE</p>
+            <h3>Make the first move.</h3>
+            <p class="console-empty-intro">
+              Run the script in the editor. Then inspect the sample and results
+              before keeping a reproducible project.
+            </p>
+            <ol>
+              <li><b>01</b><span>Run the current script</span></li>
+              <li><b>02</b><span>Inspect the fitted model</span></li>
+              <li><b>03</b><span>Export the project</span></li>
+            </ol>
+            <button type="button" id="console-empty-run" disabled>
+              Run current script <span aria-hidden="true">↗</span>
+            </button>
+          </div>
           <form class="console-prompt" id="console-prompt" autocomplete="off">
             <label for="console-command">Command</label>
             <span class="console-dot" aria-hidden="true">.</span>
@@ -362,6 +445,15 @@
             <h2>Models</h2>
             <span id="console-model-count">No fitted models.</span>
           </summary>
+          <button
+            type="button"
+            class="quiet-button console-compare-jump"
+            id="console-compare-jump"
+            aria-controls="console-comparison"
+            hidden
+          >
+            Compare fitted samples ↓
+          </button>
           <div
             id="console-interval-plot"
             class="console-interval-plot"
@@ -614,7 +706,7 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=3f6dbb8065"></script>
+    <script type="module" src="../assets/js/console.js?v=60914d7fcb"></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>

@@ -382,6 +382,18 @@ export function readProjectZip(bytes) {
       contents.has("analysis-project/session/entered-commands.do")
   )
     throw Error("The project command history is invalid or missing.");
+  if (enteredCommands.trim()) {
+    const expected =
+      enteredNote +
+      localise(enteredCommands).replace(/\r?\n/g, "\r\n") +
+      "\r\n";
+    if (
+      decoder.decode(
+        contents.get("analysis-project/session/entered-commands.do"),
+      ) !== expected
+    )
+      throw Error("The project command history differs from its do-file.");
+  }
   const scripts = manifest.scripts.map((script) => {
     if (
       !script ||
@@ -391,6 +403,15 @@ export function readProjectZip(bytes) {
       script.text.includes("\0")
     )
       throw Error("A project do-file has an invalid name or content.");
+    const archived = contents.get(`analysis-project/${script.name}`);
+    if (
+      !archived ||
+      decoder.decode(archived) !==
+        localise(script.text).replace(/\r?\n/g, "\r\n")
+    )
+      throw Error(
+        `The project do-file ${script.name} differs from its manifest.`,
+      );
     return { name: script.name, text: script.text };
   });
   if (new Set(scripts.map((script) => script.name)).size !== scripts.length)
