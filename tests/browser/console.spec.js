@@ -94,6 +94,31 @@ test("A fitted model can be inspected from Results without storing it", async ({
   expect(results.violations).toEqual([]);
 });
 
+test("The editor offers a direct route to fitted models", async ({ page }) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const jump = page.locator("#console-inspect-from-editor");
+  await expect(jump).toBeHidden();
+  if ((page.viewportSize()?.width ?? 1000) <= 600) {
+    expect(
+      await page
+        .locator("#console-output")
+        .evaluate((node) => node.getBoundingClientRect().height),
+    ).toBeLessThan(360);
+  }
+  await page
+    .locator("#console-source")
+    .fill("clear\nset obs 6\ngenerate x = _n\ngenerate y = 2 * x\nregress y x");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 5 commands");
+  await expect(jump).toHaveText("Model ↓");
+  await jump.click();
+  await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-models > summary")).toBeFocused();
+  await expect(page.locator("#drawer-models > summary")).toBeInViewport();
+  await expect(page.locator("#console-model-audit")).toContainText("regress");
+});
+
 test("Models drawer distinguishes specification and sample changes", async ({
   page,
 }) => {

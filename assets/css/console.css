@@ -2089,6 +2089,12 @@ body.is-dropping::after {
   font-size: 14px;
   padding: 6px 16px;
 }
+.console-bar .console-model-jump:not([hidden]) {
+  border-color: var(--ink);
+  background: var(--flash);
+  color: var(--ink);
+  font-weight: 700;
+}
 .console-jump {
   display: none;
 }
@@ -3191,6 +3197,9 @@ th[aria-sort="descending"] .browse-sort::after {
   color: var(--flash);
 }
 @media (max-width: 600px) {
+  #console-output:empty {
+    height: 330px;
+  }
   .console-empty-state {
     top: 20px;
     width: calc(100% - 34px);
