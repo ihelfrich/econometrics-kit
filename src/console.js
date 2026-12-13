@@ -1728,12 +1728,16 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       details.append(stages);
       item.append(details);
     }
-    if (model.command === "regress") {
+    if (model.command === "regress" || model.command === "xtreg") {
       const details = document.createElement("details"),
         summary = document.createElement("summary"),
         content = document.createElement("div");
       details.className = "console-model-diagnostics";
-      summary.textContent = "Inspect fit-time residuals and fitted values";
+      const panelMode =
+        model.command === "xtreg" ? model.fit?.panelEstimator : null;
+      summary.textContent = panelMode
+        ? `Inspect ${panelMode.toUpperCase()} observation residuals and conditional fitted values`
+        : "Inspect fit-time residuals and fitted values";
       content.className = "console-model-diagnostic-content";
       let loaded = false;
       details.addEventListener("toggle", async () => {
@@ -1750,12 +1754,16 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
           const note = document.createElement("p"),
             figure = document.createElement("div");
           note.className = "console-diagnostic-note";
-          note.textContent = `${data.points.length.toLocaleString("en-US")} of ${data.total.toLocaleString("en-US")} distinct fitted source rows shown. ${data.total > data.points.length ? "Points are spread across fit order and include the 20 largest absolute residuals. " : ""}Axes use all fitted rows. Dot size does not show weights; plotted values are fixed at fit.`;
+          note.textContent = `${data.points.length.toLocaleString("en-US")} of ${data.total.toLocaleString("en-US")} distinct fitted source rows shown. ${data.total > data.points.length ? "Points are spread across fit order and include the 20 largest absolute residuals. " : ""}Axes use all fitted rows. Dot size does not show weights; plotted values are fixed at fit.${panelMode ? ` Fitted is xb plus the estimated panel effect (xbu); residual is the observation-level e prediction.${panelMode === "be" ? " Between effects estimates coefficients from panel means; these dots are source observations, not the group-mean estimation residuals." : ""}` : ""}`;
           figure.className = "console-diagnostic-figure";
           content.replaceChildren(note, figure);
           mountDiagnosticPlot(figure, data, {
             modelName: model.name,
             outcome: model.outcome,
+            fittedLabel: panelMode
+              ? "Conditional fitted value (xbu)"
+              : "Fitted value",
+            residualLabel: panelMode ? "Observation residual (e)" : "Residual",
             inspect: (at) =>
               ask({
                 kind: "model-diagnostic-point",

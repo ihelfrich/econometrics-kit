@@ -27,7 +27,15 @@ function span(minimum, maximum) {
 export function mountDiagnosticPlot(
   root,
   data,
-  { modelName, outcome, inspect, openRow, download },
+  {
+    modelName,
+    outcome,
+    fittedLabel = "Fitted value",
+    residualLabel = "Residual",
+    inspect,
+    openRow,
+    download,
+  },
 ) {
   const WIDTH = Math.min(
       MAX_WIDTH,
@@ -39,7 +47,7 @@ export function mountDiagnosticPlot(
     title = svgElement(
       "title",
       {},
-      `${modelName || "Model"}: Residuals against fitted values${outcome ? ` for ${outcome}` : ""}`,
+      `${modelName || "Model"}: ${fittedLabel === "Fitted value" ? "Residuals against fitted values" : `${residualLabel} against ${fittedLabel}`}${outcome ? ` for ${outcome}` : ""}`,
     ),
     description = svgElement(
       "desc",
@@ -132,9 +140,9 @@ export function mountDiagnosticPlot(
     svgElement(
       "text",
       { x: WIDTH / 2, y: HEIGHT - 18, "text-anchor": "middle" },
-      "Fitted value",
+      fittedLabel,
     ),
-    svgElement("text", { x: LEFT, y: 13 }, "Residual"),
+    svgElement("text", { x: LEFT, y: 13 }, residualLabel),
   );
   const vertical = svgElement("line", {
       class: "console-diagnostic-guide",
@@ -161,7 +169,7 @@ export function mountDiagnosticPlot(
   decomposition.className = "console-diagnostic-decomposition";
   decomposition.setAttribute("role", "group");
   decomposition.setAttribute("aria-label", "Selected observation at fit");
-  const values = ["Observed", "Fitted", "Residual"].map((label) => {
+  const values = ["Observed", fittedLabel, residualLabel].map((label) => {
     const cell = document.createElement("div"),
       name = document.createElement("span"),
       value = document.createElement("strong");

@@ -45,6 +45,36 @@ estimates store initial`);
   );
 });
 
+test("panel diagnostics retain conditional fitted values and outcomes after data edits", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 8
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + id/10
+generate y = 2 + .5*x + .3*id + .1*sin(_n)
+xtset id t
+xtreg y x, fe
+estimates store panel`);
+  assert.equal(fit.rc, 0);
+  const request = { modelIndex: 0, modelName: "panel" };
+  const before = session.modelDiagnosticPoint({ ...request, at: 0 });
+  assert.ok(
+    Math.abs(before.observed - (2 + 0.5 * 1.1 + 0.3 + 0.1 * Math.sin(1))) <
+      1e-5,
+  );
+  assert.ok(
+    Math.abs(before.observed - before.fitted - before.residual) < 1e-12,
+  );
+  assert.equal(session.modelDiagnosticRows(request).total, 8);
+  assert.equal(session.run("gsort -x\nreplace y = 100 in 2\ndrop in 1").rc, 0);
+  const after = session.modelDiagnosticPoint({ ...request, at: 0 });
+  assert.equal(after.observed, before.observed);
+  assert.equal(after.fitted, before.fitted);
+  assert.equal(after.residual, before.residual);
+  assert.notEqual(after.currentObservation, before.currentObservation);
+});
+
 test("frequency-weight diagnostics show distinct source rows and exact expanded-fit values", () => {
   const session = createConsoleSession();
   const fit = session.run(`clear

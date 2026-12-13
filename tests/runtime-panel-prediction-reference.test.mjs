@@ -59,6 +59,20 @@ const checkPanelPredictions = ({
   close(s.estimates.b[1], intercept, "intercept");
   if (sigma_u !== undefined) close(s.estimates.sigma_u, sigma_u, "sigma_u");
   if (sigma_e !== undefined) close(s.estimates.sigma_e, sigma_e, "sigma_e");
+  const held = s.estimates.fitDiagnostics;
+  assert.equal(held.rows.length, 60);
+  held.rows.forEach((rowIndex, at) => {
+    close(
+      held.fitted[at],
+      reference[rowIndex].xbuhat,
+      `held xbu row ${rowIndex + 1}`,
+    );
+    close(
+      held.residuals[at],
+      reference[rowIndex].ehat,
+      `held e row ${rowIndex + 1}`,
+    );
+  });
   for (const name of ["xbhat", "uhat", "ehat", "uehat", "xbuhat", "stdphat"]) {
     const actual = s.data.get(name).data;
     reference.forEach((row, i) => {
@@ -96,4 +110,51 @@ test("unbalanced between-effects predictions match Stata 17", () => {
     assert.equal(s.estimates, preceding, `${option} must preserve the model`);
     assert.equal(s.data.has(`unsupported_${option}`), false);
   }
+});
+
+test("weighted fixed-effects fit retains Stata 17 conditional predictions and residuals", () => {
+  const lines = fs
+    .readFileSync(
+      new URL(
+        "./fixtures/panel-weighted-predictions-stata17.csv",
+        import.meta.url,
+      ),
+      "utf8",
+    )
+    .trim()
+    .split("\n");
+  const fields = lines.shift().split(",");
+  const reference = lines.map((line) =>
+    Object.fromEntries(
+      line.split(",").map((value, i) => [fields[i], Number(value)]),
+    ),
+  );
+  const s = new Session();
+  const result = s.run(
+    [
+      "clear",
+      "input double id t x y w",
+      ...reference.map(({ id, t, x, y, w }) => `${id} ${t} ${x} ${y} ${w}`),
+      "end",
+      "xtset id t",
+      "xtreg y x [aw=w], fe",
+    ].join("\n"),
+  );
+  assert.equal(result.rc, 0);
+  const held = s.estimates.fitDiagnostics;
+  assert.equal(held.rows.length, reference.length);
+  held.rows.forEach((rowIndex, at) => {
+    close(
+      held.fitted[at],
+      reference[rowIndex].xbuhat,
+      `FE xbu row ${rowIndex + 1}`,
+      2e-7,
+    );
+    close(
+      held.residuals[at],
+      reference[rowIndex].ehat,
+      `FE e row ${rowIndex + 1}`,
+      2e-7,
+    );
+  });
 });

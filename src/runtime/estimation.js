@@ -977,7 +977,7 @@ export function forgetEstimates(session) {
 const MAX_REGRESSION_FWEIGHT_ROWS = 500_000;
 // Two doubles per distinct source row remain with a fit for an inspectable
 // diagnostic. Bound the extra retained memory independently of fweight N.
-const MAX_FIT_DIAGNOSTIC_ROWS = 100_000;
+export const MAX_FIT_DIAGNOSTIC_ROWS = 100_000;
 
 // A compact, noncryptographic fingerprint of each source row's realized
 // design values. A differing fingerprint proves an input difference; an
@@ -2649,6 +2649,15 @@ export function estimates(session) {
  * by sigma_u^2 / (sigma_u^2 + sigma_e^2 / T), as Stata estimates it. Only
  * the estimation sample has them.
  */
+export function panelEffect(totals, id, mode, sigmaU, sigmaE) {
+  const [sum, T] = totals.get(id),
+    mean = sum / T;
+  if (mode !== "re") return mean;
+  const su2 = sigmaU ** 2,
+    se2 = sigmaE ** 2;
+  return (su2 / (su2 + se2 / T)) * mean;
+}
+
 function panelPredict(session, model, text, ctx) {
   const parsed = session.parse(
       "newvarname [if] [in] [, U E UE XBU XB STDP]",
@@ -2680,14 +2689,8 @@ function panelPredict(session, model, text, ctx) {
     entry[1] += 1;
     totals.set(id[i], entry);
   }
-  const effect = (i) => {
-      const [sum, T] = totals.get(id[i]),
-        mean = sum / T;
-      if (model.xt !== "re") return mean;
-      const su2 = model.sigma_u ** 2,
-        se2 = model.sigma_e ** 2;
-      return (su2 / (su2 + se2 / T)) * mean;
-    },
+  const effect = (i) =>
+      panelEffect(totals, id[i], model.xt, model.sigma_u, model.sigma_e),
     keep = new Set(session.rows(parsed, null)),
     values = new Array(data.n).fill(MISSING);
   // ue is the dependent variable less xb wherever both are there, outside

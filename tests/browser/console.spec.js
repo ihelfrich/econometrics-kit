@@ -107,6 +107,61 @@ drop in 1`);
   expect(accessibility.violations).toEqual([]);
 });
 
+test("panel models expose conditional observation diagnostics with the between-effects limit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate id = ceil(_n/4)
+generate t = mod(_n-1,4)+1
+generate x = t + sin(_n/3) + id/10
+generate y = 2 + .5*x + .3*id + .1*cos(_n)
+xtset id t
+xtreg y x, fe
+estimates store fixed
+xtreg y x, re
+estimates store random
+xtreg y x, be
+estimates store between`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+  );
+  await drawer(page, "models");
+  for (const [name, mode] of [
+    ["fixed", "FE"],
+    ["random", "RE"],
+    ["between", "BE"],
+  ]) {
+    const card = page.locator(".console-model-card").filter({
+      has: page.locator("strong", { hasText: name }),
+    });
+    const diagnostic = card.locator(".console-model-diagnostics");
+    await diagnostic.locator("summary").click();
+    await expect(diagnostic.locator("summary")).toContainText(
+      `${mode} observation residuals and conditional fitted values`,
+    );
+    await expect(diagnostic.locator(".console-diagnostic-note")).toContainText(
+      "Fitted is xb plus the estimated panel effect (xbu)",
+    );
+    await expect(
+      diagnostic.locator(".console-diagnostic-plot svg circle"),
+    ).toHaveCount(24);
+    await expect(
+      diagnostic.locator(".console-diagnostic-decomposition strong"),
+    ).toHaveCount(3);
+    if (mode === "BE")
+      await expect(
+        diagnostic.locator(".console-diagnostic-note"),
+      ).toContainText(
+        "these dots are source observations, not the group-mean estimation residuals",
+      );
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("a saved classic Results preference opens the Night results view", async ({
   page,
 }) => {
