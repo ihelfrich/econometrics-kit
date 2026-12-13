@@ -207,6 +207,52 @@ estimates store poisson_fit`);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("Models explains fitted factor and interaction terms after a later rename", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate double x = _n/4
+generate byte g = mod(_n,3)
+generate double y = 1 + .6*x + .2*g + sin(_n)
+quietly regress y x i.g c.x#i.g
+estimates store original
+rename x z`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+  );
+  await drawer(page, "models");
+  const card = page.locator(".console-model-card").filter({
+      has: page.locator("strong", { hasText: "original" }),
+    }),
+    details = card.locator(".console-model-term-construction");
+  await details.locator("summary").click();
+  await expect(details).toContainText(
+    "They do not reconstruct earlier data cleaning",
+  );
+  await expect(details.locator(".console-model-term-list")).toContainText(
+    "an indicator that g equals 1 multiplied by the value of x",
+  );
+  await expect(
+    details.locator(".console-model-term-status.is-base").first(),
+  ).toContainText("Reference");
+  await details
+    .getByRole("searchbox", { name: "Find terms in original" })
+    .fill("g equals 1");
+  await expect(details.locator(".console-model-term-list > div")).toHaveCount(
+    2,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("a saved classic Results preference opens the Night results view", async ({
   page,
 }) => {
@@ -2248,6 +2294,14 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
   );
   expect(savedAudit.audit.models[0].specification).toBe("regress y x");
   expect(savedAudit.audit.models[0].observations).toBe(4);
+  expect(savedAudit.audit.models[0].termConstruction.terms).toEqual([
+    { term: "x", construction: "the value of x", status: "estimated" },
+    {
+      term: "_cons",
+      construction: "A constant equal to 1",
+      status: "estimated",
+    },
+  ]);
 
   const context = await page.context().browser().newContext();
   try {

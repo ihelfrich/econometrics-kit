@@ -1631,6 +1631,57 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       }
       item.append(details);
     }
+    if (model.termConstruction?.terms.length) {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        intro = document.createElement("p"),
+        search = document.createElement("input"),
+        count = document.createElement("p"),
+        list = document.createElement("dl"),
+        { terms, unavailable } = model.termConstruction;
+      details.className = "console-model-term-construction";
+      summary.textContent = "How model terms were formed";
+      intro.textContent =
+        "These are the model terms recorded at fit. They do not reconstruct earlier data cleaning or generated-variable formulas.";
+      search.type = "search";
+      search.placeholder = "Find a term or source variable";
+      search.setAttribute("aria-label", `Find terms in ${model.name}`);
+      count.className = "console-model-term-count";
+      list.className = "console-model-term-list";
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase(),
+          matching = terms.filter((term) =>
+            `${term.term} ${term.construction}`
+              .toLocaleLowerCase()
+              .includes(query),
+          );
+        list.replaceChildren();
+        for (const term of matching.slice(0, 40)) {
+          const row = document.createElement("div"),
+            name = document.createElement("dt"),
+            code = document.createElement("code"),
+            status = document.createElement("span"),
+            definition = document.createElement("dd");
+          code.textContent = term.term;
+          status.className = `console-model-term-status is-${term.status}`;
+          status.textContent =
+            term.status === "base"
+              ? "Reference"
+              : term.status === "omitted"
+                ? "Omitted"
+                : "Estimated";
+          definition.textContent = term.construction;
+          name.append(code, status);
+          row.append(name, definition);
+          list.append(row);
+        }
+        count.textContent = `${matching.length} ${matching.length === 1 ? "term" : "terms"} match${matching.length > 40 ? "; showing the first 40" : ""}${unavailable ? ` · ${unavailable} term ${unavailable === 1 ? "recipe is" : "recipes are"} unavailable` : ""}.`;
+      };
+      search.addEventListener("input", render);
+      render();
+      details.append(summary, intro, search, count, list);
+      item.append(details);
+    }
     for (const message of model.warnings ?? []) {
       const warning = document.createElement("p");
       warning.className = "console-model-sample-warning";

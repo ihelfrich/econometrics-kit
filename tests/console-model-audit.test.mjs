@@ -3,6 +3,72 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("term recipes preserve fit-time factors and interactions after source variables change", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 24
+generate double x = _n/4
+generate byte g = mod(_n,3)
+generate double y = 1 + .6*x + .2*g + sin(_n)
+quietly regress y x i.g c.x#i.g
+estimates store original`);
+  assert.equal(fit.rc, 0);
+  const model = fit.memory.modelAudit.models[0],
+    construction = model.termConstruction;
+  assert.equal(construction.unavailable, 0);
+  assert.deepEqual(
+    construction.terms.filter((row) =>
+      ["x", "0b.g", "1.g#c.x", "_cons"].includes(row.term),
+    ),
+    [
+      { term: "x", construction: "the value of x", status: "estimated" },
+      {
+        term: "0b.g",
+        construction: "an indicator that g equals 0",
+        status: "base",
+      },
+      {
+        term: "1.g#c.x",
+        construction:
+          "an indicator that g equals 1 multiplied by the value of x",
+        status: "estimated",
+      },
+      {
+        term: "_cons",
+        construction: "A constant equal to 1",
+        status: "estimated",
+      },
+    ],
+  );
+  assert.equal(session.run("rename x z\nreplace g = 2 in 1").rc, 0);
+  assert.deepEqual(
+    session.run("display 1").memory.modelAudit.models[0].termConstruction,
+    construction,
+  );
+});
+
+test("term recipes leave unsupported lag construction unavailable", () => {
+  const session = createConsoleSession();
+  const fit = session.run(`clear
+set obs 12
+generate t = _n
+generate x = _n
+generate y = 1 + x + sin(_n)
+tsset t
+quietly regress y L.x`);
+  assert.equal(fit.rc, 0);
+  assert.deepEqual(fit.memory.modelAudit.models[0].termConstruction, {
+    terms: [
+      {
+        term: "_cons",
+        construction: "A constant equal to 1",
+        status: "estimated",
+      },
+    ],
+    unavailable: 1,
+  });
+});
+
 test("nonlinear diagnostics retain outcome-scale predictions from the fitted data", () => {
   const session = createConsoleSession();
   const fit = session.run(`clear

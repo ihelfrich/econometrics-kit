@@ -97,6 +97,51 @@ function coefficients(model) {
   }
 }
 
+// Describe only terms whose fit-time source variables and expanded level
+// names are both known. A later rename or import may rebind model.columns;
+// dataName, recorded when the fit was made, remains the authority here.
+function termConstruction(model, coefficientRows) {
+  if (!coefficientRows || !Array.isArray(model.columns)) return null;
+  try {
+    const entries = coefficientSpace(model).entries,
+      terms = [];
+    if (entries.length !== coefficientRows.length) return null;
+    for (const [index, entry] of entries.entries()) {
+      const name = entry.name,
+        term = coefficientRows[index].term,
+        status = coefficientRows[index].status;
+      if (name === "_cons") {
+        terms.push({ term, construction: "A constant equal to 1", status });
+        continue;
+      }
+      const column = model.columns[entry.index],
+        components = column?.term?.components;
+      if (column?.name !== name || !Array.isArray(components)) continue;
+      const named = name.split("#");
+      if (named.length !== components.length) continue;
+      const parts = components.map((component, k) => {
+        const source = component.dataName;
+        if (typeof source !== "string" || !source) return null;
+        if (!component.factor) return `the value of ${source}`;
+        const level = /^(-?\d+)(?:b|bn|o)?\.(.+)$/.exec(named[k]);
+        return level?.[2] === source
+          ? `an indicator that ${source} equals ${level[1]}`
+          : null;
+      });
+      if (parts.some((part) => part === null)) continue;
+      terms.push({
+        term,
+        construction:
+          parts.length === 1 ? parts[0] : parts.join(" multiplied by "),
+        status,
+      });
+    }
+    return { terms, unavailable: entries.length - terms.length };
+  } catch {
+    return null;
+  }
+}
+
 function panelWithinVariation(model) {
   if (
     model.command !== "xtreg" ||
@@ -786,6 +831,7 @@ export function modelAudit(session) {
   const materials = models.map(({ model }) => fitMaterial(model));
   const records = models.map(({ name, model }, k) => {
     const material = materials[k];
+    const coefficientRows = coefficients(model);
     return {
       name,
       command: model.shownFit?.command ?? model.command ?? "",
@@ -867,7 +913,8 @@ export function modelAudit(session) {
         ["logit", "probit", "poisson"].includes(model.command)
           ? publicSampleAudit(model)
           : null,
-      coefficients: coefficients(model),
+      coefficients: coefficientRows,
+      termConstruction: termConstruction(model, coefficientRows),
       withinVariation: panelWithinVariation(model),
       sample: material.sample,
     };
