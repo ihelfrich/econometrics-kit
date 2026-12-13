@@ -1267,6 +1267,29 @@ body::after {
   background: #e8efdf;
   color: #185f4a;
 }
+.nav-links a[aria-current] {
+  color: var(--accent);
+  border-bottom: 3px solid var(--accent);
+  border-radius: 0;
+  font-weight: 700;
+}
+.page-zero[data-workspace] .nav-links {
+  flex-wrap: nowrap;
+  gap: 27px;
+  font-size: 14px;
+}
+.page-zero[data-workspace] .nav-links a {
+  white-space: nowrap;
+}
+.page-zero[data-workspace] .hero {
+  padding-bottom: 25px;
+}
+.page-zero[data-workspace] .section {
+  padding-top: 0;
+}
+.page-zero[data-workspace] .workspace-backup {
+  order: -1;
+}
 .hero {
   padding: 50px 6vw;
 }
@@ -1392,6 +1415,10 @@ body::after {
   font-size: 13px;
 }
 @media (max-width: 760px) {
+  .page-zero[data-workspace] .nav-links {
+    gap: 26px;
+    font-size: 12px;
+  }
   .site-header {
     padding: 14px 20px;
   }
