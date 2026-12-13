@@ -18,6 +18,7 @@ import { assess, preflight, prepareLines } from "./panel-project/lab-checks.js";
 import { PANEL_CSV, doFileOf } from "./panel-project/lab-export.js";
 import { panelDta } from "./panel-project/panel-dta.js";
 import { projectZip } from "./console-project.js";
+import { stageConsoleHandoff } from "./console-handoff.js";
 import { fileKind, megabytes, refusal } from "./console-files.js";
 import { escapeHTML } from "./render.js";
 import { registerOffline } from "./offline.js";
@@ -213,6 +214,7 @@ function renderBusy() {
   $("project-builtin").disabled = busy;
   $("project-csv").disabled = busy;
   $("project-console-project").disabled = busy;
+  $("project-open-console").disabled = busy;
   $("export-project").disabled = busy;
   $("project-command").disabled = busy;
   for (const button of document.querySelectorAll(
@@ -1197,26 +1199,29 @@ function wire() {
     announce("Downloaded panel-project.do.");
   };
   $("project-download").addEventListener("click", takeDoFile);
+  const consoleProjectBytes = async () => {
+    const source = state.source;
+    const data = source.own
+      ? new Uint8Array(await source.file.arrayBuffer())
+      : panelDta();
+    const script = doFileOf({
+      timeline: state.timeline,
+      load: source.load,
+      fileName: source.name,
+      includeLoad: true,
+    });
+    return projectZip(
+      [{ name: "panel-project.do", text: script }],
+      [{ name: source.name, data }],
+    );
+  };
   const takeConsoleProject = async () => {
     if (state.busy || !state.ready) return;
     const status = $("project-copy-status");
     setBusy("Packaging the lab data and commands for Console");
     status.textContent = "";
     try {
-      const source = state.source;
-      const data = source.own
-        ? new Uint8Array(await source.file.arrayBuffer())
-        : panelDta();
-      const script = doFileOf({
-        timeline: state.timeline,
-        load: source.load,
-        fileName: source.name,
-        includeLoad: true,
-      });
-      const bytes = projectZip(
-        [{ name: "panel-project.do", text: script }],
-        [{ name: source.name, data }],
-      );
+      const bytes = await consoleProjectBytes();
       download("panel-project-console.zip", bytes, "application/zip");
       status.textContent =
         "Downloaded a Console project with the actual data and commands. Open the ZIP in Console; the lab stays here.";
@@ -1231,6 +1236,33 @@ function wire() {
   };
   $("project-console-project").addEventListener("click", takeConsoleProject);
   $("export-project").addEventListener("click", takeConsoleProject);
+  $("project-open-console").addEventListener("click", async () => {
+    if (state.busy || !state.ready) return;
+    const status = $("project-copy-status");
+    const next = window.open("", "_blank");
+    if (!next) {
+      status.textContent =
+        "The browser blocked the new tab. Download the Console project ZIP and open it in Console.";
+      return;
+    }
+    setBusy("Preparing the project for Console");
+    try {
+      const token = await stageConsoleHandoff(await consoleProjectBytes());
+      next.location.href = new URL(
+        `../../Console/?lab-project=${encodeURIComponent(token)}`,
+        location.href,
+      ).href;
+      status.textContent =
+        "Opened the data and commands in a new Console tab. The lab stays here.";
+      announce("Opened the project in Console.");
+    } catch (error) {
+      next.close();
+      status.textContent = `The project could not be handed to Console: ${error.message} Download the ZIP instead.`;
+    } finally {
+      setBusy("");
+      render();
+    }
+  });
   $("project-copy").addEventListener("click", async () => {
     const status = $("project-copy-status");
     if (!state.timeline.length) {

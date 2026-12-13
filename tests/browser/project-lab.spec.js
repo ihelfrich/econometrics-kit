@@ -46,6 +46,37 @@ async function typed(page, command) {
   await idle(page);
 }
 
+test("opens the lab data and commands directly in Console without running them", async ({
+  page,
+  context,
+}) => {
+  await ready(page);
+  const newTab = context.waitForEvent("page");
+  await page.locator("#project-open-console").click();
+  const consolePage = await newTab;
+  await expect(consolePage.locator("#console-status")).toContainText(
+    "Opened panel-project.do",
+    { timeout: 60000 },
+  );
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /use "panel\.dta", clear/,
+  );
+  await expect(consolePage.locator("#console-output")).toContainText(
+    "Contains data from panel.dta",
+  );
+  await expect(page.locator("#project-copy-status")).toContainText(
+    "new Console tab",
+  );
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-project-ready",
+    "true",
+  );
+  await consolePage.reload();
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /use "panel\.dta", clear/,
+  );
+});
+
 test("every step completes with its worked lines, and the session comes back after a reload", async ({
   page,
 }) => {

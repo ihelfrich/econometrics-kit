@@ -45,6 +45,7 @@ import { commandLines } from "./runtime/echo.js";
 import { errorText } from "./console-wrap.js";
 import { actionTrail, describeActionTrail } from "./console-action-trail.js";
 import { sampleStageSteps } from "./console-model-audit.js";
+import { takeConsoleHandoff } from "./console-handoff.js";
 import {
   captureReplay,
   replayJournal,
@@ -3767,10 +3768,7 @@ verifyProject.addEventListener("click", async () => {
     }
   }
 });
-$("console-project-file").addEventListener("change", async (event) => {
-  const file = event.target.files?.[0];
-  event.target.value = "";
-  if (!file) return;
+async function openProjectBytes(bytes) {
   await startupReady;
   if (replayCheck) {
     replayCheck.abort(Error("Another project was opened."));
@@ -3787,7 +3785,7 @@ $("console-project-file").addEventListener("change", async (event) => {
       replay,
       savedModelAudit,
       engineVersion,
-    } = readProjectZip(new Uint8Array(await file.arrayBuffer()));
+    } = readProjectZip(bytes);
     if (isRunning) await whenIdle();
     const data = files.filter((entry) => !entry.made);
     const fileNotes = data.length
@@ -3838,7 +3836,28 @@ $("console-project-file").addEventListener("change", async (event) => {
   } catch (error) {
     status.textContent = `Project was not opened: ${error.message}`;
   }
+}
+$("console-project-file").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (file) await openProjectBytes(new Uint8Array(await file.arrayBuffer()));
 });
+const handoffToken = new URL(location.href).searchParams.get("lab-project");
+if (handoffToken) {
+  window.history.replaceState(null, "", location.pathname + location.hash);
+  takeConsoleHandoff(handoffToken)
+    .then((bytes) => {
+      if (!bytes) {
+        status.textContent =
+          "The lab transfer expired or was already opened. Download the project ZIP from the lab and open it here.";
+        return;
+      }
+      return openProjectBytes(bytes);
+    })
+    .catch((error) => {
+      status.textContent = `The lab transfer could not be opened: ${error.message}. Download the project ZIP from the lab instead.`;
+    });
+}
 function showTrail(trail) {
   const details = $("console-action-trail");
   details.hidden = !trail;
