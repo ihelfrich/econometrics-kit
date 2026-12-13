@@ -1025,7 +1025,7 @@ a:hover {
   min-height: 220px;
 }
 
-.script-card h3 {
+.script-card h2 {
   margin: 0;
   font-size: 1.1rem;
 }
@@ -1602,7 +1602,7 @@ body {
   }
   .site-header .nav {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 0;
   }
@@ -1613,7 +1613,7 @@ body {
   }
   .site-header .nav-links,
   .page-zero[data-workspace] .nav-links {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 2;
     display: flex;
     flex-wrap: nowrap;
@@ -1635,34 +1635,84 @@ body {
     padding: 5px 0 7px;
     white-space: nowrap;
   }
-  .site-header .app-nav-earlier,
-  .site-header .app-nav-more {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--flash);
-    border-radius: 2px;
-    background: var(--ink);
-    color: var(--flash);
-    font-size: 20px;
-    line-height: 1;
-  }
-  .site-header .app-nav-earlier {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .site-header .app-nav-more {
-    grid-column: 3;
-    grid-row: 2;
-  }
-  .site-header .app-nav-earlier:disabled,
-  .site-header .app-nav-more:disabled {
-    border-color: var(--line);
-    color: var(--line);
-  }
-  .site-header .app-nav-earlier[hidden],
-  .site-header .app-nav-more[hidden] {
+}
+
+/* The reference pages use the same direct section chooser on phones. */
+.site-header .app-nav-menu {
+  display: none;
+}
+@media (max-width: 720px) {
+  .site-header .nav .nav-links {
     display: none;
+  }
+  .site-header .app-nav-menu {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .site-header .app-nav-menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid var(--flash);
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    list-style: none;
+  }
+  .site-header .app-nav-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .site-header .app-nav-current {
+    font-size: 13px;
+    font-weight: 750;
+  }
+  .site-header .app-nav-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--flash);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .site-header .app-nav-menu[open] .app-nav-chevron {
+    transform: rotate(180deg);
+  }
+  .site-header .app-nav-menu-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 0 12px;
+  }
+  .site-header .app-nav-menu-links a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 9px 12px;
+    border: 1px solid #697077;
+    color: var(--paper);
+    background: #24282b;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-decoration: none;
+  }
+  .site-header .app-nav-menu-links a[aria-current] {
+    border-color: var(--flash);
+    color: var(--ink);
+    background: var(--flash);
+  }
+  .site-header .app-nav-menu-links a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    border-color: var(--signal-cyan);
+  }
+  .site-header .app-nav-menu :focus-visible {
+    outline: 3px solid var(--flash);
+    outline-offset: 2px;
   }
 }

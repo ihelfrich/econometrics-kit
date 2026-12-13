@@ -1281,21 +1281,6 @@
     display: none;
   }
 }
-@media (max-width: 720px) {
-  .lab-app .app-header nav {
-    width: calc(100% - 88px);
-  }
-  .lab-app .app-nav-earlier,
-  .lab-app .app-nav-more {
-    bottom: 0;
-  }
-  .lab-app .app-nav-earlier {
-    left: var(--lab-pad);
-  }
-  .lab-app .app-nav-more {
-    right: var(--lab-pad);
-  }
-}
 .lab-switcher {
   border-bottom-color: var(--rule-strong);
 }

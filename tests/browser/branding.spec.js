@@ -68,61 +68,61 @@ test("the reference shelf reaches the other resources without scripting", async 
   await context.close();
 });
 
-test("phone navigation shows both directions and keeps the current route visible", async ({
+test("phone navigation opens every section directly and keeps the current route clear", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const route of ["/Console/", "/Labs/", "/Labs/Project/"]) {
+  for (const [route, current] of [
+    ["/", "Explore"],
+    ["/Console/", "Console"],
+    ["/Labs/", "Analysis labs"],
+    ["/Labs/Project/", "Analysis labs"],
+    ["/ScriptLibrary/", "Reference"],
+  ]) {
     await page.goto(route);
-    const nav = page.getByRole("navigation", { name: "Main navigation" });
-    const earlier = page.getByRole("button", {
-      name: "Show earlier navigation links",
-    });
-    const more = page.getByRole("button", {
-      name: "Show later navigation links",
-    });
-    await expect(earlier, route).toBeVisible();
-    await expect(more, route).toBeVisible();
-    const navBox = await nav.boundingBox();
-    const earlierBox = await earlier.boundingBox();
-    const buttonBox = await more.boundingBox();
-    expect(earlierBox.x + earlierBox.width, route).toBeLessThanOrEqual(
-      navBox.x,
-    );
-    expect(navBox.x + navBox.width, route).toBeLessThanOrEqual(buttonBox.x);
-    expect(earlierBox.height, route).toBe(44);
-    expect(buttonBox.height, route).toBe(44);
-    expect(
-      Math.abs(earlierBox.y + 22 - navBox.y - navBox.height / 2),
-      route,
-    ).toBeLessThanOrEqual(2);
-    const active = nav.locator("[aria-current]");
-    const activeBox = await active.boundingBox();
-    expect(activeBox.x, route).toBeGreaterThanOrEqual(navBox.x);
-    expect(activeBox.x + activeBox.width, route).toBeLessThanOrEqual(
-      navBox.x + navBox.width,
-    );
-    if (route === "/Console/") await expect(earlier).toBeDisabled();
-    else await expect(earlier).toBeEnabled();
-    const before = await nav.evaluate((element) => element.scrollLeft);
-    await more.click();
-    await expect
-      .poll(() => nav.evaluate((element) => element.scrollLeft))
-      .toBeGreaterThan(before);
-    await expect(earlier).toBeEnabled();
-    await expect(more).toBeDisabled();
     await expect(
-      nav.getByRole("link", { name: "Saved work" }),
-    ).toBeInViewport();
-    await earlier.focus();
-    await page.keyboard.press("Enter");
-    await expect
-      .poll(() => nav.evaluate((element) => element.scrollLeft))
-      .toBeLessThan(before + navBox.width);
+      page.locator(".app-header > nav, .site-header .nav-links"),
+    ).toBeHidden();
+    const menu = page.locator(".app-nav-menu");
+    const summary = menu.locator("summary");
+    await expect(summary, route).toBeVisible();
+    await expect(summary, route).toContainText(current);
+    await summary.press("Enter");
+    await expect(menu, route).toHaveAttribute("open", "");
+    await expect(menu.locator(".app-nav-menu-links a")).toHaveCount(7);
+    if (route === "/")
+      await expect(menu.locator("[aria-current]")).toHaveCount(0);
+    else
+      await expect(menu.locator("[aria-current]"), route).toHaveText(current);
+    await expect(menu.getByRole("link", { name: "Saved work" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Search" })).toBeVisible();
+    if (route === "/ScriptLibrary/")
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await summary.press("Escape");
+    await expect(menu).not.toHaveAttribute("open", "");
+    await expect(summary).toBeFocused();
   }
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/Console/");
+  const menu = page.locator(".app-nav-menu");
+  await menu.locator("summary").click();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await menu.getByRole("link", { name: "Saved work" }).click();
+  await page.waitForURL("**/Workspace/");
+  await page.locator(".app-nav-menu summary").click();
+  await page.getByRole("link", { name: "Search", exact: true }).click();
+  await page.waitForURL("**/Search/");
   await page.setViewportSize({ width: 1100, height: 844 });
-  await expect(page.locator(".app-nav-earlier")).toBeHidden();
-  await expect(page.locator(".app-nav-more")).toBeHidden();
+  await expect(page.locator(".app-nav-menu")).toBeHidden();
+  await expect(page.locator(".site-header .nav-links")).toBeVisible();
+  await page.goto("/Console/");
+  await expect(page.locator(".app-nav-menu")).toBeHidden();
+  await expect(
+    page.locator('.app-header > nav[aria-label="Main navigation"]'),
+  ).toBeVisible();
 });
 
 test("the main tools and reference share a palette and a usable Console route on phones", async ({
@@ -147,22 +147,19 @@ test("the main tools and reference share a palette and a usable Console route on
   const colors = [];
   for (const route of routes) {
     await page.goto(route);
-    const nav = page.getByRole("navigation", { name: "Main navigation" });
-    const consoleLink = nav.getByRole("link", { name: "Console" });
+    const menu = page.locator(".app-nav-menu");
+    const consoleLink = menu.locator("a", { hasText: /^Console$/ });
     await expect(consoleLink, route).toHaveAttribute("href", /Console\/|\.\//);
-    const list = page.locator(".app-header nav, .site-header .nav-links");
-    const frame = await list.boundingBox();
-    const current = list.locator("[aria-current]");
-    const visibleLink = await (
-      (await current.count()) ? current.first() : list.locator("a").first()
-    ).boundingBox();
-    expect(visibleLink.x, route).toBeGreaterThanOrEqual(frame.x - 1);
-    expect(visibleLink.x + visibleLink.width, route).toBeLessThanOrEqual(
-      frame.x + frame.width + 1,
+    const summary = menu.locator("summary");
+    await expect(summary, route).toBeVisible();
+    expect((await summary.boundingBox()).height, route).toBeGreaterThanOrEqual(
+      44,
     );
-    expect(frame.height, route).toBeLessThanOrEqual(46);
+    const current = menu.locator("[aria-current]");
+    if (await current.count())
+      await expect(summary, route).toContainText(await current.innerText());
     if (await page.locator(".site-header").count()) {
-      await expect(list.locator("a")).toHaveText([
+      await expect(page.locator(".site-header .nav-links a")).toHaveText([
         "Practice",
         "Console",
         "Script builder",
@@ -170,8 +167,6 @@ test("the main tools and reference share a palette and a usable Console route on
         "Reference",
         "Saved work",
       ]);
-      await expect(page.locator(".site-header .app-nav-earlier")).toBeVisible();
-      await expect(page.locator(".site-header .app-nav-more")).toBeVisible();
     }
     expect(
       await page.evaluate(
@@ -203,24 +198,19 @@ test("the main tools and reference share a palette and a usable Console route on
   });
   for (const route of ["/Labs/", "/MethodLab/", "/CodeLibrary/"]) {
     await page.goto(route);
-    const nav = page.locator(".app-header nav");
-    const active = nav.locator("[aria-current]");
-    await expect(active).toBeVisible();
-    const frame = await nav.boundingBox();
-    const link = await active.boundingBox();
-    expect(link.x, route).toBeGreaterThanOrEqual(frame.x);
-    expect(link.x + link.width, route).toBeLessThanOrEqual(
-      frame.x + frame.width,
+    const menu = page.locator(".app-nav-menu");
+    await expect(menu.locator("summary"), route).toBeVisible();
+    const active = menu.locator("[aria-current]");
+    await expect(active, route).toHaveCount(1);
+    await expect(menu.locator("summary"), route).toContainText(
+      await active.innerText(),
     );
   }
   await page.goto("/Workspace/");
-  const savedWork = page.locator('.nav-links a[aria-current="page"]');
+  const savedWork = page.locator('.app-nav-menu [aria-current="page"]');
   await expect(savedWork).toHaveText("Saved work");
-  const savedNav = await page.locator(".nav-links").boundingBox();
-  const savedLink = await savedWork.boundingBox();
-  expect(savedLink.x).toBeGreaterThanOrEqual(savedNav.x);
-  expect(savedLink.x + savedLink.width).toBeLessThanOrEqual(
-    savedNav.x + savedNav.width + 1,
+  await expect(page.locator(".app-nav-menu summary")).toContainText(
+    "Saved work",
   );
   const backup = await page.locator(".workspace-backup").boundingBox();
   const profile = await page.locator(".workspace-profile").boundingBox();
@@ -244,14 +234,15 @@ test("the main tools and reference share a palette and a usable Console route on
 
   for (const route of ["/", "/ScriptLibrary/"]) {
     await page.goto(route);
+    await page.locator(".app-nav-menu summary").click();
     await page
-      .getByRole("navigation", { name: "Main navigation" })
+      .locator(".app-nav-menu")
       .getByRole("link", { name: "Console" })
       .click();
     await expect(page).toHaveURL(/\/Console\/$/);
-    await expect(
-      page.locator('.app-header nav a[aria-current="page"]'),
-    ).toHaveText("Console");
+    await expect(page.locator(".app-nav-menu summary")).toContainText(
+      "Console",
+    );
   }
   const audit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])

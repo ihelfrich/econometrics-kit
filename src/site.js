@@ -724,7 +724,7 @@
           tagRow.appendChild(span);
         });
 
-        var title = document.createElement("h3");
+        var title = document.createElement("h2");
         title.textContent = item.title;
 
         var summary = document.createElement("p");
