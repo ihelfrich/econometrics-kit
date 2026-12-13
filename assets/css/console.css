@@ -32,13 +32,13 @@
   display: none;
 }
 .console-window[data-scheme="night"] {
-  --results-bg: #152437;
-  --results-ink: #e5edf6;
-  --results-command: #a9cafa;
-  --results-number: #f0c58b;
+  --results-bg: #17191b;
+  --results-ink: #f1f2f2;
+  --results-command: #ffca4b;
+  --results-number: #d4d7d9;
   --results-error: #ff8a7b;
-  --results-rule: #314660;
-  --results-dim: #a9b9cb;
+  --results-rule: #50545a;
+  --results-dim: #bec2c5;
   color-scheme: dark;
 }
 
@@ -334,8 +334,8 @@
   height: 14px;
   margin-top: -7px;
   border-radius: 50%;
-  background: linear-gradient(90deg, #152437 50%, #f0c58b 50%);
-  border: 1px solid #152437;
+  background: linear-gradient(90deg, #17191b 50%, #ffca4b 50%);
+  border: 1px solid #17191b;
 }
 .console-switch[aria-pressed="true"] {
   background: #000;
@@ -3094,4 +3094,75 @@ th[aria-sort="descending"] .browse-sort::after {
 .console-code:focus-within,
 .console-window:focus-within {
   border-color: var(--accent);
+}
+
+/* A compact first-run guide lives in the actual Results surface and leaves
+   as soon as any command writes output. It does not cover the command bar. */
+.console-window {
+  position: relative;
+}
+#console-output:empty::before {
+  content: none;
+}
+.console-empty-state {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  width: min(82%, 470px);
+  padding: 22px 24px;
+  transform: translateX(-50%);
+  background: var(--paper);
+  color: var(--results-ink);
+  border: 1px solid var(--results-rule);
+  box-shadow: 6px 6px 0 var(--flash);
+  white-space: normal;
+}
+#console-output:not(:empty) ~ .console-empty-state {
+  display: none;
+}
+.console-empty-kicker {
+  margin: 0 0 12px;
+  font: 700 10px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  color: var(--accent-dark);
+}
+.console-empty-state h3 {
+  margin: 0 0 10px;
+  font-size: clamp(20px, 2.5vw, 27px);
+  letter-spacing: -0.7px;
+}
+.console-empty-state ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid var(--results-rule);
+}
+.console-empty-state li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 12px;
+}
+.console-empty-state li + li {
+  border-top: 1px solid var(--results-rule);
+}
+.console-empty-state li b {
+  flex: 0 0 auto;
+  font: 700 11px var(--mono);
+  color: var(--accent-dark);
+}
+.console-window[data-scheme="night"] .console-empty-state {
+  background: #25282b;
+}
+.console-window[data-scheme="night"] .console-empty-kicker,
+.console-window[data-scheme="night"] .console-empty-state li b {
+  color: var(--flash);
+}
+@media (max-width: 600px) {
+  .console-empty-state {
+    top: 20px;
+    width: calc(100% - 34px);
+    padding: 15px 17px;
+  }
 }

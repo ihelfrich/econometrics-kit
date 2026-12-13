@@ -773,3 +773,51 @@
     display: none;
   }
 }
+
+/* The project reads as a working field notebook: progress is yellow/ink,
+   and the portable handoff is visibly the next step after analysis. */
+.project-howto,
+.project-data-bar,
+.project-take,
+.project-limits,
+.project-step,
+.project-results {
+  border-color: var(--line);
+  background: var(--surface-raised);
+}
+.project-data-bar {
+  border-top: 4px solid var(--flash);
+}
+.project-take {
+  border-top: 4px solid var(--rule-strong);
+}
+.project-take > h2 {
+  font-size: 21px;
+  letter-spacing: -0.5px;
+}
+.project-stepper button {
+  border-color: var(--line);
+  color: var(--ink);
+}
+.project-stepper button[data-state="checked"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+}
+.project-stepper button[data-state="worked"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-dark);
+}
+.project-stepper button[data-state="open"] {
+  background: var(--warm);
+  border-color: #9f741a;
+  color: var(--ink);
+}
+.project-stepper button[aria-current="step"] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.is-met .project-check-mark {
+  background: var(--ink);
+}

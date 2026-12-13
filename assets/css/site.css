@@ -17,34 +17,10 @@ body {
   margin: 0;
   font-family: var(--font-body);
   color: var(--ink);
-  background: linear-gradient(135deg, #fcfbf8 0%, #f0f3f7 45%, #f7f1e8 100%);
+  background: var(--paper);
   min-height: 100vh;
   position: relative;
   overflow-x: hidden;
-}
-
-body::before,
-body::after {
-  content: "";
-  position: absolute;
-  width: 420px;
-  height: 420px;
-  border-radius: 999px;
-  z-index: 0;
-  opacity: 0.18;
-  filter: blur(0px);
-}
-
-body::before {
-  background: radial-gradient(circle, #e8b58f 0%, rgba(232, 181, 143, 0) 70%);
-  top: -120px;
-  right: -120px;
-}
-
-body::after {
-  background: radial-gradient(circle, #9cb2d0 0%, rgba(156, 178, 208, 0) 70%);
-  bottom: -160px;
-  left: -160px;
 }
 
 main,
@@ -1211,10 +1187,6 @@ a:hover {
 body {
   background: var(--paper);
 }
-body::before,
-body::after {
-  display: none;
-}
 .site-header {
   background: #fff;
   box-shadow: none;
@@ -1492,6 +1464,30 @@ body::after {
 .page-zero[data-workspace] .summary-card {
   background: #e7e9eb;
   box-shadow: none;
+}
+
+/* Short ink-and-signal rule links reference pages to the working labs. */
+.page-zero .hero {
+  background-image: linear-gradient(var(--flash), var(--flash));
+  background-position: 6vw bottom;
+  background-size: 96px 5px;
+  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.page-zero .filter-chip:hover,
+.page-zero .filter-chip:focus-visible {
+  background: var(--warm);
+  color: var(--ink);
+}
+.page-zero .card-tag,
+.page-zero .pill,
+.page-zero .script-meta .pill {
+  color: var(--ink);
+  background: var(--surface-muted);
+}
+.page-zero .script-tag {
+  color: var(--ink);
+  background: var(--surface-muted);
 }
 .site-footer {
   background: #e7e9eb;

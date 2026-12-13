@@ -47,6 +47,21 @@ test("a saved classic Results preference opens the Night results view", async ({
   await expect(page.locator("#console-scheme")).toHaveText("Night results");
 });
 
+test("Results introduces the working loop and clears the guide after a run", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const guide = page.locator(".console-empty-state");
+  await expect(guide).toBeVisible();
+  await expect(guide).toContainText("Keep the project");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.locator("#console-source").fill("display 2 + 2");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-output")).toContainText("4");
+  await expect(guide).toBeHidden();
+});
+
 test("A fitted model can be inspected from Results without storing it", async ({
   page,
 }) => {
@@ -1433,7 +1448,7 @@ test("the console's command line, examples and editor tools work", async ({
   await expect(page.locator(".console-number").first()).toBeVisible();
   await expect(page.locator("#console-window")).toHaveCSS(
     "background-color",
-    "rgb(21, 36, 55)",
+    "rgb(23, 25, 27)",
   );
   const night = await new AxeBuilder({ page })
     .include("#console-window")
@@ -2300,7 +2315,8 @@ test("the first screen is the editor, Run and Results; the rest is one step away
     }
     return count;
   });
-  expect(words).toBeLessThan(75);
+  // The short Results guide adds one working-loop cue without opening a drawer.
+  expect(words).toBeLessThan(90);
   expect(words).toBeGreaterThan(5);
 
   // The menu opens, offers its groups, and closes on Escape and after a choice.

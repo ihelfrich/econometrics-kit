@@ -1223,3 +1223,23 @@
     break-inside: avoid;
   }
 }
+
+/* One editorial axis across the investigations. The warm accent marks a
+   decision, while the dark rule anchors each lab's working surface. */
+.lab-heading {
+  border-bottom: 2px solid var(--rule-strong);
+  padding-bottom: 22px;
+}
+.lab-switcher {
+  border-bottom-color: var(--rule-strong);
+}
+.lab-guide-bar {
+  background: var(--surface-muted);
+  border-top: 2px solid var(--rule-strong);
+  border-bottom: 0;
+  padding-inline: 16px;
+}
+.lab-guide-bar select {
+  border-color: var(--line);
+  background: var(--surface-raised);
+}

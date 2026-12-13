@@ -3,18 +3,21 @@
 :root {
   --ink: #202124;
   --muted: #4f555d;
-  --paper: #f2f3f4;
-  --paper-deep: #c9cdd1;
-  --white: #fff;
-  --line: #c9cdd1;
+  --paper: #eeeff0;
+  --paper-deep: #d8dadd;
+  --white: #fdfdfc;
+  --line: #b9bdc1;
+  --surface-muted: #e3e5e6;
+  --surface-raised: #fdfdfc;
+  --rule-strong: #202124;
   --accent: #b43e1c;
   --accent-dark: #8e2f16;
-  --accent-soft: #fff0e8;
+  --accent-soft: #fce8de;
   --accent-2: #b43e1c;
   --accent-3: #3d5f87;
   --accent-4: #8a5a1e;
   --flash: #ffca4b;
-  --warm: #fff3df;
+  --warm: #f9e9be;
   --warning: #80520b;
   --red: #a32927;
   --series-1: #284f7b;

@@ -118,7 +118,7 @@ test("the main tools and reference share a palette and a usable Console route on
   }
   for (const color of colors) expect(color).toEqual(colors[0]);
   expect(colors[0]).toMatchObject({
-    paper: "rgb(242, 243, 244)",
+    paper: "rgb(238, 239, 240)",
     ink: "rgb(32, 33, 36)",
     muted: "#4f555d",
     header: "rgb(32, 33, 36)",

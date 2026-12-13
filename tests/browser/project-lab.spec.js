@@ -104,7 +104,7 @@ test("every step completes with its worked lines, and the session comes back aft
     "est table baseline firm_fe all_fees date_screen uncapped",
   );
   const projectDownload = page.waitForEvent("download");
-  await page.locator("#project-console-project").click();
+  await page.locator("#export-project").click();
   const projectFile = await projectDownload;
   expect(projectFile.suggestedFilename()).toBe("panel-project-console.zip");
   const opened = readProjectZip(

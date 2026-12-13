@@ -5,8 +5,10 @@ overlay. The design takes a cue from [Stamen Toner's black-and-white map](https:
 structure, where a color overlay becomes easy to see. It does not use Stamen
 tiles, artwork, or branding. Dark navigation, clear rules, and restrained
 surfaces organize dense empirical work. Vermilion identifies actions and
-selected evidence; yellow marks one short phrase or active navigation state.
-Color should carry a specific change in meaning, never merely fill a card.
+selected evidence; yellow marks progress, active navigation, and brief points
+of emphasis. A small halftone field and print-offset edge on the home preview
+add energy without competing with axes, labels, or results. Color should carry
+a specific change in meaning or clearly frame a working surface.
 
 The shared UI tokens live in `assets/css/design-tokens.css`, imported by the
 tool stylesheet (`learn.css`) and content-library stylesheet (`site.css`).
@@ -15,22 +17,30 @@ tool stylesheet (`learn.css`) and content-library stylesheet (`site.css`).
 | -------------------- | --------------- | --------- | ------------------------------------------- |
 | Main text and chrome | `--ink`         | `#202124` | Results, headings, navigation               |
 | Secondary text       | `--muted`       | `#4f555d` | Descriptions and metadata                   |
-| Work surface         | `--paper`       | `#f2f3f4` | Shared page background                      |
+| Work surface         | `--paper`       | `#eeeff0` | Shared neutral page background              |
+| Quiet surface        | `--surface-muted` | `#e3e5e6` | Sidebars and supporting controls         |
 | Primary action       | `--accent`      | `#b43e1c` | Links, selected controls, principal buttons |
 | Strong action        | `--accent-dark` | `#8e2f16` | Hover and pressed controls                  |
-| Quiet action         | `--accent-soft` | `#fff0e8` | Selected rows and restrained emphasis       |
+| Quiet action         | `--accent-soft` | `#fce8de` | Selected rows and restrained emphasis       |
 | Brief highlight      | `--flash`       | `#ffca4b` | Active navigation and the home headline     |
-| Boundary             | `--line`        | `#c9cdd1` | Dividers and input borders                  |
+| Boundary             | `--line`        | `#b9bdc1` | Dividers and input borders                  |
 | Warning              | `--warning`     | `#80520b` | Actual cautions                             |
 | Error                | `--red`         | `#a32927` | Failed operations and invalid input         |
 
-At normal text size, ink on paper has a contrast ratio of 14.49:1, muted text
-6.78:1, and vermilion links 5.18:1. White on a vermilion button is 5.76:1;
+At normal text size, ink on paper has a contrast ratio of 13.98:1, muted text
+6.54:1, and vermilion links 5.00:1. Near-white on a vermilion button is 5.66:1;
 yellow on the dark header is 10.58:1. The black-and-white base makes a small
 amount of color more salient through simultaneous contrast. Keep all selection,
 exclusion, warning, and comparison states identifiable with text, shape, or
-position as well. The Night Results choice retains its own dark scheme, and a
+position as well. The Night Results choice now uses a charcoal scheme with
+yellow commands and light numeric text, and a
 saved `classic` Results preference still opens as Night Results.
+
+The Console's first-run Results guide sits in the result surface, disappears
+as soon as output arrives, and remains readable on a narrow screen. In the
+panel project, a dark completed step, vermilion current-step ring, and yellow
+data-source rule separate progress from selection. The top-right project
+action exports the same portable ZIP as the lab's lower handoff section.
 
 ## Data graphics and observation inspection
 

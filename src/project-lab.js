@@ -213,6 +213,7 @@ function renderBusy() {
   $("project-builtin").disabled = busy;
   $("project-csv").disabled = busy;
   $("project-console-project").disabled = busy;
+  $("export-project").disabled = busy;
   $("project-command").disabled = busy;
   for (const button of document.querySelectorAll(
     "#project-command-form button, #browse-form button, #browse-previous, #browse-next",
@@ -1196,8 +1197,7 @@ function wire() {
     announce("Downloaded panel-project.do.");
   };
   $("project-download").addEventListener("click", takeDoFile);
-  $("export-project").addEventListener("click", takeDoFile);
-  $("project-console-project").addEventListener("click", async () => {
+  const takeConsoleProject = async () => {
     if (state.busy || !state.ready) return;
     const status = $("project-copy-status");
     setBusy("Packaging the lab data and commands for Console");
@@ -1228,7 +1228,9 @@ function wire() {
       setBusy("");
       render();
     }
-  });
+  };
+  $("project-console-project").addEventListener("click", takeConsoleProject);
+  $("export-project").addEventListener("click", takeConsoleProject);
   $("project-copy").addEventListener("click", async () => {
     const status = $("project-copy-status");
     if (!state.timeline.length) {

@@ -2358,15 +2358,18 @@ dialog .reference-group {
   background: #323437;
 }
 .learning-sidebar {
-  background: #e7e9eb;
+  background: var(--surface-muted);
 }
 .workspace-grid {
   border-color: #aeb3b8;
+  box-shadow: 7px 7px 0 #d2d5d7;
 }
 .lesson-link:hover,
-.data-table th,
+.data-table th {
+  background: var(--paper-deep);
+}
 .step-progress span.done {
-  background: #d9dcdf;
+  background: var(--ink);
 }
 .lesson-link[aria-current="step"] {
   background: var(--ink);
@@ -2375,6 +2378,9 @@ dialog .reference-group {
 }
 .step-progress span.active {
   background: var(--accent);
+}
+.task-card {
+  background: var(--accent-soft);
 }
 .quiet-button:hover:not(:disabled) {
   border-color: var(--ink);
