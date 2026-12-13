@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { unzipSync, strFromU8 } from "fflate";
@@ -48,7 +49,7 @@ test("lab exposes sensitivity without deleting observations and exports modified
     original,
   );
   const downloadWait = page.waitForEvent("download");
-  await page.locator("#export-lab").click();
+  await clickHeaderAction(page, "#export-lab");
   const download = await downloadWait;
   const files = unzipSync(await fs.readFile(await download.path()));
   const config = JSON.parse(strFromU8(files["experiment.json"]));

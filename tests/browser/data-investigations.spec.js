@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { test, expect } from "@playwright/test";
 import { screenshotPath } from "../../tools/receipts.mjs";
 import AxeBuilder from "@axe-core/playwright";
@@ -145,7 +146,7 @@ test("task links resume an unchecked step and editing a checked state requires a
   await page.locator("#investigation-number").fill("3");
   await expect(page.locator("#investigation-next")).toBeDisabled();
   const downloaded = page.waitForEvent("download");
-  await page.locator("#export-data").click();
+  await clickHeaderAction(page, "#export-data");
   const files = unzipSync(await fs.readFile(await (await downloaded).path()));
   const record = JSON.parse(strFromU8(files["investigation.json"]));
   expect(record.completed["matching-records"]).toHaveLength(2);

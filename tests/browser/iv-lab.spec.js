@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { test, expect } from "@playwright/test";
 import { screenshotPath } from "../../tools/receipts.mjs";
 import AxeBuilder from "@axe-core/playwright";
@@ -118,7 +119,7 @@ test("export preserves the exact sample, inference options and null candidate", 
   await page.locator("#iv-tab-uncertainty").click();
   await page.locator("#iv-candidate").fill("1.5");
   const downloading = page.waitForEvent("download");
-  await page.locator("#export-iv").click();
+  await clickHeaderAction(page, "#export-iv");
   const download = await downloading;
   const files = unzipSync(await fs.readFile(await download.path()));
   const s = ivSample({ robust: true, confidence: 0.9 });

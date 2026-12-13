@@ -61,6 +61,22 @@
     copy.removeAttribute("id");
     copy.classList.add("app-nav-extra");
     if (copy.tagName === "BUTTON") {
+      const syncButton = () => {
+        copy.disabled = headerAction.disabled;
+        copy.textContent = headerAction.textContent;
+        if (headerAction.hasAttribute("aria-label")) {
+          copy.setAttribute("aria-label", headerAction.getAttribute("aria-label"));
+        } else {
+          copy.removeAttribute("aria-label");
+        }
+      };
+      syncButton();
+      new MutationObserver(syncButton).observe(headerAction, {
+        attributes: true,
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
       copy.addEventListener("click", () => {
         headerAction.click();
       });

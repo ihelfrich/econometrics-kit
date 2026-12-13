@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { test, expect } from "@playwright/test";
 import { screenshotPath } from "../../tools/receipts.mjs";
 import AxeBuilder from "@axe-core/playwright";
@@ -341,7 +342,7 @@ for (const failure of ["corrupt", "quota"])
       .locator("#iv-guide-note")
       .fill("Keep this reasoning in the export");
     const download = page.waitForEvent("download");
-    await page.locator("#export-iv").click();
+    await clickHeaderAction(page, "#export-iv");
     const files = unzipSync(await fs.readFile(await (await download).path()));
     const record = JSON.parse(strFromU8(files["investigation.json"]));
     expect(record.savedOnDevice).toBe(false);

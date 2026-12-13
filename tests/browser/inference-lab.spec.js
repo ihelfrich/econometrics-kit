@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
@@ -103,7 +104,7 @@ test("experiment export contains the displayed sample and all completed repetiti
   await page.locator("#sample-number").fill("7");
   await page.locator("#sample-number").press("Tab");
   const pending = page.waitForEvent("download");
-  await page.locator("#export-inference").click();
+  await clickHeaderAction(page, "#export-inference");
   const files = unzipSync(await fs.readFile(await (await pending).path()));
   const sample = inferenceSample({ repetitions: 50 }, 6);
   const actualRows = strFromU8(files["inference-sample.csv"])

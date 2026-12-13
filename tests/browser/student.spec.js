@@ -1,3 +1,4 @@
+import { clickHeaderAction } from "./header-action.js";
 import { replaceEditor } from "./editor-helpers.js";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -100,7 +101,7 @@ test("homepage preview shows verified examples and leads to the workspace", asyn
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
   expect(audit.violations.map((v) => v.id)).toEqual([]);
-  await page.getByRole("link", { name: "Open workspace" }).click();
+  await clickHeaderAction(page, ".app-header > .header-start");
   await expect(page.locator("#command-editor")).toBeVisible();
 });
 test("previously loaded practice remains usable offline", async ({
