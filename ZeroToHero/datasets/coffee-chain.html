@@ -2,14 +2,12 @@
 <html lang="en">
   <head>
     <script src="../../assets/js/legacy-location.js"></script>
+    <script defer src="../../assets/js/app-nav.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Coffee Chain Weekly | Econometrics Kit</title>
     <link rel="stylesheet" href="../../assets/css/site.css" />
-    <link
-      rel="stylesheet"
-      href="../../assets/vendor/katex/katex.min.css"
-    />
+    <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css" />
   </head>
   <body class="page-zero">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -17,13 +15,12 @@
       <nav class="nav" aria-label="Main navigation">
         <a class="brand" href="../../index.html">Econometrics Kit</a>
         <div class="nav-links">
-          <a href="../../Learn/">Practice</a><a href="../../Console/">Console</a
+          <a href="../../Learn/" aria-current="page">Practice</a
+          ><a href="../../Console/">Console</a
           ><a href="../../ScriptLibrary/builder.html">Script builder</a
-          ><a href="../../ZeroToHero/">Applied lessons</a
-          ><a href="../../ScriptLibrary/">Scripts</a
-          ><a href="../../Glossary/">Concepts</a
-          ><a href="../../Search/">Search</a
-          ><a href="../../index.html#reference-title">All resources</a>
+          ><a href="../../Labs/">Analysis labs</a
+          ><a href="../../ScriptLibrary/">Reference</a
+          ><a href="../../Workspace/">Saved work</a>
         </div>
       </nav>
     </header>
@@ -33,7 +30,9 @@
         <div class="side-title">Datasets</div>
         <ul class="side-links">
           <li><a href="./index.html">Library</a></li>
-          <li><a class="active" href="coffee-chain.html">Coffee chain weekly</a></li>
+          <li>
+            <a class="active" href="coffee-chain.html">Coffee chain weekly</a>
+          </li>
           <li><a href="warehouse-picking.html">Warehouse picking</a></li>
           <li><a href="fulfillment-delays.html">Fulfillment delays</a></li>
         </ul>
@@ -46,11 +45,19 @@
           <div class="eyebrow">Dataset</div>
           <h1>Coffee chain weekly</h1>
           <p class="lead">
-            Store-week panel data to explore demand, pricing, staffing, and service operations.
+            Store-week panel data to explore demand, pricing, staffing, and
+            service operations.
           </p>
           <div class="dataset-actions">
-            <a class="btn primary" href="../data/coffee_chain_weekly.csv" download>Download CSV</a>
-            <a class="btn ghost" href="../modules/02-ols-intuition.html">Use in module 02</a>
+            <a
+              class="btn primary"
+              href="../data/coffee_chain_weekly.csv"
+              download
+              >Download CSV</a
+            >
+            <a class="btn ghost" href="../modules/02-ols-intuition.html"
+              >Use in module 02</a
+            >
           </div>
         </div>
 
@@ -66,7 +73,10 @@
           ></div>
         </section>
 
-        <article class="lesson-content" data-md="../content/coffee-chain.md"></article>
+        <article
+          class="lesson-content"
+          data-md="../content/coffee-chain.md"
+        ></article>
       </section>
     </main>
 

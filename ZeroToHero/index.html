@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <script src="../assets/js/legacy-location.js"></script>
+    <script defer src="../assets/js/app-nav.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Econometrics Foundations | Econometrics Kit</title>
@@ -13,12 +14,12 @@
       <nav class="nav" aria-label="Main navigation">
         <a class="brand" href="../index.html">Econometrics Kit</a>
         <div class="nav-links">
-          <a href="../Learn/">Practice</a><a href="../Console/">Console</a
+          <a href="../Learn/" aria-current="page">Practice</a
+          ><a href="../Console/">Console</a
           ><a href="../ScriptLibrary/builder.html">Script builder</a
-          ><a href="../ZeroToHero/">Applied lessons</a
-          ><a href="../ScriptLibrary/">Scripts</a
-          ><a href="../Glossary/">Concepts</a><a href="../Search/">Search</a
-          ><a href="../index.html#reference-title">All resources</a>
+          ><a href="../Labs/">Analysis labs</a
+          ><a href="../ScriptLibrary/">Reference</a
+          ><a href="../Workspace/">Saved work</a>
         </div>
       </nav>
     </header>
@@ -26,20 +27,27 @@
     <main id="main">
       <section class="hero hero-zero">
         <div class="hero-copy">
-          <span class="eyebrow reveal" style="animation-delay: 0.05s;">Graduate-ready, business + ops focused</span>
-          <h1 class="reveal" style="animation-delay: 0.12s;">
+          <span class="eyebrow reveal" style="animation-delay: 0.05s"
+            >Graduate-ready, business + ops focused</span
+          >
+          <h1 class="reveal" style="animation-delay: 0.12s">
             Econometrics Foundations
           </h1>
-          <p class="lead reveal" style="animation-delay: 0.18s;">
-            A modular, hands-on path that takes students from first principles to applied
-            econometrics workflows. Every lesson is built around practice, interpretation, and
-            decision-making with constructed business and operations teaching datasets.
+          <p class="lead reveal" style="animation-delay: 0.18s">
+            A modular, hands-on path that takes students from first principles
+            to applied econometrics workflows. Every lesson is built around
+            practice, interpretation, and decision-making with constructed
+            business and operations teaching datasets.
           </p>
-          <div class="hero-actions reveal" style="animation-delay: 0.24s;">
-            <a class="btn primary" href="./modules/00-econometric-mindset.html">Start module 00</a>
-            <a class="btn ghost" href="./projects/project-01.html">Open project 01</a>
+          <div class="hero-actions reveal" style="animation-delay: 0.24s">
+            <a class="btn primary" href="./modules/00-econometric-mindset.html"
+              >Start module 00</a
+            >
+            <a class="btn ghost" href="./projects/project-01.html"
+              >Open project 01</a
+            >
           </div>
-          <div class="stat-row reveal" style="animation-delay: 0.3s;">
+          <div class="stat-row reveal" style="animation-delay: 0.3s">
             <div class="stat">
               <span class="stat-value">2-tier math</span>
               <span class="stat-label">Algebra + Linear algebra toggles</span>
@@ -50,7 +58,7 @@
             </div>
           </div>
         </div>
-        <div class="hero-panel reveal" style="animation-delay: 0.2s;">
+        <div class="hero-panel reveal" style="animation-delay: 0.2s">
           <div class="panel-card">
             <div class="panel-title">What makes it different</div>
             <ul class="panel-list">
@@ -62,10 +70,12 @@
           <div class="panel-card accent">
             <div class="panel-title">Start here</div>
             <p>
-              Begin with the econometric mindset, then build a reproducible analysis workflow and
-              OLS intuition.
+              Begin with the econometric mindset, then build a reproducible
+              analysis workflow and OLS intuition.
             </p>
-            <a class="text-link" href="./modules/00-econometric-mindset.html">Launch module 00</a>
+            <a class="text-link" href="./modules/00-econometric-mindset.html"
+              >Launch module 00</a
+            >
           </div>
         </div>
       </section>
@@ -79,32 +89,46 @@
           <article class="card">
             <div class="card-tag">Module 00</div>
             <h3>Econometric mindset</h3>
-            <p>How to think about the data generating process, variation, and estimation.</p>
+            <p>
+              How to think about the data generating process, variation, and
+              estimation.
+            </p>
             <div class="card-meta">
               <span class="pill">Concepts</span>
               <span class="pill">Research design</span>
             </div>
-            <a class="text-link" href="./modules/00-econometric-mindset.html">Open module</a>
+            <a class="text-link" href="./modules/00-econometric-mindset.html"
+              >Open module</a
+            >
           </article>
           <article class="card">
             <div class="card-tag">Module 01</div>
             <h3>Reproducible analysis foundations</h3>
-            <p>Project setup, do-files, logs, data checks, and clean data habits.</p>
+            <p>
+              Project setup, do-files, logs, data checks, and clean data habits.
+            </p>
             <div class="card-meta">
               <span class="pill">Workflow</span>
               <span class="pill">Analysis basics</span>
             </div>
-            <a class="text-link" href="./modules/01-analysis-foundations.html">Open module</a>
+            <a class="text-link" href="./modules/01-analysis-foundations.html"
+              >Open module</a
+            >
           </article>
           <article class="card">
             <div class="card-tag">Module 02</div>
             <h3>OLS intuition</h3>
-            <p>From visual intuition to algebra and matrix form, then a worked data analysis.</p>
+            <p>
+              From visual intuition to algebra and matrix form, then a worked
+              data analysis.
+            </p>
             <div class="card-meta">
               <span class="pill">OLS</span>
               <span class="pill">Math toggles</span>
             </div>
-            <a class="text-link" href="./modules/02-ols-intuition.html">Open module</a>
+            <a class="text-link" href="./modules/02-ols-intuition.html"
+              >Open module</a
+            >
           </article>
           <article class="card">
             <div class="card-tag">Module 03</div>
@@ -114,7 +138,9 @@
               <span class="pill">Binary</span>
               <span class="pill">Count</span>
             </div>
-            <a class="text-link" href="./modules/03-limited-outcomes.html">Open module</a>
+            <a class="text-link" href="./modules/03-limited-outcomes.html"
+              >Open module</a
+            >
           </article>
         </div>
       </section>
@@ -122,26 +148,35 @@
       <section class="section">
         <div class="section-heading">
           <h2>Datasets</h2>
-          <p>Clean, small, business and ops datasets you can reuse across modules.</p>
+          <p>
+            Clean, small, business and ops datasets you can reuse across
+            modules.
+          </p>
         </div>
         <div class="card-grid">
           <article class="card outline">
             <div class="card-tag">Coffee chain weekly</div>
             <h3>Pricing, promotions, staffing</h3>
             <p>Store-week panel for demand, staffing, and queue management.</p>
-            <a class="text-link" href="./datasets/coffee-chain.html">View dataset</a>
+            <a class="text-link" href="./datasets/coffee-chain.html"
+              >View dataset</a
+            >
           </article>
           <article class="card outline">
             <div class="card-tag">Warehouse picking</div>
             <h3>Operations productivity</h3>
             <p>Shift-level data on automation, training, and pick times.</p>
-            <a class="text-link" href="./datasets/warehouse-picking.html">View dataset</a>
+            <a class="text-link" href="./datasets/warehouse-picking.html"
+              >View dataset</a
+            >
           </article>
           <article class="card outline">
             <div class="card-tag">Fulfillment delays</div>
             <h3>On-time delivery risk</h3>
             <p>Order-level data for binary and count outcomes.</p>
-            <a class="text-link" href="./datasets/fulfillment-delays.html">View dataset</a>
+            <a class="text-link" href="./datasets/fulfillment-delays.html"
+              >View dataset</a
+            >
           </article>
         </div>
       </section>
@@ -149,18 +184,28 @@
       <section class="section">
         <div class="section-heading">
           <h2>Projects</h2>
-          <p>Short applied projects that reinforce the \"why\" behind each method.</p>
+          <p>
+            Short applied projects that reinforce the \"why\" behind each
+            method.
+          </p>
         </div>
         <div class="feature-grid">
           <div class="feature">
             <h3>Project 01</h3>
-            <p>Estimate the promo effect on sales while accounting for staffing and traffic.</p>
-            <a class="text-link" href="./projects/project-01.html">Open project</a>
+            <p>
+              Estimate the promo effect on sales while accounting for staffing
+              and traffic.
+            </p>
+            <a class="text-link" href="./projects/project-01.html"
+              >Open project</a
+            >
           </div>
           <div class="feature">
             <h3>Project 02</h3>
             <p>Model delay risk and delay days using logit and count models.</p>
-            <a class="text-link" href="./projects/project-02.html">Open project</a>
+            <a class="text-link" href="./projects/project-02.html"
+              >Open project</a
+            >
           </div>
           <div class="feature">
             <h3>Project 03</h3>

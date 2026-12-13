@@ -1493,3 +1493,176 @@ body {
   background: #e7e9eb;
   border-top-color: var(--ink);
 }
+
+/* Important library and project routes share the workbench's ink panel.
+   Yellow marks the current surface; vermilion remains an action color. */
+.page-zero:is([data-script-library-page], [data-workspace]) .hero {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(
+        90deg,
+        var(--ink) 0 72%,
+        var(--flash) 72% 88%,
+        var(--accent) 88% 100%
+      )
+      top / 100% 6px no-repeat,
+    var(--ink);
+  color: var(--white);
+  border-bottom: 4px solid var(--flash);
+}
+.page-zero:is([data-script-library-page], [data-workspace]) .hero-copy h1 {
+  color: var(--white);
+}
+.page-zero:is([data-script-library-page], [data-workspace]) .hero .eyebrow {
+  color: var(--flash);
+}
+.page-zero:is([data-script-library-page], [data-workspace]) .hero .lead {
+  color: var(--white);
+}
+.page-zero[data-script-library-page] .hero .btn.ghost {
+  border-color: var(--white);
+  background: transparent;
+  color: var(--white);
+}
+.page-zero[data-script-library-page] .search-input {
+  border-radius: 3px;
+  border-color: var(--white);
+  background: var(--white);
+  color: var(--ink);
+}
+.page-zero[data-script-library-page] .filter-chip {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--white);
+}
+.page-zero[data-script-library-page] .filter-chip.active {
+  border-color: var(--flash);
+  background: var(--flash);
+  color: var(--ink);
+}
+.page-zero[data-script-library-page] .filter-chip:hover,
+.page-zero[data-script-library-page] .filter-chip:focus-visible {
+  border-color: var(--flash);
+  background: var(--flash);
+  color: var(--ink);
+}
+
+/* The library, lessons, and saved-work routes use the same six destinations
+   and the same narrow-screen navigation behavior as the working labs. */
+.site-header {
+  border-bottom: 3px solid var(--flash);
+}
+.site-header .nav-links a {
+  border-radius: 0;
+  font-size: 13px;
+}
+.site-header .nav-links a[aria-current] {
+  color: var(--flash);
+  border-bottom: 3px solid var(--flash);
+}
+.page-zero[data-workspace] .nav-links {
+  gap: 12px;
+}
+.reference-shelf {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 48px;
+  padding-inline: 6vw;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  scrollbar-width: thin;
+  white-space: nowrap;
+}
+.reference-shelf a {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  flex: 0 0 auto;
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+  font-size: 12px;
+  font-weight: 650;
+}
+.reference-shelf a:hover,
+.reference-shelf a[aria-current] {
+  border-bottom-color: var(--accent);
+  color: var(--accent-dark);
+}
+@media (max-width: 720px) {
+  .reference-shelf {
+    gap: 1.1rem;
+    padding-inline: 16px;
+  }
+  .site-header {
+    padding: 11px 16px 0;
+  }
+  .site-header .nav {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 0;
+  }
+  .site-header .brand {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-bottom: 8px;
+  }
+  .site-header .nav-links,
+  .page-zero[data-workspace] .nav-links {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 18px;
+    width: 100%;
+    height: 44px;
+    min-width: 0;
+    margin: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--flash) transparent;
+    white-space: nowrap;
+    overscroll-behavior-inline: contain;
+  }
+  .site-header .nav-links a,
+  .page-zero[data-workspace] .nav-links a {
+    flex: 0 0 auto;
+    padding: 5px 0 7px;
+    white-space: nowrap;
+  }
+  .site-header .app-nav-earlier,
+  .site-header .app-nav-more {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--flash);
+    border-radius: 2px;
+    background: var(--ink);
+    color: var(--flash);
+    font-size: 20px;
+    line-height: 1;
+  }
+  .site-header .app-nav-earlier {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .site-header .app-nav-more {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .site-header .app-nav-earlier:disabled,
+  .site-header .app-nav-more:disabled {
+    border-color: var(--line);
+    color: var(--line);
+  }
+  .site-header .app-nav-earlier[hidden],
+  .site-header .app-nav-more[hidden] {
+    display: none;
+  }
+}

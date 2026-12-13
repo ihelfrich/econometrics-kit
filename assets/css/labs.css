@@ -266,7 +266,7 @@
   margin: 2px 0 0;
   font: 500 22px/1.2 var(--mono);
   letter-spacing: -0.5px;
-  color: #536b92;
+  color: var(--analysis);
 }
 .lab-card-kind {
   margin: 0 0 8px;

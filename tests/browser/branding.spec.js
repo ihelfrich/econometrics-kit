@@ -45,6 +45,29 @@ test("the legacy content-library navigation carries the new name and mark", asyn
   ).toContain("econometrics-kit-mark.svg");
 });
 
+test("the reference shelf reaches the other resources without scripting", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL: test.info().project.use.baseURL,
+  });
+  const page = await context.newPage();
+  await page.goto("/ScriptLibrary/");
+  const shelf = page.getByRole("navigation", { name: "Browse reference" });
+  await expect(shelf.getByRole("link")).toHaveText([
+    "Scripts",
+    "Concepts",
+    "Sourced data",
+    "Reading room",
+    "Search all",
+    "All resources",
+  ]);
+  await shelf.getByRole("link", { name: "Concepts" }).click();
+  await expect(page).toHaveURL(/\/Glossary\/$/);
+  await context.close();
+});
+
 test("phone navigation shows both directions and keeps the current route visible", async ({
   page,
 }) => {
@@ -137,20 +160,18 @@ test("the main tools and reference share a palette and a usable Console route on
     expect(visibleLink.x + visibleLink.width, route).toBeLessThanOrEqual(
       frame.x + frame.width + 1,
     );
-    expect(frame.height, route).toBeLessThanOrEqual(
-      route === "/Workspace/" ? 110 : 46,
-    );
-    if (route === "/Workspace/") {
-      for (const link of await list.locator("a").all()) {
-        const bounds = await link.boundingBox();
-        expect(bounds.x, await link.innerText()).toBeGreaterThanOrEqual(
-          frame.x - 1,
-        );
-        expect(
-          bounds.x + bounds.width,
-          await link.innerText(),
-        ).toBeLessThanOrEqual(frame.x + frame.width + 1);
-      }
+    expect(frame.height, route).toBeLessThanOrEqual(46);
+    if (await page.locator(".site-header").count()) {
+      await expect(list.locator("a")).toHaveText([
+        "Practice",
+        "Console",
+        "Script builder",
+        "Analysis labs",
+        "Reference",
+        "Saved work",
+      ]);
+      await expect(page.locator(".site-header .app-nav-earlier")).toBeVisible();
+      await expect(page.locator(".site-header .app-nav-more")).toBeVisible();
     }
     expect(
       await page.evaluate(
@@ -175,10 +196,10 @@ test("the main tools and reference share a palette and a usable Console route on
   }
   for (const color of colors) expect(color).toEqual(colors[0]);
   expect(colors[0]).toMatchObject({
-    paper: "rgb(238, 239, 240)",
-    ink: "rgb(32, 33, 36)",
-    muted: "#4f555d",
-    header: "rgb(32, 33, 36)",
+    paper: "rgb(232, 233, 230)",
+    ink: "rgb(23, 25, 27)",
+    muted: "#474d51",
+    header: "rgb(23, 25, 27)",
   });
   for (const route of ["/Labs/", "/MethodLab/", "/CodeLibrary/"]) {
     await page.goto(route);

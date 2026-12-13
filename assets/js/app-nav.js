@@ -1,6 +1,8 @@
 // Keep the current section visible in the narrow, horizontally scrollable header.
 (() => {
-  const nav = document.querySelector(".app-header nav");
+  const nav = document.querySelector(
+    ".app-header nav, .site-header .nav-links",
+  );
   const earlier = nav ? document.createElement("button") : null;
   const more = nav ? document.createElement("button") : null;
   if (earlier && more) {
@@ -41,9 +43,6 @@
       updateControls();
       return;
     }
-    const nav = document.querySelector(
-      ".app-header nav, .site-header .nav-links",
-    );
     const current = nav?.querySelector("[aria-current]");
     if (!current || nav.scrollWidth <= nav.clientWidth) {
       updateControls();
