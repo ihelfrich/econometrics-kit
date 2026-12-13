@@ -914,7 +914,7 @@ function showCoefficientIntervals(models, term) {
         colors.getPropertyValue(name).trim() || fallback,
       ink = color("--ink", "#182434"),
       muted = color("--muted", "#5a687a"),
-      blue = color("--green", "#1f50cd"),
+      blue = color("--accent", "#1f50cd"),
       paper = color("--pane", "#fff"),
       height = wide.viewBox.baseVal.height,
       style = svgElement(
@@ -1778,8 +1778,8 @@ function append(text, className) {
   span.textContent = text;
   output.append(span);
 }
-// Numbers are marked so that the classic colours can show them as Stata's
-// Results window did; the text of the log is unchanged.
+// Mark numbers and table rules so both result schemes can style them without
+// changing the text of the log.
 // A table rule is marked too, so that it can be drawn as a line.
 function linesOf(text, plain) {
   const block = document.createElement("span");
@@ -3584,20 +3584,20 @@ $("console-filter").addEventListener("input", (event) => {
 // ----- the colours of the Results window -----
 const scheme = $("console-scheme"),
   frame = $("console-window");
-function setScheme(classic) {
-  frame.dataset.scheme = classic ? "classic" : "standard";
-  scheme.setAttribute("aria-pressed", String(classic));
+function setScheme(night) {
+  frame.dataset.scheme = night ? "night" : "standard";
+  scheme.setAttribute("aria-pressed", String(night));
 }
 try {
-  setScheme(localStorage.getItem(SCHEME_KEY) === "classic");
+  setScheme(["classic", "night"].includes(localStorage.getItem(SCHEME_KEY)));
 } catch {
   setScheme(false);
 }
 scheme.addEventListener("click", () => {
-  const classic = frame.dataset.scheme !== "classic";
-  setScheme(classic);
+  const night = frame.dataset.scheme !== "night";
+  setScheme(night);
   try {
-    localStorage.setItem(SCHEME_KEY, classic ? "classic" : "standard");
+    localStorage.setItem(SCHEME_KEY, night ? "night" : "standard");
   } catch {
     // The choice then lasts for this visit only.
   }

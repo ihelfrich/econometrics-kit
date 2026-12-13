@@ -1,4 +1,4 @@
-/* The Console shares the site's paper, ink and green. The Results window
+/* The Console shares the site's paper, ink and blue. The Results window
    can use a separate high-contrast scheme when the reader selects it. */
 /* The site's own copy of Geist Mono, under its own name. Where the page is
    served inside the hub, the hub has already defined and loaded "Geist Mono
@@ -19,27 +19,26 @@
   --code-size: 13.5px;
   --code-line: 1.55;
   --pane: #fff;
-  --pane-edge: #cbd7c8;
+  --pane-edge: #c7d2de;
   --results-bg: #fff;
-  --results-ink: #172c28;
-  --results-command: #155b45;
+  --results-ink: #202b3a;
+  --results-command: #284f7b;
   --results-number: inherit;
   --results-error: #a32927;
-  --results-rule: #dfe6dd;
-  --results-dim: #53645b;
+  --results-rule: #d6dde4;
+  --results-dim: #526173;
 }
 .console-page .console-narrow-label {
   display: none;
 }
-.console-window[data-scheme="classic"] {
-  /* Stata's own Results window, as it looked for twenty years. */
-  --results-bg: #000;
-  --results-ink: #58d858;
-  --results-command: #fff;
-  --results-number: #ffe85c;
-  --results-error: #ff7b72;
-  --results-rule: #1e3a1e;
-  --results-dim: #8fb98f;
+.console-window[data-scheme="night"] {
+  --results-bg: #152437;
+  --results-ink: #e5edf6;
+  --results-command: #a9cafa;
+  --results-number: #f0c58b;
+  --results-error: #ff8a7b;
+  --results-rule: #314660;
+  --results-dim: #a9b9cb;
   color-scheme: dark;
 }
 
@@ -135,8 +134,8 @@
   overflow: hidden;
 }
 .console-code:focus-within {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(24, 95, 74, 0.16);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(40, 79, 123, 0.16);
 }
 .console-gutter,
 .console-highlight,
@@ -189,7 +188,7 @@
 }
 #console-source.is-coloured::selection {
   color: transparent;
-  background: rgba(24, 95, 74, 0.22);
+  background: rgba(40, 79, 123, 0.22);
 }
 .hl-comment {
   color: #5d6b5f;
@@ -206,7 +205,7 @@
   color: #6b2c91;
 }
 .hl-number {
-  color: #0b6152;
+  color: #315e86;
 }
 
 .console-actions {
@@ -236,7 +235,7 @@
   gap: 8px;
   align-items: baseline;
 }
-/* Stata's prompt is a dot. Here it also says what the session is doing. */
+/* The status dot also shows what the session is doing. */
 #console-status::before {
   content: "";
   flex: none;
@@ -247,11 +246,11 @@
   transform: translateY(-1px);
 }
 #console-status[data-state="running"]::before {
-  background: var(--green);
+  background: var(--accent);
   animation: console-pulse 0.9s ease-in-out infinite;
 }
 #console-status[data-state="done"]::before {
-  background: #0b7a4b;
+  background: #315e86;
 }
 #console-status[data-state="error"]::before {
   background: var(--red);
@@ -322,8 +321,8 @@
   height: 14px;
   margin-top: -7px;
   border-radius: 50%;
-  background: linear-gradient(90deg, #000 50%, #58d858 50%);
-  border: 1px solid #000;
+  background: linear-gradient(90deg, #152437 50%, #f0c58b 50%);
+  border: 1px solid #152437;
 }
 .console-switch[aria-pressed="true"] {
   background: #000;
@@ -346,7 +345,7 @@
     color 0.25s ease;
 }
 .console-window:focus-within {
-  border-color: var(--green);
+  border-color: var(--accent);
 }
 #console-output {
   margin: 0;
@@ -408,7 +407,7 @@
   background: #fff;
 }
 
-/* A short run is typed and printed, as it would be at Stata's prompt: the
+/* A short run is typed and printed, as it would be at the Results prompt: the
    command key by key, then its output a line at a time. */
 .console-record.is-arriving .console-command {
   animation: console-type calc(var(--keys) * 9ms) steps(var(--keys), end)
@@ -478,12 +477,12 @@
   opacity: 1;
 }
 #console-command:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 3px;
 }
-.console-window[data-scheme="classic"] #console-command:focus-visible {
-  outline-color: #ffe85c;
+.console-window[data-scheme="night"] #console-command:focus-visible {
+  outline-color: #f0c58b;
 }
 
 /* ----- variables ----- */
@@ -527,7 +526,7 @@
 }
 .console-model-sample-overview {
   margin-top: 10px;
-  color: var(--green-dark);
+  color: var(--accent-dark);
   font-size: 12px;
   font-weight: 600;
 }
@@ -537,19 +536,19 @@
   width: 100%;
   height: 9px;
   margin-top: 6px;
-  accent-color: var(--green);
+  accent-color: var(--accent);
 }
 .console-model-sample-overview meter::-webkit-meter-bar,
 .console-sample-stage-meter::-webkit-meter-bar {
   height: 9px;
   border: 0;
   border-radius: 999px;
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 .console-model-sample-overview meter::-webkit-meter-optimum-value,
 .console-sample-stage-meter::-webkit-meter-optimum-value {
   border-radius: 999px;
-  background: var(--green);
+  background: var(--accent);
 }
 .console-model-audit p {
   margin: 10px 0 0;
@@ -594,7 +593,7 @@
   margin-top: 3px;
 }
 .console-sample-route .console-sample-action {
-  color: var(--green);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -602,7 +601,7 @@
   border-radius: 4px;
 }
 .console-sample-route .console-sample-action:hover:not(:disabled) {
-  background: #edf3eb;
+  background: #eaf0f6;
 }
 .console-sample-observations > p {
   color: var(--muted);
@@ -620,7 +619,7 @@
 }
 .console-interval-plot h3:focus-visible,
 .console-interval-plot:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .console-interval-plot p {
@@ -678,11 +677,11 @@
 }
 .console-interval-whisker,
 .console-interval-cap {
-  stroke: var(--green);
+  stroke: var(--accent);
   stroke-width: 2;
 }
 .console-interval-point {
-  fill: var(--green);
+  fill: var(--accent);
   stroke: var(--pane);
   stroke-width: 2;
 }
@@ -720,17 +719,17 @@
   border: 1px solid var(--pane-edge);
   border-radius: 4px;
   background: var(--white);
-  color: var(--green);
+  color: var(--accent);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
 }
 .console-model-plot-action[aria-pressed="true"] {
-  border-color: var(--green);
-  background: var(--mint);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .console-model-plot-action:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .console-model-table-scroll table {
@@ -809,7 +808,7 @@
   font-weight: 650;
 }
 .console-name:hover {
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 #console-variable-table tr.is-new td {
   animation: console-new 1.8s ease-out;
@@ -841,7 +840,7 @@
   cursor: pointer;
 }
 .console-file-link:hover {
-  color: var(--green);
+  color: var(--accent);
 }
 
 /* ----- what runs here ----- */
@@ -1011,12 +1010,12 @@
   marker-end: none;
 }
 .map-link[data-state="running"] {
-  stroke: var(--green);
+  stroke: var(--accent);
   stroke-dasharray: 6 6;
   animation: map-flow 0.5s linear infinite;
 }
 .map-link[data-state="done"] {
-  stroke: #1c7c4a;
+  stroke: #315e86;
 }
 .map-link[data-state="error"] {
   stroke: var(--red);
@@ -1046,12 +1045,12 @@
     border-color 0.2s;
 }
 .map-step[data-kind="data"] {
-  --step: #185f4a;
+  --step: #284f7b;
 }
 .map-step[data-kind="keep"],
 .map-step[data-kind="generate"],
 .map-step[data-kind="command"] {
-  --step: #0d7a6b;
+  --step: #405e8d;
 }
 .map-step[data-kind="look"],
 .map-step[data-kind="graph"] {
@@ -1071,12 +1070,12 @@
   z-index: 2;
 }
 .map-step[data-state="running"] {
-  border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(24, 95, 74, 0.22);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(40, 79, 123, 0.22);
   animation: map-wait 0.9s ease-in-out infinite alternate;
 }
 .map-step[data-state="done"] {
-  border-color: #1c7c4a;
+  border-color: #315e86;
 }
 .map-step[data-state="error"] {
   border-color: var(--red);
@@ -1111,7 +1110,7 @@
   color: #fff;
 }
 .map-step[data-state="done"] .map-state {
-  background: #1c7c4a;
+  background: #315e86;
 }
 .map-step[data-state="done"] .map-state::before {
   content: "✓";
@@ -1123,7 +1122,7 @@
   content: "!";
 }
 .map-step[data-state="running"] .map-state {
-  border: 2px solid var(--green);
+  border: 2px solid var(--accent);
   border-right-color: transparent;
   animation: map-spin 0.7s linear infinite;
 }
@@ -1284,7 +1283,7 @@
 }
 @keyframes map-wait {
   to {
-    box-shadow: 0 0 0 6px rgba(24, 95, 74, 0.1);
+    box-shadow: 0 0 0 6px rgba(40, 79, 123, 0.1);
   }
 }
 @keyframes map-shake {
@@ -1606,7 +1605,7 @@
   background: #fff;
   color: var(--ink);
   border-bottom-color: #fff;
-  box-shadow: inset 0 2px 0 var(--green);
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 .console-tab-add {
   border-radius: 6px;
@@ -1673,10 +1672,10 @@
   cursor: pointer;
 }
 .map-name:hover {
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 .map-step.is-linked {
-  box-shadow: 0 0 0 3px rgba(24, 95, 74, 0.28);
+  box-shadow: 0 0 0 3px rgba(40, 79, 123, 0.28);
 }
 .map-problem {
   margin: 6px 0 0;
@@ -1782,8 +1781,8 @@
   color: #8a94a3;
 }
 .mapcode-line.is-linked {
-  background: var(--mint);
-  border-left-color: var(--green);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
 }
 .mapcode-line.is-changed {
   animation: mapcode-changed 1.6s ease-out;
@@ -1854,8 +1853,8 @@
   padding: 4px 10px;
 }
 body.is-dropping .console-own {
-  border-color: var(--green);
-  background: var(--mint);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 body.is-dropping::after {
   content: "Drop the file to add it";
@@ -1864,7 +1863,7 @@ body.is-dropping::after {
   z-index: 20;
   display: grid;
   place-items: center;
-  border: 3px dashed var(--green);
+  border: 3px dashed var(--accent);
   border-radius: 14px;
   background: rgba(237, 242, 252, 0.88);
   color: var(--ink);
@@ -1938,7 +1937,7 @@ body.is-dropping::after {
 }
 .console-editor:focus-visible,
 .console-results:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
 .console-bar [hidden] {
@@ -2025,7 +2024,7 @@ body.is-dropping::after {
   cursor: pointer;
 }
 .console-menu-group > button:hover:not(:disabled) {
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 .console-menu-group > button:disabled {
   color: #8a94a3;
@@ -2199,9 +2198,9 @@ body.is-dropping::after {
     display: inline-flex;
     align-items: center;
     min-height: 36px;
-    border-color: var(--green);
-    color: var(--green-dark);
-    background: var(--mint);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+    background: var(--accent-soft);
   }
   .console-results-hint {
     display: block;
@@ -2283,10 +2282,10 @@ body.is-dropping::after {
   font: inherit;
   font-size: 12px;
   padding: 3px 10px;
-  border: 1px solid #1c7c4a;
+  border: 1px solid #315e86;
   border-radius: 999px;
   background: #fff;
-  color: #145c37;
+  color: #284f7b;
   cursor: pointer;
 }
 .map-step[data-state="error"] .map-peek {
@@ -2307,8 +2306,8 @@ body.is-dropping::after {
   --slow: 0.42s;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --spring: cubic-bezier(0.2, 0.9, 0.3, 1.3);
-  --link: var(--green);
-  --link-wash: rgba(24, 95, 74, 0.07);
+  --link: var(--accent);
+  --link-wash: rgba(40, 79, 123, 0.07);
   --fault-wash: rgba(163, 41, 39, 0.08);
   --gutter-width: 47px;
 }
@@ -2377,7 +2376,7 @@ body.is-dropping::after {
   visibility: hidden;
 }
 .console-band.is-ghost {
-  background: rgba(24, 95, 74, 0.1);
+  background: rgba(40, 79, 123, 0.1);
   box-shadow: inset 2px 0 0 var(--link);
 }
 .console-band.is-fault {
@@ -2389,7 +2388,7 @@ body.is-dropping::after {
 }
 @keyframes band-flash {
   from {
-    background: rgba(24, 95, 74, 0.26);
+    background: rgba(40, 79, 123, 0.26);
   }
 }
 
@@ -2434,7 +2433,7 @@ body.is-dropping::after {
 .console-rule::selection {
   color: var(--results-ink);
 }
-.console-window[data-scheme="classic"] .console-rule,
+.console-window[data-scheme="night"] .console-rule,
 .console-error .console-rule {
   color: inherit;
   background: none;
@@ -2480,11 +2479,11 @@ body.is-dropping::after {
   transition: stroke var(--move) var(--ease);
 }
 .map-link[data-state="running"] ~ .map-port {
-  stroke: var(--green);
+  stroke: var(--accent);
 }
 .map-link[data-state="done"] ~ .map-port {
-  stroke: #1c7c4a;
-  fill: #1c7c4a;
+  stroke: #315e86;
+  fill: #315e86;
 }
 .map-link[data-state="error"] ~ .map-port {
   stroke: var(--red);
@@ -2512,7 +2511,7 @@ body.is-dropping::after {
 }
 @keyframes map-found {
   from {
-    box-shadow: 0 0 0 6px rgba(24, 95, 74, 0.3);
+    box-shadow: 0 0 0 6px rgba(40, 79, 123, 0.3);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2558,7 +2557,7 @@ body.is-dropping::after {
   flex: none;
   width: 140px;
   height: 8px;
-  accent-color: var(--green);
+  accent-color: var(--accent);
 }
 /* A record's own buttons sit at the right of its command line. */
 .console-tools {
@@ -2597,7 +2596,7 @@ body.is-dropping::after {
   border-color: var(--results-command);
 }
 .console-tool:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 .console-hint {
@@ -2620,7 +2619,7 @@ body.is-dropping::after {
 .console-hint .console-tool {
   margin-top: 2px;
 }
-.console-window[data-scheme="classic"] .console-hint {
+.console-window[data-scheme="night"] .console-hint {
   background: #2a2208;
   color: #ffe8b0;
 }
@@ -2649,15 +2648,15 @@ body.is-dropping::after {
   overflow-wrap: anywhere;
 }
 .console-help-card a {
-  color: var(--green);
+  color: var(--accent);
   justify-self: start;
 }
-.console-window[data-scheme="classic"] .console-help-card {
-  background: #0e1a0e;
+.console-window[data-scheme="night"] .console-help-card {
+  background: #1c3048;
   color: var(--results-ink);
   border-color: var(--results-rule);
 }
-.console-window[data-scheme="classic"] .console-help-card a {
+.console-window[data-scheme="night"] .console-help-card a {
   color: #9cc3ff;
 }
 .console-help-note {
@@ -2677,7 +2676,7 @@ body.is-dropping::after {
 }
 .console-help-name:hover code,
 .console-help-name[aria-expanded="true"] code {
-  background: var(--mint);
+  background: var(--accent-soft);
   color: #0f2f86;
 }
 #console-commands li.is-open {
@@ -2817,14 +2816,14 @@ th[aria-sort="descending"] .browse-sort::after {
 .browse-cell:hover,
 .browse-cell:focus-visible {
   border-color: var(--pane-edge);
-  background: var(--mint);
+  background: var(--accent-soft);
 }
 .browse-input {
   font: inherit;
   width: 10ch;
   min-width: 100%;
   padding: 1px 3px;
-  border: 1px solid var(--green);
+  border: 1px solid var(--accent);
   border-radius: 3px;
 }
 .browse-pages {

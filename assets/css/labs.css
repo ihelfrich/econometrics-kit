@@ -13,8 +13,8 @@
   --lab-gap: 28px;
   --lab-side: 255px;
   --lab-rule: var(--line);
-  --lab-accent: var(--green);
-  --lab-accent-ink: var(--green-dark);
+  --lab-accent: var(--accent);
+  --lab-accent-ink: var(--accent-dark);
   --lab-quiet: var(--muted);
   background: var(--paper);
   padding-bottom: 0;
@@ -252,7 +252,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 2px solid var(--green);
+  border-top: 2px solid var(--accent);
 }
 .lab-card {
   display: grid;
@@ -328,7 +328,7 @@
   color: var(--muted);
 }
 .lab-hub code {
-  background: var(--mint);
+  background: var(--accent-soft);
   white-space: nowrap;
 }
 .lab-hub-note {
@@ -401,7 +401,7 @@
   padding: 17px 0;
   font: 13px/1.8 var(--mono);
   margin: 18px 0;
-  color: var(--green);
+  color: var(--accent);
   white-space: nowrap;
 }
 .lab-control {
@@ -990,7 +990,7 @@
   }
   .lab-mobile-nav button {
     min-height: 40px;
-    color: var(--green-dark);
+    color: var(--accent-dark);
     font-size: 12px;
   }
   .lab-mobile-nav button + button {

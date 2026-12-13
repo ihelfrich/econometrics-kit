@@ -43,7 +43,7 @@
 }
 .method-question label span {
   font: 11px var(--mono);
-  color: var(--green);
+  color: var(--accent);
   padding-top: 3px;
 }
 .method-question > p {
@@ -100,7 +100,7 @@
   max-width: 620px;
 }
 .method-number {
-  color: var(--green);
+  color: var(--accent);
   font: 12px var(--mono);
   letter-spacing: 0.5px;
 }

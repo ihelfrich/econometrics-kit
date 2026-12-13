@@ -28,6 +28,24 @@ async function addAfter(card, kind) {
   await card.locator(".map-add").selectOption(kind);
 }
 
+test("a saved classic Results preference opens the Night results view", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("stataverse:console:scheme", "classic"),
+  );
+  await page.goto("/Console/");
+  await expect(page.locator("#console-window")).toHaveAttribute(
+    "data-scheme",
+    "night",
+  );
+  await expect(page.locator("#console-scheme")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#console-scheme")).toHaveText("Night results");
+});
+
 test("A fitted model can be inspected from Results without storing it", async ({
   page,
 }) => {
@@ -1230,23 +1248,23 @@ test("the console's command line, examples and editor tools work", async ({
   await page.locator(".console-name", { hasText: "attendance" }).click();
   await expect(source).toHaveValue("summarize attendance");
 
-  // The classic colours are kept for the next visit.
+  // Night results is kept for the next visit.
   const scheme = page.locator("#console-scheme");
   await menu(page);
   await scheme.click();
   await expect(page.locator("#console-window")).toHaveAttribute(
     "data-scheme",
-    "classic",
+    "night",
   );
   await expect(page.locator(".console-number").first()).toBeVisible();
   await expect(page.locator("#console-window")).toHaveCSS(
     "background-color",
-    "rgb(0, 0, 0)",
+    "rgb(21, 36, 55)",
   );
-  const classic = await new AxeBuilder({ page })
+  const night = await new AxeBuilder({ page })
     .include("#console-window")
     .analyze();
-  expect(classic.violations.map((v) => v.id)).toEqual([]);
+  expect(night.violations.map((v) => v.id)).toEqual([]);
   await page.reload();
   await expect(status).toHaveText("Ready.");
   await expect(scheme).toHaveAttribute("aria-pressed", "true");

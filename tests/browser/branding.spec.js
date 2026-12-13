@@ -103,6 +103,12 @@ test("the main tools and reference share a palette and a usable Console route on
     );
   }
   for (const color of colors) expect(color).toEqual(colors[0]);
+  expect(colors[0]).toMatchObject({
+    paper: "rgb(247, 245, 240)",
+    ink: "rgb(32, 43, 58)",
+    muted: "#526173",
+    header: "rgb(255, 255, 255)",
+  });
   for (const route of ["/Labs/", "/MethodLab/", "/CodeLibrary/"]) {
     await page.goto(route);
     const nav = page.locator(".app-header nav");
