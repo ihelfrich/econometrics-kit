@@ -27,6 +27,38 @@ async function addAfter(card, kind) {
   await card.locator(".map-add").selectOption(kind);
 }
 
+test("A fitted model can be inspected from Results without storing it", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  const inspect = page.locator("#console-inspect-models");
+  await expect(inspect).toBeHidden();
+  await expect(page.locator("#console-model-audit")).toContainText(
+    "Run a model to inspect its sample",
+  );
+  await page
+    .locator("#console-source")
+    .fill("clear\nset obs 6\ngenerate x = _n\ngenerate y = 2 * x\nregress y x");
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 5 commands");
+  await expect(inspect).toHaveText("Inspect model");
+  await inspect.click();
+  await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
+  await expect(page.locator("#drawer-models > summary")).toBeFocused();
+  await expect(page.locator("#drawer-models > summary")).toBeInViewport();
+  expect(
+    await page
+      .locator("#drawer-models > summary")
+      .evaluate((summary) => summary.getBoundingClientRect().top),
+  ).toBeLessThan(150);
+  await expect(page.locator("#console-model-audit")).toBeVisible();
+  await expect(page.locator("#console-model-audit")).toContainText("regress");
+  await expect(page.locator("#console-coefficient-table")).toContainText("x");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("Models drawer distinguishes specification and sample changes", async ({
   page,
 }) => {
@@ -43,7 +75,10 @@ quietly regress y x if x >= 3
 estimates store late`);
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
-  await drawer(page, "models");
+  await expect(page.locator("#console-inspect-models")).toHaveText(
+    "Inspect models (2)",
+  );
+  await page.locator("#console-inspect-models").click();
   await expect(page.locator("#console-model-count")).toHaveText(
     "2 recent fitted models",
   );
