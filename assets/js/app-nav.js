@@ -14,9 +14,12 @@
   current.className = "app-nav-current";
   current.textContent =
     source.querySelector("[aria-current]")?.textContent.trim() || "Explore";
+  summary.setAttribute(
+    "aria-label",
+    `${current.textContent}: choose a Kit section`,
+  );
   const action = document.createElement("span");
   action.className = "app-nav-action";
-  action.textContent = "All sections";
   const chevron = document.createElement("span");
   chevron.className = "app-nav-chevron";
   chevron.setAttribute("aria-hidden", "true");
@@ -48,6 +51,21 @@
     search.href = new URL("../../Search/", document.currentScript.src).href;
     search.textContent = "Search";
     links.append(search);
+  }
+  const header = source.closest(".app-header");
+  const headerAction = header?.querySelector(
+    ":scope > .quiet-button, :scope > .header-start",
+  );
+  if (headerAction) {
+    const copy = headerAction.cloneNode(true);
+    copy.removeAttribute("id");
+    copy.classList.add("app-nav-extra");
+    if (copy.tagName === "BUTTON") {
+      copy.addEventListener("click", () => {
+        headerAction.click();
+      });
+    }
+    links.append(copy);
   }
   menu.append(summary, links);
   source.after(menu);

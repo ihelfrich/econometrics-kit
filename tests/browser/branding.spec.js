@@ -89,13 +89,23 @@ test("phone navigation opens every section directly and keeps the current route 
     await expect(summary, route).toContainText(current);
     await summary.press("Enter");
     await expect(menu, route).toHaveAttribute("open", "");
-    await expect(menu.locator(".app-nav-menu-links a")).toHaveCount(7);
+    await expect(menu.locator(".app-nav-menu-links a")).toHaveCount(
+      route === "/" || route === "/Console/" ? 8 : 7,
+    );
     if (route === "/")
       await expect(menu.locator("[aria-current]")).toHaveCount(0);
     else
       await expect(menu.locator("[aria-current]"), route).toHaveText(current);
     await expect(menu.getByRole("link", { name: "Saved work" })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Search" })).toBeVisible();
+    if (await page.locator(".app-header").count()) {
+      const brand = await page.locator(".wordmark").boundingBox();
+      const chooser = await summary.boundingBox();
+      expect(brand.x + brand.width, route).toBeLessThan(chooser.x);
+      expect(
+        (await page.locator(".app-header").boundingBox()).height,
+      ).toBeLessThan(70);
+    }
     if (route === "/ScriptLibrary/")
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await summary.press("Escape");
@@ -104,6 +114,9 @@ test("phone navigation opens every section directly and keeps the current route 
   }
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/Console/");
+  await expect(page.locator(".wordmark")).toHaveAccessibleName(
+    "Econometrics Kit",
+  );
   const menu = page.locator(".app-nav-menu");
   await menu.locator("summary").click();
   expect(
@@ -123,6 +136,24 @@ test("phone navigation opens every section directly and keeps the current route 
   await expect(
     page.locator('.app-header > nav[aria-label="Main navigation"]'),
   ).toBeVisible();
+});
+
+test("phone section chooser keeps page actions reachable and restores help focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/Console/");
+  await page.locator(".app-nav-menu summary").click();
+  await expect(
+    page.locator(".app-nav-menu").getByRole("link", { name: /More examples/ }),
+  ).toBeVisible();
+  await page.goto("/Learn/");
+  await page.locator(".app-nav-menu summary").click();
+  const help = page.locator(".app-nav-menu button.app-nav-extra");
+  await help.click();
+  await expect(page.locator("#help-dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(help).toBeFocused();
 });
 
 test("the main tools and reference share a palette and a usable Console route on phones", async ({

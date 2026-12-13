@@ -11,6 +11,13 @@ whole interface blue. A small halftone field and print-offset edge on the home p
 add energy without competing with axes, labels, or results. Color should carry
 a specific change in meaning or clearly frame a working surface.
 
+Vermilion and cyan sit on opposing sides of the hue circle, so an action and
+an analytical result remain distinct in a dense workspace. Yellow has much
+higher apparent brightness and marks the current location or a brief cue.
+The neutral base carries most of the screen; spreading all three accents
+evenly would turn the interface into noise. Color is paired with words,
+position, or shape when it signals state.
+
 The shared UI tokens live in `assets/css/design-tokens.css`, imported by the
 tool stylesheet (`learn.css`) and content-library stylesheet (`site.css`). The
 mounted website mirrors the core values as `--p-kit-*` in its `src/styles/tokens.css`.
@@ -61,6 +68,15 @@ offers review, data inspection when data are in memory, and a deliberate run.
 A project with recorded replay offers clean verification and treats saved
 results as a read-only snapshot. On phones the panel moves into view after
 data import, so the next action is not stranded above Results.
+
+On phones the Kit brand and yellow section chooser share one compact header row.
+The chooser opens a two-column overlay of direct destinations and carries any
+page-level help or examples action, with dialog focus returning to that action.
+At 360 px and below the mark remains visible while the full wordmark remains
+the link's accessible name. The mounted website's host breadcrumb uses one
+white row above it; it retains the direct Teaching link and puts the broader
+site destinations in its own menu. This gives more of the first screen to the
+editor, lesson, or lab without hiding navigation.
 
 ## Data graphics and observation inspection
 

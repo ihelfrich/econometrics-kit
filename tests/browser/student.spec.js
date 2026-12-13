@@ -289,10 +289,16 @@ test("tabs support keyboard navigation and dialogs restore focus", async ({
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#tab-results")).toBeFocused();
   await expect(page.locator("#panel-results")).toBeVisible();
-  await page.locator("#help-open").click();
+  const help =
+    test.info().project.name === "mobile"
+      ? page.locator(".app-nav-menu button.app-nav-extra")
+      : page.locator("#help-open");
+  if (test.info().project.name === "mobile")
+    await page.locator(".app-nav-menu summary").click();
+  await help.click();
   await expect(page.locator("#help-dialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator("#help-open")).toBeFocused();
+  await expect(help).toBeFocused();
 });
 test("workspace has no document overflow or serious accessibility violations", async ({
   page,
