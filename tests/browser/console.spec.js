@@ -931,6 +931,43 @@ replace y = y + 10 if id == 1`);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("Models drawer explains fit-time OLS variation after a data edit", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 24
+generate double x = _n/4 + sin(_n)
+generate double z = .7*x + cos(_n/2)
+generate byte w = 1 + mod(_n,3)
+generate double y = 1 + .8*x - .4*z + sin(2*_n)
+quietly regress y x z [aw=w]
+estimates store weighted
+replace x = x + 100 in 1`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText("Ran 9 commands");
+  await drawer(page, "models");
+  const variation = page
+    .locator(".console-model-conditional-variation")
+    .first();
+  await expect(variation).toHaveCount(1);
+  await variation.locator("summary").click();
+  await expect(variation).toContainText("24.5% retained");
+  await expect(variation).toContainText("raw RMS 1.759");
+  await expect(variation).toContainText("conditional RMS 0.8703");
+  await expect(variation.locator("meter")).toHaveCount(2);
+  await expect(variation).toContainText(
+    "does not establish exogeneity, precision, or a causal effect",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("Models drawer flags weak conditional within variation after a saved fit", async ({
   page,
 }) => {

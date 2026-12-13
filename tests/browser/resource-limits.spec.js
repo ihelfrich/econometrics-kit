@@ -23,7 +23,13 @@ test("large text fails without data loss and history clearly labels shortened pr
   );
   await replaceCommand('replace note = "short"');
   await page.locator("#run").click();
+  // A run resolves asynchronously. Wait for its rendered data before changing
+  // tabs, or a slower worker can select Data after the History click.
+  await expect(page.locator("#data-table tbody tr").first()).toContainText(
+    "short",
+  );
   await page.locator("#tab-history").click();
+  await expect(page.locator("#panel-history")).toBeVisible();
   await page.getByText("Inspect 24 changed values", { exact: true }).click();
   await expect(page.locator(".change-details")).toContainText(
     "shortened to 160 characters",

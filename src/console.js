@@ -1678,27 +1678,40 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       summary.textContent = `${convergence.converged ? "Converged" : "Convergence not achieved"}${convergence.iterations === null ? "" : ` after ${convergence.iterations} ${convergence.iterations === 1 ? "iteration" : "iterations"}`}. Log likelihood ${convergence.logLikelihood === null ? "unavailable" : convergence.logLikelihood.toPrecision(6)}; pseudo R² ${convergence.pseudoRSquared === null ? "unavailable" : convergence.pseudoRSquared.toPrecision(4)}.${convergence.perfectExcluded ? ` ${convergence.perfectExcluded} complete-case ${convergence.perfectExcluded === 1 ? "row was" : "rows were"} excluded by perfect prediction.` : ""}${convergence.converged ? "" : " Coefficients and standard errors are provisional; 95% intervals are suppressed."}`;
       item.append(summary);
     }
-    if (model.withinVariation?.length) {
+    for (const [variation, within] of [
+      [model.conditionalVariation, false],
+      [model.withinVariation, true],
+    ]) {
+      if (!variation?.length) continue;
       const details = document.createElement("details"),
         heading = document.createElement("summary"),
         explanation = document.createElement("p"),
         terms = document.createElement("ul");
-      details.className = "console-model-within-variation";
-      heading.textContent = "Variation behind FE coefficients";
-      explanation.textContent =
-        "For each slope, the retained share is the weighted within-panel variation left after the other fitted slopes are projected out. RMS values are in the predictor’s units. This describes the fitted design; it does not establish exogeneity or a causal effect.";
+      details.className = within
+        ? "console-model-within-variation"
+        : "console-model-conditional-variation";
+      heading.textContent = within
+        ? "Variation behind FE coefficients"
+        : "Variation behind OLS coefficients";
+      explanation.textContent = within
+        ? "For each slope, the retained share is the weighted within-panel variation left after the other fitted slopes are projected out. RMS values are in the predictor’s units. This describes the fitted design; it does not establish exogeneity or a causal effect."
+        : `For each slope, the retained share is its fitted-sample variation left after the other estimated predictors are projected out${model.hasConstant ? " and the mean is removed" : " (about zero, because this model has no constant)"}. The RMS values use the fit's weights and are in the predictor's units. This describes separation among included predictors; it does not establish exogeneity, precision, or a causal effect.`;
       details.append(heading, explanation, terms);
       let shown = 0;
       const appendTerms = () => {
-        for (const term of model.withinVariation.slice(shown, shown + 10)) {
+        for (const term of variation.slice(shown, shown + 10)) {
           const row = document.createElement("li"),
             label = document.createElement("strong");
           label.textContent = `${term.term}: `;
           row.append(label);
+          const raw = within ? term.rawWithinRms : term.rawRms;
+          const conditional = within
+            ? term.conditionalWithinRms
+            : term.conditionalRms;
           if (
             term.retainedShare === null ||
-            term.rawWithinRms === null ||
-            term.conditionalWithinRms === null
+            raw === null ||
+            conditional === null
           ) {
             row.append("conditional variation unavailable");
           } else {
@@ -1708,7 +1721,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
             meter.value = term.retainedShare;
             meter.setAttribute(
               "aria-label",
-              `${term.term} retained within variation`,
+              `${term.term} retained ${within ? "within " : ""}variation`,
             );
             const percent = 100 * term.retainedShare,
               shownPercent =
@@ -1716,22 +1729,22 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
                   ? percent.toExponential(2)
                   : percent.toFixed(1);
             row.append(
-              `${shownPercent}% retained · raw RMS ${term.rawWithinRms.toPrecision(4)} · conditional RMS ${term.conditionalWithinRms.toPrecision(4)} `,
+              `${shownPercent}% retained · raw RMS ${raw.toPrecision(4)} · conditional RMS ${conditional.toPrecision(4)} `,
               meter,
             );
           }
           terms.append(row);
         }
-        shown = Math.min(shown + 10, model.withinVariation.length);
+        shown = Math.min(shown + 10, variation.length);
       };
       appendTerms();
-      if (model.withinVariation.length > 10) {
+      if (variation.length > 10) {
         const more = document.createElement("button");
         more.type = "button";
         more.textContent = "Show next 10 terms";
         more.addEventListener("click", () => {
           appendTerms();
-          if (shown === model.withinVariation.length) more.remove();
+          if (shown === variation.length) more.remove();
         });
         details.append(more);
       }
