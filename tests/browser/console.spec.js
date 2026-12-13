@@ -105,6 +105,12 @@ estimates store late`);
   await expect(page.locator("#console-model-audit")).toContainText(
     "2 shared observations; 2 only in early; 2 only in late",
   );
+  await expect(page.locator(".console-compare-summary")).toContainText(
+    "Rows only in early did not enter late: 2 outside this command's if, in, or by selection",
+  );
+  await expect(page.locator(".console-compare-summary")).toContainText(
+    "Rows only in late did not enter early: 2 outside this command's if, in, or by selection",
+  );
   await expect(page.locator("#console-model-audit")).toContainText(
     "covariance choice, weight type, reference distribution, and input weights on shared observations match",
   );
@@ -121,6 +127,41 @@ estimates store late`);
   );
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("Models comparison explains panel ID attrition in the interface and export", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-source").fill(`clear
+set obs 12
+generate id = ceil(_n/3)
+generate t = mod(_n-1,3)+1
+generate x = _n
+generate y = 2*x+id
+replace id = . in 5
+quietly regress y x
+estimates store pooled
+xtset id t
+quietly xtreg y x, fe
+estimates store panel`);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    "Ran 12 commands",
+  );
+  await page.locator("#console-inspect-models").click();
+  await expect(page.locator(".console-compare-summary")).toContainText(
+    "Rows only in pooled did not enter panel: 1 missing panel ID id",
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download comparison summary" }).click(),
+  ]);
+  const exported = JSON.parse(await fs.readFile(await download.path(), "utf8"));
+  expect(exported.comparison.onlyAReasons).toEqual([
+    { stage: 2, reason: "missing panel ID id", count: 1 },
+  ]);
 });
 
 test("four fits can be focused, compared, and exported without borrowing current data", async ({

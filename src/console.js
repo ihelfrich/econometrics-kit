@@ -44,6 +44,7 @@ import { splitCommands } from "./runtime/dofile.js";
 import { commandLines } from "./runtime/echo.js";
 import { errorText } from "./console-wrap.js";
 import { actionTrail, describeActionTrail } from "./console-action-trail.js";
+import { sampleStageSteps } from "./console-model-audit.js";
 import {
   captureReplay,
   replayJournal,
@@ -1127,11 +1128,24 @@ async function appendSampleExclusions(
 function comparisonText(pair, order = [pair.a, pair.b]) {
   const [first, second] = order,
     onlyFirst = first === pair.a ? pair.onlyA : pair.onlyB,
-    onlySecond = second === pair.b ? pair.onlyB : pair.onlyA;
+    onlySecond = second === pair.b ? pair.onlyB : pair.onlyA,
+    firstReasons = first === pair.a ? pair.onlyAReasons : pair.onlyBReasons,
+    secondReasons = second === pair.b ? pair.onlyBReasons : pair.onlyAReasons;
   const description =
     pair.overlap === null
       ? `${first} and ${second}: sample identity unavailable.`
       : `${first} and ${second}: ${pair.overlap} shared observations; ${onlyFirst} only in ${first}; ${onlySecond} only in ${second}.`;
+  const reasonsFor = (count, included, excluded, reasons) =>
+    !count
+      ? ""
+      : reasons === null || reasons === undefined
+        ? ` Fit-time reasons for rows only in ${included} are unavailable.`
+        : ` Rows only in ${included} did not enter ${excluded}: ${reasons.map(({ count: n, reason }) => `${n} ${reason}`).join("; ")}.`;
+  const sampleReasons =
+    pair.overlap === null
+      ? ""
+      : reasonsFor(onlyFirst, first, second, firstReasons) +
+        reasonsFor(onlySecond, second, first, secondReasons);
   const changed = [
     pair.sameEstimator === false ? "estimator" : null,
     pair.sameCoefficientScale === false ? "coefficient scale" : null,
@@ -1166,7 +1180,7 @@ function comparisonText(pair, order = [pair.a, pair.b]) {
     pair.sameWeightExpression,
     pair.sameInputWeights,
   ].some((value) => value === null);
-  return `${description} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
+  return `${description}${sampleReasons} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
 }
 
 function comparisonModelCard(model) {
@@ -1436,118 +1450,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       stages.className = "console-sample-stages";
       summary.textContent = `Sample route: ${count(audit.distinctUsed)} of ${count(audit.rowsInMemory)} rows in memory at fit`;
       details.append(summary);
-      const steps =
-        audit.kind === "xtreg"
-          ? [
-              [
-                audit.rowsInMemory - audit.selectedByCommand,
-                "outside this command's if, in, or by selection",
-                1,
-              ],
-              [
-                audit.selectedByCommand - audit.afterPanelId,
-                `missing panel ID ${audit.panelVariable}`,
-                2,
-              ],
-              [
-                audit.afterPanelId - audit.afterTime,
-                `missing time value ${audit.timeVariable}`,
-                3,
-              ],
-              [
-                audit.afterTime - audit.afterCluster,
-                `missing cluster value ${audit.clusterVariable}`,
-                4,
-              ],
-              [
-                audit.afterCluster - audit.afterWeight,
-                "missing or zero weight",
-                5,
-              ],
-              [
-                audit.afterWeight - audit.completeCases,
-                "missing outcome or predictor value",
-                6,
-              ],
-            ]
-          : audit.kind === "areg"
-            ? [
-                [
-                  audit.rowsInMemory - audit.selectedByCommand,
-                  "outside this command's if, in, or by selection",
-                  1,
-                ],
-                [
-                  audit.selectedByCommand - audit.completeCases,
-                  "missing outcome or predictor value",
-                  2,
-                ],
-                [
-                  audit.completeCases - audit.afterAbsorb,
-                  `missing absorbed ID ${audit.absorbVariable}`,
-                  3,
-                ],
-                [
-                  audit.afterAbsorb - audit.afterCluster,
-                  `missing cluster value ${audit.clusterVariable}`,
-                  4,
-                ],
-                [
-                  audit.afterCluster - audit.afterWeight,
-                  "missing or zero weight",
-                  5,
-                ],
-              ]
-            : audit.kind === "likelihood"
-              ? [
-                  [
-                    audit.rowsInMemory - audit.selectedByCommand,
-                    "outside this command's if, in, or by selection",
-                    1,
-                  ],
-                  [
-                    audit.selectedByCommand - audit.afterWeight,
-                    "missing or zero weight",
-                    2,
-                  ],
-                  [
-                    audit.afterWeight - audit.afterCluster,
-                    `missing cluster value ${audit.clusterVariable}`,
-                    3,
-                  ],
-                  [
-                    audit.afterCluster - audit.completeCases,
-                    "missing outcome or predictor value",
-                    4,
-                  ],
-                  [
-                    audit.completeCases - audit.distinctUsed,
-                    "excluded by perfect prediction",
-                    5,
-                  ],
-                ]
-              : [
-                  [
-                    audit.rowsInMemory - audit.selectedByCommand,
-                    "outside this command's if, in, or by selection",
-                    1,
-                  ],
-                  [
-                    audit.selectedByCommand - audit.completeCases,
-                    "missing outcome or predictor value",
-                    2,
-                  ],
-                  [
-                    audit.completeCases - audit.afterCluster,
-                    "missing cluster value",
-                    3,
-                  ],
-                  [
-                    audit.afterCluster - audit.afterWeight,
-                    "missing, zero, or disallowed weight",
-                    4,
-                  ],
-                ];
+      const steps = sampleStageSteps(audit) ?? [];
       const routeConsistent =
         Number.isSafeInteger(audit.rowsInMemory) &&
         audit.rowsInMemory > 0 &&

@@ -28,6 +28,76 @@ quietly regress y x if x<=4`);
   );
 });
 
+test("pairwise sample differences retain each later fit's actual exclusion reason", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 8
+generate x = _n
+generate y = 2*x
+generate z = x
+replace z = . in 7
+quietly regress y x
+estimates store broad
+quietly regress y x z if _n<=7
+estimates store narrow`);
+  assert.equal(result.rc, 0);
+  const pair = result.memory.modelAudit.comparisons[0];
+  assert.deepEqual([pair.overlap, pair.onlyA, pair.onlyB], [6, 2, 0]);
+  assert.deepEqual(pair.onlyAReasons, [
+    {
+      stage: 1,
+      reason: "outside this command's if, in, or by selection",
+      count: 1,
+    },
+    { stage: 2, reason: "missing outcome or predictor value", count: 1 },
+  ]);
+  assert.deepEqual(pair.onlyBReasons, []);
+  const after = session.run("gsort -x\nreplace z = 4 in 7\ndrop in 8");
+  assert.equal(after.rc, 0);
+  assert.deepEqual(
+    after.memory.modelAudit.comparisons[0].onlyAReasons,
+    pair.onlyAReasons,
+  );
+});
+
+test("pairwise panel attrition distinguishes missing IDs from a different source dataset", () => {
+  const session = createConsoleSession();
+  const panel = session.run(`clear
+set obs 12
+generate id = ceil(_n/3)
+generate t = mod(_n-1,3)+1
+generate x = _n
+generate y = 2*x+id
+replace id = . in 5
+quietly regress y x
+estimates store pooled
+xtset id t
+quietly xtreg y x, fe
+estimates store panel`);
+  assert.equal(panel.rc, 0);
+  assert.deepEqual(panel.memory.modelAudit.comparisons[0].onlyAReasons, [
+    { stage: 2, reason: "missing panel ID id", count: 1 },
+  ]);
+  const different = session.run(`clear
+set obs 5
+generate x = _n
+generate y = 2*x
+quietly regress y x
+estimates store other_data`);
+  assert.equal(different.rc, 0);
+  const pair = different.memory.modelAudit.comparisons.find(
+    ({ a, b }) => a === "pooled" && b === "other_data",
+  );
+  assert.equal(pair.overlap, 0);
+  assert.deepEqual(pair.onlyBReasons, [
+    {
+      stage: null,
+      reason: "not present in the other fit's source data",
+      count: 5,
+    },
+  ]);
+});
+
 test("nonlinear fits retain convergence, separation, and coefficient scale", () => {
   const session = createConsoleSession();
   const result = session.run(`clear
@@ -243,6 +313,20 @@ estimates store late`);
       overlap: 2,
       onlyA: 2,
       onlyB: 2,
+      onlyAReasons: [
+        {
+          stage: 1,
+          reason: "outside this command's if, in, or by selection",
+          count: 2,
+        },
+      ],
+      onlyBReasons: [
+        {
+          stage: 1,
+          reason: "outside this command's if, in, or by selection",
+          count: 2,
+        },
+      ],
       sameEstimator: true,
       sameCoefficientScale: true,
       sameTerms: true,
@@ -449,6 +533,8 @@ estimates store adjusted`);
     overlap: 12,
     onlyA: 0,
     onlyB: 0,
+    onlyAReasons: [],
+    onlyBReasons: [],
     sameEstimator: true,
     sameCoefficientScale: true,
     sameTerms: false,
@@ -501,6 +587,8 @@ estimates store second`);
     overlap: 12,
     onlyA: 0,
     onlyB: 0,
+    onlyAReasons: [],
+    onlyBReasons: [],
     sameEstimator: true,
     sameCoefficientScale: true,
     sameTerms: true,

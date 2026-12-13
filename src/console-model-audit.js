@@ -133,6 +133,101 @@ function publicSampleAudit(model) {
   return summary;
 }
 
+// One description of each fit-time exclusion stage serves both the single
+// model route and the pairwise explanation of a changed sample.
+export function sampleStageSteps(audit) {
+  const selection = [
+    audit.rowsInMemory - audit.selectedByCommand,
+    "outside this command's if, in, or by selection",
+    1,
+  ];
+  if (audit.kind === "xtreg")
+    return [
+      selection,
+      [
+        audit.selectedByCommand - audit.afterPanelId,
+        `missing panel ID ${audit.panelVariable}`,
+        2,
+      ],
+      [
+        audit.afterPanelId - audit.afterTime,
+        `missing time value ${audit.timeVariable}`,
+        3,
+      ],
+      [
+        audit.afterTime - audit.afterCluster,
+        `missing cluster value ${audit.clusterVariable}`,
+        4,
+      ],
+      [audit.afterCluster - audit.afterWeight, "missing or zero weight", 5],
+      [
+        audit.afterWeight - audit.completeCases,
+        "missing outcome or predictor value",
+        6,
+      ],
+    ];
+  if (audit.kind === "areg")
+    return [
+      selection,
+      [
+        audit.selectedByCommand - audit.completeCases,
+        "missing outcome or predictor value",
+        2,
+      ],
+      [
+        audit.completeCases - audit.afterAbsorb,
+        `missing absorbed ID ${audit.absorbVariable}`,
+        3,
+      ],
+      [
+        audit.afterAbsorb - audit.afterCluster,
+        `missing cluster value ${audit.clusterVariable}`,
+        4,
+      ],
+      [audit.afterCluster - audit.afterWeight, "missing or zero weight", 5],
+    ];
+  if (audit.kind === "likelihood")
+    return [
+      selection,
+      [
+        audit.selectedByCommand - audit.afterWeight,
+        "missing or zero weight",
+        2,
+      ],
+      [
+        audit.afterWeight - audit.afterCluster,
+        `missing cluster value ${audit.clusterVariable}`,
+        3,
+      ],
+      [
+        audit.afterCluster - audit.completeCases,
+        "missing outcome or predictor value",
+        4,
+      ],
+      [
+        audit.completeCases - audit.distinctUsed,
+        "excluded by perfect prediction",
+        5,
+      ],
+    ];
+  if (audit.kind === "regress")
+    return [
+      selection,
+      [
+        audit.selectedByCommand - audit.completeCases,
+        "missing outcome or predictor value",
+        2,
+      ],
+      [audit.completeCases - audit.afterCluster, "missing cluster value", 3],
+      [
+        audit.afterCluster - audit.afterWeight,
+        "missing, zero, or disallowed weight",
+        4,
+      ],
+    ];
+  return null;
+}
+
 function fitValueAudit(model, held) {
   const ids = model.fitRowIds;
   if (
@@ -332,6 +427,8 @@ function fitMaterial(model) {
     designFingerprint: model.designFingerprint,
     weight: model.wtype ?? null,
     sample: sampleIds(model),
+    exclusionReason: model.sampleAudit?.exclusionReason ?? null,
+    sampleAudit: publicSampleAudit(model),
     inputWeightSummary: weights.summary,
     inputWeightSource: weights.source,
     outcomeValueSummary: outcome.summary,
@@ -341,6 +438,59 @@ function fitMaterial(model) {
   };
   fitMaterialCache.set(model, material);
   return material;
+}
+
+function exclusionBreakdown(included, other) {
+  if (!included.sample || !other.sample) return null;
+  const onlyHere = new Set();
+  for (const id of included.sample) if (!other.sample.has(id)) onlyHere.add(id);
+  if (!onlyHere.size) return [];
+  const codes = other.exclusionReason,
+    ids = other.fitRowIds,
+    steps = other.sampleAudit && sampleStageSteps(other.sampleAudit);
+  if (
+    !(codes instanceof Uint8Array) ||
+    ids?.length !== codes.length ||
+    !steps ||
+    steps.some(([count]) => !Number.isSafeInteger(count) || count < 0) ||
+    steps.reduce((total, [count]) => total + count, 0) !==
+      other.sampleAudit.rowsInMemory - other.sampleAudit.distinctUsed
+  )
+    return null;
+  const counts = new Map(),
+    matched = new Set();
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    if (!onlyHere.has(id)) continue;
+    matched.add(id);
+    counts.set(codes[i], (counts.get(codes[i]) ?? 0) + 1);
+  }
+  const known = steps
+    .map(([unused, reason, stage]) => ({
+      stage,
+      reason,
+      count: counts.get(stage) ?? 0,
+    }))
+    .filter(({ count }) => count > 0);
+  const unexplained = [...counts].reduce(
+    (total, [stage, count]) =>
+      total +
+      (steps.some(([, , knownStage]) => knownStage === stage) ? 0 : count),
+    0,
+  );
+  if (unexplained)
+    known.push({
+      stage: null,
+      reason: "fit-time exclusion reason unavailable",
+      count: unexplained,
+    });
+  if (matched.size < onlyHere.size)
+    known.push({
+      stage: null,
+      reason: "not present in the other fit's source data",
+      count: onlyHere.size - matched.size,
+    });
+  return known;
 }
 
 function pairFitData(a, b) {
@@ -360,7 +510,12 @@ function pairFitData(a, b) {
   const data = {
     overlap: a.sample && b.sample ? shared : null,
     ...(a.sample && b.sample
-      ? { onlyA: a.sample.size - shared, onlyB: b.sample.size - shared }
+      ? {
+          onlyA: a.sample.size - shared,
+          onlyB: b.sample.size - shared,
+          onlyAReasons: exclusionBreakdown(a, b),
+          onlyBReasons: exclusionBreakdown(b, a),
+        }
       : {}),
     ...compareInputWeights(a, b, shared, weightCache),
     ...compareOutcomeValues(a, b, shared, outcomeCache),

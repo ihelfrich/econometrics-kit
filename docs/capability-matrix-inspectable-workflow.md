@@ -260,6 +260,28 @@ selected models' fit-time coefficients, sample routes, diagnostics, and pair
 comparison after later data edits. It is a summary; the project ZIP remains
 the way to carry data, scripts, and software version for a clean rerun.
 
+When the two fits use different source rows, the pairwise summary now reads
+the other fit's recorded exclusion mask for each row used only by the first.
+It separates command restrictions, missing panel or absorbed IDs, missing
+cluster values, unusable weights, incomplete model variables, and perfect
+prediction where the estimator records those stages. A row from a separate
+dataset is labeled as absent from the other fit's source data, rather than
+assigned a missing-value reason. Counts refer to fit-time observation
+identities, so later sorting, editing, and dropping do not rewrite them. The
+selected-pair JSON contains the same breakdown. Focused regression and panel
+fixtures, plus desktop and phone Console checks, verify the displayed and
+exported reasons. The counts describe the first recorded exclusion stage.
+They cannot explain why a variable is missing or establish causal
+identification. If a fit has no valid recorded route, the summary reports
+that its reasons are unavailable.
+
+In one Node 24 local probe of this reason path, 20 regressions on 160,000
+source rows produced 190 comparisons with 8,000 rows unique to each fit.
+Fitting and building the first audit together took 8.4 seconds; a cached
+refresh took 4.9 ms. Process RSS at the end was 662 MB, with 168 MB reported
+as array buffers. These are one-point measurements on this Mac, not peak
+memory, browser latency, or a guarantee for smaller devices.
+
 The audit gives an unstored current fit a distinct display name when a stored
 fit is named `Current`. This prevents the comparison controls and exported
 record from silently treating two different fits as one. The interface has a
