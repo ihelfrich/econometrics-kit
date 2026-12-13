@@ -2295,6 +2295,67 @@ button.console-session-step:focus-visible,
   background: var(--flash);
   color: var(--ink);
 }
+.console-project-arrival {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 14px 18px;
+  border: 1px solid var(--ink);
+  border-left: 6px solid var(--flash);
+  background: var(--ink);
+  color: #f5f5f3;
+}
+.console-project-arrival[hidden],
+.console-project-arrival-actions [hidden] {
+  display: none;
+}
+.console-project-arrival-kicker {
+  margin: 0 0 3px;
+  color: var(--flash);
+  font: 700 10px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+}
+.console-project-arrival h2 {
+  color: inherit;
+  font-size: 17px;
+}
+.console-project-arrival p:last-child {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.console-project-arrival-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.console-project-arrival-actions button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+.console-project-arrival-actions .primary-button {
+  border-color: var(--flash);
+  background: var(--flash);
+  color: var(--ink);
+}
+.console-project-arrival-actions .quiet-button {
+  border-color: #a4a8ac;
+  background: transparent;
+  color: #f5f5f3;
+}
+.console-project-arrival-actions button:focus-visible {
+  outline: 3px solid var(--flash);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .console-project-arrival {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
 @media (max-width: 700px) {
   .console-session-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -41,15 +41,21 @@ saved `classic` Results preference still opens as Night Results.
 Console and lab headings share a charcoal, yellow, and vermilion rule with a
 quiet observation-dot field. The model step uses the analysis color; the data
 step retains the structural rule, and the project step uses the save signal.
-On phones, a visible navigation button moves through overflowed routes. Its
-accessible label identifies which direction it will reveal; swiping and
-keyboard scrolling remain available.
+On phones, separate 44 px buttons reveal earlier and later routes. Their
+accessible labels stay fixed, while disabled states show when the row reaches
+either end. Swiping and keyboard scrolling remain available.
 
 The Console's first-run Results guide sits in the result surface, disappears
 as soon as output arrives, and remains readable on a narrow screen. In the
 panel project, a dark completed step, vermilion current-step ring, and yellow
 data-source rule separate progress from selection. The top-right project
 action exports the same portable ZIP as the lab's lower handoff section.
+When a project opens in Console, a charcoal arrival panel names the imported
+do-file and makes the next step explicit. A project without recorded replay
+offers review, data inspection when data are in memory, and a deliberate run.
+A project with recorded replay offers clean verification and treats saved
+results as a read-only snapshot. On phones the panel moves into view after
+data import, so the next action is not stranded above Results.
 
 ## Data graphics and observation inspection
 

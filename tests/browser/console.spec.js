@@ -2062,6 +2062,13 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
     await expect(reopened.locator("#console-status")).toContainText(
       "Opened panel_analysis.do, entered_commands.do from a project made with Econometrics Kit",
     );
+    const arrival = reopened.locator("#console-project-arrival");
+    await expect(arrival).toContainText(
+      "saved results as a read-only snapshot",
+    );
+    await expect(
+      arrival.getByRole("button", { name: "Inspect data" }),
+    ).toBeHidden();
     await expect(reopened.locator("#console-saved-model-audit")).toBeVisible();
     await reopened.locator("#console-saved-model-audit > summary").click();
     await expect(
@@ -2082,10 +2089,11 @@ test("a downloaded project reopens in a fresh browser and reruns with its CSV", 
       "2 observations, 1 variable",
     );
     const beforeVerify = await reopened.locator("#console-memory").innerText();
-    await menu(reopened, "#console-verify-project");
+    await arrival.getByRole("button", { name: "Verify clean rerun" }).click();
     await expect(reopened.locator("#console-status")).toContainText(
       /Clean rerun verified: \d+ saved runs/,
     );
+    await expect(arrival).toBeHidden();
     expect(await reopened.locator("#console-memory").innerText()).toBe(
       beforeVerify,
     );

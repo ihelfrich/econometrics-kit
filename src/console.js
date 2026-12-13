@@ -2886,6 +2886,8 @@ function finish(rc, commands, started, output = [], before = commands > 1) {
 }
 function begin() {
   save();
+  if ($("console-project-next").dataset.action === "run")
+    $("console-project-arrival").hidden = true;
   busy(true);
   status.textContent = "Running…";
   fox.running();
@@ -3824,6 +3826,7 @@ verifyProject.addEventListener("click", async () => {
 });
 async function openProjectBytes(bytes) {
   await startupReady;
+  $("console-project-arrival").hidden = true;
   if (replayCheck) {
     replayCheck.abort(Error("Another project was opened."));
     replayCheck = null;
@@ -3881,16 +3884,47 @@ async function openProjectBytes(bytes) {
     verifyProject.hidden = !replay;
     showTrail(actionHistory);
     const added = addDoFiles([...scripts, ...historyScript]);
+    if (added.names.length) setMode(false);
     const historyNote = enteredCommands.trim()
       ? historyScript.length
         ? `Entered commands are in ${added.names.at(-1)}; review them before rerunning.`
         : "Entered commands remain in the ZIP but exceed the editor limit."
       : "";
     status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${actionHistory ? "The saved analysis trail is available below." : ""} ${savedModelAudit ? "The saved model audit is available below as a read-only snapshot." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
+    if (added.names.length) {
+      $("console-project-arrival-title").textContent =
+        `Project imported: ${added.names[0]}`;
+      $("console-project-arrival-note").textContent = replay
+        ? "This project includes saved results as a read-only snapshot. Verify a clean rerun before using them as live results."
+        : "Your project files and do-file are open, but the analysis commands have not run. Review the do-file, then run it to recreate results.";
+      const next = $("console-project-next");
+      next.dataset.action = replay ? "verify" : "run";
+      next.textContent = replay ? "Verify clean rerun" : "Run do-file";
+      $("console-project-inspect-data").hidden =
+        !!replay || !memoryNow.variables.length;
+      const arrival = $("console-project-arrival");
+      arrival.hidden = false;
+      if (window.matchMedia("(max-width: 900px)").matches) {
+        arrival.focus({ preventScroll: true });
+        arrival.scrollIntoView({ block: "start" });
+      }
+    }
   } catch (error) {
     status.textContent = `Project was not opened: ${error.message}`;
   }
 }
+$("console-project-next").addEventListener("click", (event) => {
+  const action = event.currentTarget.dataset.action;
+  $("console-project-arrival").hidden = true;
+  if (action === "verify") verifyProject.click();
+  else if (action === "run") run.click();
+});
+$("console-project-review").addEventListener("click", () => {
+  jumpToArea("console-editor");
+});
+$("console-project-inspect-data").addEventListener("click", () => {
+  $("console-data-overview").click();
+});
 $("console-project-file").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   event.target.value = "";

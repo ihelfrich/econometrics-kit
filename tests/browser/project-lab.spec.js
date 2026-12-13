@@ -51,6 +51,9 @@ test("opens the lab data and commands directly in Console without running them",
   context,
 }) => {
   await ready(page);
+  await page.evaluate(() =>
+    localStorage.setItem("stataverse:console:mode", "map"),
+  );
   const newTab = context.waitForEvent("page");
   await page.locator("#project-open-console").click();
   const consolePage = await newTab;
@@ -60,6 +63,29 @@ test("opens the lab data and commands directly in Console without running them",
   );
   await expect(consolePage.locator("#console-source")).toHaveValue(
     /use "panel\.dta", clear/,
+  );
+  await expect(consolePage.locator("#console-mode-write")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const arrival = consolePage.locator("#console-project-arrival");
+  await expect(arrival).toBeVisible();
+  await expect(arrival).toBeInViewport();
+  await expect(arrival).toContainText("the analysis commands have not run");
+  const arrivalAudit = await new AxeBuilder({ page: consolePage })
+    .include("#console-project-arrival")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(arrivalAudit.violations).toEqual([]);
+  await expect(
+    arrival.getByRole("button", { name: "Inspect data" }),
+  ).toBeVisible();
+  await arrival.getByRole("button", { name: "Review do-file" }).click();
+  await expect(consolePage.locator("#console-editor")).toBeFocused();
+  await arrival.getByRole("button", { name: "Inspect data" }).click();
+  await expect(consolePage.locator("#drawer-variables")).toHaveAttribute(
+    "open",
+    "",
   );
   await expect(consolePage.locator("#console-output")).toContainText(
     "Contains data from panel.dta",
@@ -71,6 +97,12 @@ test("opens the lab data and commands directly in Console without running them",
     "data-project-ready",
     "true",
   );
+  await arrival.getByRole("button", { name: "Run do-file" }).click();
+  await expect(consolePage.locator("#console-status")).toContainText(
+    /Ran \d+ commands/,
+    { timeout: 60000 },
+  );
+  await expect(arrival).toBeHidden();
   await consolePage.reload();
   await expect(consolePage.locator("#console-source")).toHaveValue(
     /use "panel\.dta", clear/,
