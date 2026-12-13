@@ -8,6 +8,12 @@ import { escapeHTML as h } from "./render.js";
 const $ = (selector) => document.querySelector(selector);
 let comparison = compareMethods({});
 let revision = 0;
+const emptyBoardLabels = new Map(
+  METHOD_GROUPS.map((group) => [
+    group.id,
+    $(`[data-choice="${group.id}"] strong`).textContent,
+  ]),
+);
 $("#method-questions").innerHTML = METHOD_GROUPS.map(
   (group, i) =>
     `<div class="method-question"><label for="method-${group.id}"><span aria-hidden="true">0${i + 1}</span>${h(group.title)}</label><p>${h(group.subtitle)}</p><select id="method-${group.id}" name="${group.id}" aria-describedby="method-hint-${group.id}"><option value="">Select…</option>${group.options.map((o) => `<option value="${o.id}">${h(o.label)}</option>`).join("")}</select><p id="method-hint-${group.id}" class="method-hint"></p></div>`,
@@ -21,7 +27,18 @@ function render({ updateURL = true } = {}) {
   for (const g of METHOD_GROUPS) {
     const option = g.options.find((o) => o.id === comparison.selections[g.id]);
     $(`#method-hint-${g.id}`).textContent = option?.hint || "";
+    const choice = $(`[data-choice="${g.id}"]`);
+    const button = choice.querySelector("button");
+    choice.dataset.complete = option ? "true" : "false";
+    button.querySelector("strong").textContent =
+      option?.label || emptyBoardLabels.get(g.id);
+    button.setAttribute(
+      "aria-label",
+      option ? `Change ${g.title}: ${option.label}` : `Choose ${g.title}`,
+    );
   }
+  $("#method-progress").textContent =
+    `${METHOD_GROUPS.length - comparison.missing.length} / ${METHOD_GROUPS.length} chosen`;
   if (updateURL) {
     const query = comparisonQuery(comparison.selections);
     history.replaceState(
@@ -61,6 +78,11 @@ function render({ updateURL = true } = {}) {
     )
     .join("");
 }
+$("#method-preview-list").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-focus-choice]");
+  if (!button) return;
+  $(`#method-${button.dataset.focusChoice}`).focus();
+});
 function readURL() {
   const parsed = compareMethods(
     Object.fromEntries(new URLSearchParams(location.search)),
@@ -113,6 +135,12 @@ $("#method-download").addEventListener("click", () => {
     "Comparison prepared with assumptions, limitations and a link to reopen it. Check your downloads.";
 });
 readURL();
+const compactBoard = window.matchMedia("(max-width: 560px)");
+const preview = $("#method-preview");
+preview.open = !compactBoard.matches;
+compactBoard.addEventListener("change", (event) => {
+  preview.open = !event.matches;
+});
 $("#method-fields").disabled = false;
 $("#method-reset").disabled = false;
 $("#method-loading").hidden = true;

@@ -47,6 +47,15 @@ position as well. The Night Results choice now uses a charcoal scheme with
 yellow commands and light numeric text, and a
 saved `classic` Results preference still opens as Night Results.
 
+The Method Comparison page uses the same ink shell and four visible decision
+roles. Its design board records an outcome, observation structure, proposed
+design, and dependence choice as the user works. Yellow, deep cyan, vermilion,
+and bright cyan separate those roles, while text names every selection. On
+phones the board opens on request so the first input stays near the top of the
+screen; its progress count remains visible. The board describes proposed
+choices, and the comparison retains unresolved assumptions. It does not fit a
+model or certify a causal design.
+
 Console and lab headings share a charcoal, yellow, and vermilion rule with a
 quiet observation-dot field, a white reading surface, and a hard yellow edge.
 The Console route cards mark data in yellow, model evidence in cyan, and
