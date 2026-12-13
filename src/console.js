@@ -1134,14 +1134,44 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   heading.textContent = "Specifications";
   root.append(heading);
   const list = document.createElement("ul");
+  list.className = "console-model-list";
   for (const [modelIndex, model] of models.entries()) {
     const item = document.createElement("li"),
       title = document.createElement("strong"),
       detail = document.createElement("span");
+    item.className = "console-model-card";
     title.textContent = model.name;
     const fit = model.fit;
     detail.textContent = ` ${model.command || "model"} · reported N ${model.observations ?? "?"} · ${model.outcome || "outcome unknown"} · ${model.covariance} covariance${model.clusters !== null ? ` (${model.clusters} clusters)` : ""}${model.weight ? ` · ${model.weight}${model.weightExpression ? ` = ${model.weightExpression}` : " (expression unavailable)"}` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.coefficientScale ? ` · ${model.coefficientScale} coefficients` : ""}${fit?.rSquared !== null && fit?.rSquared !== undefined ? ` · R² ${fit.rSquared.toFixed(3)}` : ""}${fit?.rootMse !== null && fit?.rootMse !== undefined ? ` · root MSE ${fit.rootMse.toPrecision(4)}` : ""}${model.sampleKnown ? "" : " · sample identity unavailable"}`;
     item.append(title, detail);
+    if (model.sampleAudit) {
+      const audit = model.sampleAudit,
+        used = audit.distinctUsed,
+        total = audit.rowsInMemory;
+      if (
+        Number.isSafeInteger(used) &&
+        Number.isSafeInteger(total) &&
+        total > 0 &&
+        used >= 0 &&
+        used <= total
+      ) {
+        const overview = document.createElement("div"),
+          label = document.createElement("span"),
+          meter = document.createElement("meter"),
+          excluded = total - used;
+        overview.className = "console-model-sample-overview";
+        label.textContent = `${used.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} source rows used at fit · ${excluded.toLocaleString("en-US")} excluded`;
+        meter.min = 0;
+        meter.max = total;
+        meter.value = used;
+        meter.setAttribute(
+          "aria-label",
+          `${model.name} fit-time source rows used`,
+        );
+        overview.append(label, meter);
+        item.append(overview);
+      }
+    }
     if (model.command === "xtreg" && fit) {
       const summary = document.createElement("p"),
         estimator =
@@ -1272,6 +1302,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
         summary = document.createElement("summary"),
         stages = document.createElement("ul");
       details.className = "console-sample-route";
+      stages.className = "console-sample-stages";
       summary.textContent = `Sample route: ${count(audit.distinctUsed)} of ${count(audit.rowsInMemory)} rows in memory at fit`;
       details.append(summary);
       const steps =
@@ -1386,10 +1417,44 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
                     4,
                   ],
                 ];
+      const routeConsistent =
+        Number.isSafeInteger(audit.rowsInMemory) &&
+        audit.rowsInMemory > 0 &&
+        Number.isSafeInteger(audit.distinctUsed) &&
+        steps.every(([n]) => Number.isSafeInteger(n) && n >= 0) &&
+        audit.rowsInMemory - steps.reduce((sum, [n]) => sum + n, 0) ===
+          audit.distinctUsed;
+      if (!routeConsistent) {
+        const warning = document.createElement("p");
+        warning.className = "console-model-sample-warning";
+        warning.textContent =
+          "The sample-route counts do not reconcile, so the attrition chart is unavailable.";
+        details.append(warning);
+      }
+      let remaining = audit.rowsInMemory;
       for (const [n, reason, stage] of steps) {
+        remaining -= n;
         if (!n) continue;
         const row = document.createElement("li");
+        row.className = "console-sample-stage";
         row.textContent = `${count(n)} ${reason}`;
+        if (routeConsistent) {
+          const progress = document.createElement("div"),
+            remainingLabel = document.createElement("span"),
+            meter = document.createElement("meter");
+          progress.className = "console-sample-stage-progress";
+          remainingLabel.textContent = `${count(remaining)} of ${count(audit.rowsInMemory)} source rows remain`;
+          meter.className = "console-sample-stage-meter";
+          meter.min = 0;
+          meter.max = audit.rowsInMemory;
+          meter.value = remaining;
+          meter.setAttribute(
+            "aria-label",
+            `${model.name}: source rows remaining after ${reason}`,
+          );
+          progress.append(remainingLabel, meter);
+          row.append(progress);
+        }
         if (
           reason === "missing outcome or predictor value" &&
           audit.missingVariables?.length
