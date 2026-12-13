@@ -1,5 +1,5 @@
-/* The Console: a do-file editor beside a Results window. The page keeps the
-   site's paper, ink and blue; the Results window is the one loud thing. */
+/* The Console shares the site's paper, ink and green. The Results window
+   can use a separate high-contrast scheme when the reader selects it. */
 /* The site's own copy of Geist Mono, under its own name. Where the page is
    served inside the hub, the hub has already defined and loaded "Geist Mono
    Variable", which is listed first, and this copy is never fetched. */
@@ -19,14 +19,17 @@
   --code-size: 13.5px;
   --code-line: 1.55;
   --pane: #fff;
-  --pane-edge: #cfd6e1;
+  --pane-edge: #cbd7c8;
   --results-bg: #fff;
-  --results-ink: #182434;
-  --results-command: #0f2f86;
+  --results-ink: #172c28;
+  --results-command: #155b45;
   --results-number: inherit;
   --results-error: #a32927;
-  --results-rule: #e3e7ee;
-  --results-dim: #5a687a;
+  --results-rule: #dfe6dd;
+  --results-dim: #53645b;
+}
+.console-page .console-narrow-label {
+  display: none;
 }
 .console-window[data-scheme="classic"] {
   /* Stata's own Results window, as it looked for twenty years. */
@@ -917,7 +920,7 @@
     border-color 0.2s;
 }
 .map-step[data-kind="data"] {
-  --step: #1f50cd;
+  --step: #185f4a;
 }
 .map-step[data-kind="keep"],
 .map-step[data-kind="generate"],
@@ -2148,8 +2151,8 @@ body.is-dropping::after {
   --slow: 0.42s;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --spring: cubic-bezier(0.2, 0.9, 0.3, 1.3);
-  --link: #1f50cd;
-  --link-wash: rgba(31, 80, 205, 0.06);
+  --link: var(--green);
+  --link-wash: rgba(24, 95, 74, 0.07);
   --fault-wash: rgba(163, 41, 39, 0.08);
   --gutter-width: 47px;
 }
@@ -2778,16 +2781,21 @@ th[aria-sort="descending"] .browse-sort::after {
   z-index: 2;
   background: var(--paper);
 }
-/* At the narrowest phones the site's links wrap, so that the page does not
-   scroll sideways. */
+/* Keep the Console's primary route in the same swipeable row as the rest of
+   the application. */
 @media (max-width: 420px) {
+  .console-page .console-wide-label {
+    display: none;
+  }
+  .console-page .console-narrow-label {
+    display: inline;
+  }
   .console-page .app-header nav {
-    flex-wrap: wrap;
-    height: auto;
-    gap: 2px 18px;
-    padding-bottom: 8px;
+    flex-wrap: nowrap;
+    height: 44px;
+    gap: 18px;
   }
   .console-page .app-header nav a {
-    padding: 8px 0 6px;
+    padding: 3px 0 0;
   }
 }

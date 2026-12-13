@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 const wordmarkRoutes = [
   "/",
@@ -42,4 +43,73 @@ test("the legacy content-library navigation carries the new name and mark", asyn
       (element) => getComputedStyle(element, "::before").backgroundImage,
     ),
   ).toContain("econometrics-kit-mark.svg");
+});
+
+test("the main tools and reference share a palette and a usable Console route on phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const routes = ["/", "/Learn/", "/Labs/", "/Console/", "/ScriptLibrary/"];
+  const colors = [];
+  for (const route of routes) {
+    await page.goto(route);
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    const consoleLink = nav.getByRole("link", { name: "Console" });
+    await expect(consoleLink, route).toHaveAttribute("href", /Console\/|\.\//);
+    const list =
+      route === "/ScriptLibrary/"
+        ? page.locator(".nav-links")
+        : page.locator(".app-header nav");
+    const frame = await list.boundingBox();
+    const first = await list.locator("a").first().boundingBox();
+    expect(first.x, route).toBeGreaterThanOrEqual(frame.x - 1);
+    expect(frame.height, route).toBeLessThanOrEqual(46);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+      route,
+    ).toBe(0);
+    colors.push(
+      await page.evaluate(() => ({
+        paper: getComputedStyle(document.body).backgroundColor,
+        ink: getComputedStyle(document.body).color,
+      })),
+    );
+  }
+  for (const color of colors) expect(color).toEqual(colors[0]);
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const route of ["/", "/Console/"]) {
+    await page.goto(route);
+    const header = await page.locator(".app-header").boundingBox();
+    expect(header.height, route).toBeLessThan(132);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+      route,
+    ).toBe(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const route of ["/", "/ScriptLibrary/"]) {
+    await page.goto(route);
+    await page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Console" })
+      .click();
+    await expect(page).toHaveURL(/\/Console\/$/);
+    await expect(
+      page.locator('.app-header nav a[aria-current="page"]'),
+    ).toHaveText("Console");
+  }
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
 });

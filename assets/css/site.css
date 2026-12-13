@@ -1400,11 +1400,18 @@ body::after {
   }
   .nav-links {
     margin-top: 12px;
-    gap: 3px 10px;
+    gap: 18px;
     font-size: 11px;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    white-space: nowrap;
   }
   .nav-links a {
-    padding: 6px 0;
+    flex: 0 0 auto;
+    padding: 6px 0 9px;
   }
   .hero {
     padding: 30px 22px;
