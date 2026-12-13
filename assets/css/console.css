@@ -3489,15 +3489,15 @@ th[aria-sort="descending"] .browse-sort::after {
 }
 .console-empty-state {
   position: absolute;
-  top: 52px;
+  top: 42px;
   left: 50%;
   width: min(82%, 470px);
-  padding: 22px 24px;
+  padding: 24px 26px;
   transform: translateX(-50%);
-  background: var(--paper);
-  color: var(--results-ink);
-  border: 1px solid var(--results-rule);
-  box-shadow: 6px 6px 0 var(--flash);
+  background: var(--ink);
+  color: #f5f5f3;
+  border: 2px solid var(--ink);
+  box-shadow: 7px 7px 0 var(--flash);
   white-space: normal;
 }
 #console-output:not(:empty) ~ .console-empty-state {
@@ -3507,18 +3507,25 @@ th[aria-sort="descending"] .browse-sort::after {
   margin: 0 0 12px;
   font: 700 10px/1.4 var(--mono);
   letter-spacing: 0.12em;
-  color: var(--accent-dark);
+  color: var(--flash);
 }
 .console-empty-state h3 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: clamp(20px, 2.5vw, 27px);
   letter-spacing: -0.7px;
+}
+.console-empty-intro {
+  max-width: 37ch;
+  margin: 0 0 18px;
+  color: #d9dcde;
+  font-size: 12px;
+  line-height: 1.55;
 }
 .console-empty-state ol {
   list-style: none;
   padding: 0;
   margin: 0;
-  border-top: 1px solid var(--results-rule);
+  border-top: 1px solid #63686e;
 }
 .console-empty-state li {
   display: flex;
@@ -3528,19 +3535,30 @@ th[aria-sort="descending"] .browse-sort::after {
   font-size: 12px;
 }
 .console-empty-state li + li {
-  border-top: 1px solid var(--results-rule);
+  border-top: 1px solid #63686e;
 }
 .console-empty-state li b {
   flex: 0 0 auto;
   font: 700 11px var(--mono);
-  color: var(--accent-dark);
-}
-.console-window[data-scheme="night"] .console-empty-state {
-  background: #25282b;
-}
-.console-window[data-scheme="night"] .console-empty-kicker,
-.console-window[data-scheme="night"] .console-empty-state li b {
   color: var(--flash);
+}
+.console-empty-state button {
+  margin-top: 17px;
+  padding: 10px 13px;
+  border: 1px solid var(--flash);
+  border-radius: 4px;
+  background: var(--flash);
+  color: var(--ink);
+  font: 700 12px var(--sans);
+  cursor: pointer;
+}
+.console-empty-state button:hover:not(:disabled),
+.console-empty-state button:focus-visible {
+  background: #ffe092;
+}
+.console-empty-state button:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 .console-heading {
   position: relative;

@@ -108,17 +108,19 @@ test("a saved classic Results preference opens the Night results view", async ({
   await expect(page.locator("#console-scheme")).toHaveText("Night results");
 });
 
-test("Results introduces the working loop and clears the guide after a run", async ({
+test("Results starts the current script and clears the guide after a run", async ({
   page,
 }) => {
   await page.goto("/Console/");
   await expect(page.locator("#console-status")).toHaveText("Ready.");
   const guide = page.locator(".console-empty-state");
   await expect(guide).toBeVisible();
-  await expect(guide).toContainText("Keep the project");
+  await expect(guide).toContainText("Export the project");
+  const firstRun = page.getByRole("button", { name: "Run current script" });
+  await expect(firstRun).toBeEnabled();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.locator("#console-source").fill("display 2 + 2");
-  await page.locator("#console-run").click();
+  await firstRun.click();
   await expect(page.locator("#console-output")).toContainText("4");
   await expect(guide).toBeHidden();
 });

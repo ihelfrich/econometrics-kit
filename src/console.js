@@ -4128,6 +4128,16 @@ scheme.addEventListener("click", () => {
 });
 
 run.addEventListener("click", () => (mapping ? map.runAll() : execute()));
+const emptyRun = $("console-empty-run");
+const syncEmptyRun = () => {
+  emptyRun.disabled = run.disabled;
+};
+new MutationObserver(syncEmptyRun).observe(run, {
+  attributes: true,
+  attributeFilter: ["disabled"],
+});
+syncEmptyRun();
+emptyRun.addEventListener("click", () => run.click());
 function jumpToArea(id) {
   const area = $(id);
   area.focus({ preventScroll: true });
