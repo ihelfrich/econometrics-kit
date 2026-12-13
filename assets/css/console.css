@@ -2304,6 +2304,9 @@ body.is-dropping::after {
 .console-drawer[open]::details-content {
   height: auto;
 }
+.console-drawer.console-jump-open::details-content {
+  transition: none;
+}
 .console-menu[open] > :not(summary) {
   transform-origin: top right;
   transition: transform var(--quick) var(--ease);

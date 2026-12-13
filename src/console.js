@@ -1064,13 +1064,16 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     models = audit.models ?? [],
     comparisons = audit.comparisons ?? [];
   root.replaceChildren();
+  const inspect = $("console-inspect-models");
+  inspect.hidden = models.length === 0;
+  inspect.textContent = `Inspect ${models.length === 1 ? "model" : `models (${models.length})`}`;
   $("console-model-count").textContent = models.length
     ? `${models.length} recent fitted ${models.length === 1 ? "model" : "models"}${audit.olderModels ? `; ${audit.olderModels} older (use estimates table to inspect them)` : ""}`
     : "No fitted models.";
   if (!models.length) {
     const prompt = document.createElement("p");
     prompt.textContent =
-      "Run a model, then store it with estimates store name.";
+      "Run a model to inspect its sample, assumptions, and coefficients.";
     root.append(prompt);
     showCoefficients();
     return;
@@ -1455,6 +1458,15 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   root.append(note);
   showCoefficients();
 }
+$("console-inspect-models").addEventListener("click", () => {
+  const drawer = $("drawer-models");
+  // Let the jump use the drawer's full height before calculating scroll range.
+  drawer.classList.add("console-jump-open");
+  drawer.open = true;
+  drawer.scrollIntoView({ block: "start" });
+  drawer.querySelector("summary").focus({ preventScroll: true });
+  requestAnimationFrame(() => drawer.classList.remove("console-jump-open"));
+});
 $("console-model-term-filter").addEventListener("input", showCoefficients);
 function showVariables(memory) {
   memoryNow = memory;
