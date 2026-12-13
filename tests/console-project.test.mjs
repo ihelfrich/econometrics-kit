@@ -393,6 +393,63 @@ test("project ZIP keeps entered commands and their referenced dataset", () => {
   );
 });
 
+test("prefixed bundled-data loads remain portable and reproduce the fitted model", () => {
+  const script = "quietly sysuse wages, clear\nregress wage education\n";
+  const typed = "capture noisily sysuse study, clear";
+  const archive = projectZip(
+    [{ name: "main.do", text: script }],
+    [],
+    new Date("2026-12-13T12:00:00Z"),
+    typed,
+  );
+  const entries = unzip(archive);
+  const portable = new TextDecoder().decode(
+    entries.get("analysis-project/main.do"),
+  );
+  const entered = new TextDecoder().decode(
+    entries.get("analysis-project/session/entered-commands.do"),
+  );
+  assert.match(portable, /^quietly use "data\/wages\.dta", clear/);
+  assert.match(entered, /capture noisily use "data\/study\.dta", clear/);
+  assert.ok(entries.has("analysis-project/data/wages.dta"));
+  assert.ok(entries.has("analysis-project/data/study.dta"));
+  assert.equal(readProjectZip(archive).scripts[0].text, script);
+  assert.equal(readProjectZip(archive).enteredCommands, typed);
+
+  const original = createConsoleSession();
+  const expected = original.run(script);
+  const reopened = createConsoleSession();
+  reopened.addData(
+    "data/wages.dta",
+    entries.get("analysis-project/data/wages.dta"),
+  );
+  const actual = reopened.run(portable);
+  assert.equal(expected.rc, 0);
+  assert.equal(actual.rc, 0);
+  assert.equal(actual.memory.observations, expected.memory.observations);
+  assert.deepEqual(
+    actual.memory.modelAudit.models[0].coefficients.map(
+      ({ term, estimate, standardError }) => ({
+        term,
+        estimate,
+        standardError,
+      }),
+    ),
+    expected.memory.modelAudit.models[0].coefficients.map(
+      ({ term, estimate, standardError }) => ({
+        term,
+        estimate,
+        standardError,
+      }),
+    ),
+  );
+  assert.equal(localise('display "sysuse wages"'), 'display "sysuse wages"');
+  assert.equal(
+    localise("capture noisily sysuse auto, clear"),
+    "capture noisily sysuse auto, clear",
+  );
+});
+
 test("project ZIP preserves the ordered analysis trail and earlier file fingerprints", async () => {
   const bytes = new TextEncoder().encode("x,y\n1,2\n");
   const trail = await actionTrail(

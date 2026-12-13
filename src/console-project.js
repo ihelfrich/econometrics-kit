@@ -8,7 +8,13 @@ import { zip } from "./console-zip.js";
 import { crc32 } from "./console-zip.js";
 import packageInfo from "../package.json" with { type: "json" };
 
-const SYSUSE = /^(\s*)sysuse\s+("?)([A-Za-z_]\w*)(?:\.dta)?\2\s*(,.*)?$/;
+// These are the command prefixes accepted by the Console runtime. Keep the
+// prefix on the portable line so a quiet or captured load keeps its meaning.
+const PREFIX =
+  "(?:(?:cap(?:t(?:u(?:re?)?)?)?|qui(?:e(?:t(?:ly?)?)?)?|n(?:o(?:i(?:s(?:i(?:ly?)?)?)?)?)?)\\s+)*";
+const SYSUSE = new RegExp(
+  `^(\\s*)(${PREFIX})sysuse\\s+("?)([A-Za-z_]\\w*)(?:\\.dta)?\\3\\s*(,.*)?$`,
+);
 export const PROJECT_ZIP_LIMIT = 60_000_000;
 const PROJECT_ENTRY_LIMIT = 100;
 const encoder = new TextEncoder();
@@ -23,9 +29,9 @@ export function localise(text, used = new Set()) {
     .split("\n")
     .map((line) => {
       const m = SYSUSE.exec(line);
-      if (!m || !LIBRARY[m[3]]) return line;
-      used.add(m[3]);
-      return `${m[1]}use "data/${m[3]}.dta"${m[4] ?? ""}`;
+      if (!m || !LIBRARY[m[4]]) return line;
+      used.add(m[4]);
+      return `${m[1]}${m[2]}use "data/${m[4]}.dta"${m[5] ?? ""}`;
     })
     .join("\n");
 }
