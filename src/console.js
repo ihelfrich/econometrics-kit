@@ -3978,11 +3978,14 @@ async function openProjectBytes(bytes) {
       : "";
     status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${actionHistory ? "The saved analysis trail is available below." : ""} ${savedModelAudit ? "The saved model audit is available below as a read-only snapshot." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
     if (added.names.length) {
+      const hasLabDrafts = scripts.some(
+        (script) => script.name === "lab-editor-drafts.do",
+      );
       $("console-project-arrival-title").textContent =
         `Project imported: ${added.names[0]}`;
       $("console-project-arrival-note").textContent = replay
         ? "This project includes saved results as a read-only snapshot. Verify a clean rerun before using them as live results."
-        : "Your project files and do-file are open, but the analysis commands have not run. Review the do-file, then run it to recreate results.";
+        : `Your project files and do-file are open, but the analysis commands have not run. Review the do-file, then run it to recreate results.${hasLabDrafts ? " Saved step edits are in lab-editor-drafts.do; review them separately. They will not run with this do-file." : ""}`;
       const next = $("console-project-next");
       next.dataset.action = replay ? "verify" : "run";
       next.textContent = replay ? "Verify clean rerun" : "Run do-file";

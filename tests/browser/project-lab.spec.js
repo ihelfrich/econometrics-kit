@@ -51,6 +51,7 @@ test("opens the lab data and commands directly in Console without running them",
   context,
 }) => {
   await ready(page);
+  await page.locator("#step-editor").fill('display "draft-preserved"');
   await page.evaluate(() =>
     localStorage.setItem("stataverse:console:mode", "map"),
   );
@@ -64,6 +65,14 @@ test("opens the lab data and commands directly in Console without running them",
   await expect(consolePage.locator("#console-source")).toHaveValue(
     /use "panel\.dta", clear/,
   );
+  await expect(consolePage.locator("#console-source")).not.toHaveValue(
+    /draft-preserved/,
+  );
+  await expect(
+    consolePage.locator("#console-tabs").getByRole("button", {
+      name: "lab-editor-drafts.do",
+    }),
+  ).toBeVisible();
   await expect(consolePage.locator("#console-mode-write")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -72,6 +81,7 @@ test("opens the lab data and commands directly in Console without running them",
   await expect(arrival).toBeVisible();
   await expect(arrival).toBeInViewport();
   await expect(arrival).toContainText("the analysis commands have not run");
+  await expect(arrival).toContainText("Saved step edits");
   const arrivalAudit = await new AxeBuilder({ page: consolePage })
     .include("#console-project-arrival")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
@@ -103,9 +113,19 @@ test("opens the lab data and commands directly in Console without running them",
     { timeout: 60000 },
   );
   await expect(arrival).toBeHidden();
+  await consolePage
+    .locator("#console-tabs")
+    .getByRole("button", { name: "lab-editor-drafts.do" })
+    .click();
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /display "draft-preserved"/,
+  );
+  await expect(consolePage.locator("#console-output")).not.toContainText(
+    "draft-preserved",
+  );
   await consolePage.reload();
   await expect(consolePage.locator("#console-source")).toHaveValue(
-    /use "panel\.dta", clear/,
+    /draft-preserved/,
   );
 });
 
@@ -556,6 +576,8 @@ test("a CSV copy of the panel opens as the student's own file and is not kept", 
   await useWorked(page);
   await runStep(page);
   await expect(page.locator("#step-verdict")).toHaveClass(/is-done/);
+  await step(page, 2).click();
+  await page.locator("#step-editor").fill('display "my-extra-draft"');
   const ownProjectDownload = page.waitForEvent("download");
   await page.locator("#project-console-project").click();
   const ownProjectFile = await ownProjectDownload;
@@ -569,6 +591,11 @@ test("a CSV copy of the panel opens as the student's own file and is not kept", 
   expect(ownProject.scripts[0].text).toContain(
     "tostring fiscal_ye, replace format(%04.0f)",
   );
+  expect(ownProject.scripts.map(({ name }) => name)).toContain(
+    "lab-editor-drafts.do",
+  );
+  expect(ownProject.scripts[1].text).toContain('display "my-extra-draft"');
+  expect(ownProject.scripts[0].text).not.toContain("my-extra-draft");
   // The date screen, which reads both repaired columns, passes its checks.
   await step(page, 11).click();
   await page.locator("#project-restart").click();

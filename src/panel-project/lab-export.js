@@ -98,3 +98,31 @@ export function doFileOf({
   }
   return `${parts.filter(Boolean).join("\n\n")}\n`;
 }
+
+/** Preserve edited step text separately from the commands that ran. */
+export function editorDraftsOf({ editors = {}, timeline = [] }) {
+  const lastRun = new Map();
+  for (const entry of timeline)
+    if (entry.kind === "step") lastRun.set(entry.step, entry.text);
+  const drafts = LAB_STEPS.flatMap((step) => {
+    const value = editors[step.id];
+    if (
+      typeof value !== "string" ||
+      !value.trim() ||
+      value === lastRun.get(step.id)
+    )
+      return [];
+    return [{ step, value }];
+  });
+  if (!drafts.length) return null;
+  return [
+    "* Project Lab step editor text",
+    "* These lines were saved from the editors, not verified as a complete analysis.",
+    "* Some may contain blanks or failed attempts. Review before running.",
+    "* panel-project.do separately holds the commands that ran successfully.",
+    ...drafts.map(
+      ({ step, value }) => `\n* Step ${step.number}. ${step.title}\n${value}`,
+    ),
+    "",
+  ].join("\n");
+}

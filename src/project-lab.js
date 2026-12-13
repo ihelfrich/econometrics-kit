@@ -15,7 +15,11 @@ import {
   stepFor,
 } from "./panel-project/lab-steps.js";
 import { assess, preflight, prepareLines } from "./panel-project/lab-checks.js";
-import { PANEL_CSV, doFileOf } from "./panel-project/lab-export.js";
+import {
+  PANEL_CSV,
+  doFileOf,
+  editorDraftsOf,
+} from "./panel-project/lab-export.js";
 import { panelDta } from "./panel-project/panel-dta.js";
 import { projectZip } from "./console-project.js";
 import { stageConsoleHandoff } from "./console-handoff.js";
@@ -1274,8 +1278,15 @@ function wire() {
       fileName: source.name,
       includeLoad: true,
     });
+    const drafts = editorDraftsOf({
+      editors: state.editors,
+      timeline: state.timeline,
+    });
     return projectZip(
-      [{ name: "panel-project.do", text: script }],
+      [
+        { name: "panel-project.do", text: script },
+        ...(drafts ? [{ name: "lab-editor-drafts.do", text: drafts }] : []),
+      ],
       [{ name: source.name, data }],
     );
   };
@@ -1288,7 +1299,7 @@ function wire() {
       const bytes = await consoleProjectBytes();
       download("panel-project-console.zip", bytes, "application/zip");
       status.textContent =
-        "Downloaded a Console project with the actual data and commands. Open the ZIP in Console; the lab stays here.";
+        "Downloaded a Console project with the actual data and successful commands. Edited step text, when present, is in a separate draft do-file for review. Open the ZIP in Console; the lab stays here.";
       announce("Downloaded a Console project.");
     } catch (error) {
       status.textContent = `The Console project could not be made: ${error.message}`;
@@ -1317,7 +1328,7 @@ function wire() {
         location.href,
       ).href;
       status.textContent =
-        "Opened the data and commands in a new Console tab. The lab stays here.";
+        "Opened the data and successful commands in a new Console tab. Edited step text, when present, is in a separate draft do-file for review. The lab stays here.";
       announce("Opened the project in Console.");
     } catch (error) {
       next.close();

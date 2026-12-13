@@ -29,6 +29,7 @@ import {
   PANEL_CSV_LOAD,
   PLACEHOLDER,
   doFileOf,
+  editorDraftsOf,
 } from "../src/panel-project/lab-export.js";
 import { projectComparisonPlot } from "../src/panel-project/lab-plot.js";
 
@@ -640,6 +641,45 @@ test("the panel lab's Console project carries its data and cleanly reruns the an
   const session = createConsoleSession();
   session.addData(opened.files[0].name, opened.files[0].data);
   assert.equal(session.run(opened.scripts[0].text, { doFile: true }).rc, 0);
+});
+
+test("a Console project keeps unrun step edits apart from its verified analysis", () => {
+  const first = LAB_STEPS[0];
+  const successful = forData(first.worked, PANEL_LOAD);
+  const draft = `${successful}\n* my next check\ncount if missing(at)`;
+  const timeline = [{ kind: "step", step: first.id, text: successful }];
+  const editors = { [first.id]: draft, [LAB_STEPS[1].id]: "gen lag_at = ____" };
+  const saved = editorDraftsOf({ editors, timeline });
+  assert.match(saved, /not verified as a complete analysis/);
+  assert.match(saved, /\* Step 1\. Meet the file/);
+  assert.ok(saved.includes(draft));
+  assert.ok(saved.includes("gen lag_at = ____"));
+  assert.equal(
+    editorDraftsOf({ editors: { [first.id]: successful }, timeline }),
+    null,
+  );
+  const main = doFileOf({
+    timeline,
+    load: PANEL_LOAD,
+    fileName: PANEL_FILE,
+    includeLoad: true,
+  });
+  const opened = readProjectZip(
+    projectZip(
+      [
+        { name: "panel-project.do", text: main },
+        { name: "lab-editor-drafts.do", text: saved },
+      ],
+      [{ name: PANEL_FILE, data: bytes }],
+    ),
+  );
+  assert.deepEqual(
+    opened.scripts.map(({ name }) => name),
+    ["panel-project.do", "lab-editor-drafts.do"],
+  );
+  assert.equal(opened.scripts[0].text, main);
+  assert.equal(opened.scripts[1].text, saved);
+  assert.equal(opened.scripts[0].text.includes("my next check"), false);
 });
 
 test("the year window keeps both end years, whatever else it drops", () => {
