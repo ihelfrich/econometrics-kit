@@ -100,6 +100,13 @@ test("opens the lab data and commands directly in Console without running them",
   await expect(consolePage.locator("#console-output")).toContainText(
     "Contains data from panel.dta",
   );
+  await consolePage
+    .locator("#console-tabs")
+    .getByRole("button", { name: "lab-editor-drafts.do" })
+    .click();
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /draft-preserved/,
+  );
   await expect(page.locator("#project-copy-status")).toContainText(
     "new Console tab",
   );
@@ -108,6 +115,9 @@ test("opens the lab data and commands directly in Console without running them",
     "true",
   );
   await arrival.getByRole("button", { name: "Run do-file" }).click();
+  await expect(consolePage.locator("#console-source")).toHaveValue(
+    /use "panel\.dta", clear/,
+  );
   await expect(consolePage.locator("#console-status")).toContainText(
     /Ran \d+ commands/,
     { timeout: 60000 },

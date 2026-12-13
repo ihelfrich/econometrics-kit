@@ -3988,6 +3988,8 @@ async function openProjectBytes(bytes) {
         : `Your project files and do-file are open, but the analysis commands have not run. Review the do-file, then run it to recreate results.${hasLabDrafts ? " Saved step edits are in lab-editor-drafts.do; review them separately. They will not run with this do-file." : ""}`;
       const next = $("console-project-next");
       next.dataset.action = replay ? "verify" : "run";
+      if (hasLabDrafts) next.dataset.runName = added.names[0];
+      else delete next.dataset.runName;
       next.textContent = replay ? "Verify clean rerun" : "Run do-file";
       $("console-project-inspect-data").hidden =
         !!replay || !memoryNow.variables.length;
@@ -4003,7 +4005,15 @@ async function openProjectBytes(bytes) {
   }
 }
 $("console-project-next").addEventListener("click", (event) => {
-  const action = event.currentTarget.dataset.action;
+  const { action, runName } = event.currentTarget.dataset;
+  if (action === "run" && runName) {
+    const index = project.files.findIndex((file) => file.name === runName);
+    if (index < 0) {
+      status.textContent = `The imported ${runName} is no longer open. Review the project tabs before running a do-file.`;
+      return;
+    }
+    openFile(index);
+  }
   $("console-project-arrival").hidden = true;
   if (action === "verify") verifyProject.click();
   else if (action === "run") run.click();
