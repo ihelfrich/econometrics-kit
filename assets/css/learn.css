@@ -1,11 +1,11 @@
 :root {
-  --ink: #182434;
-  --muted: #5a687a;
-  --green: #1f50cd;
-  --green-dark: #183e9f;
-  --mint: #edf2fc;
-  --paper: #f4f6f9;
-  --line: #dce1e9;
+  --ink: #172c28;
+  --muted: #53645b;
+  --green: #185f4a;
+  --green-dark: #104a39;
+  --mint: #edf3e7;
+  --paper: #f6f6f1;
+  --line: #d9dfd6;
   --white: #fff;
   --warm: #f9f0de;
   --warning: #80520b;
@@ -1558,7 +1558,7 @@ dialog .reference-group {
   margin: 18px 0 22px;
 }
 .task-card strong {
-  color: #244a9e;
+  color: var(--green-dark);
   letter-spacing: 0.5px;
 }
 .editor-wrap {
@@ -1597,8 +1597,8 @@ dialog .reference-group {
   min-width: 35px;
 }
 .cm-editor .cm-activeLineGutter {
-  background: #e8eef9;
-  color: #244a9e;
+  background: var(--mint);
+  color: var(--green-dark);
 }
 .cm-editor .cm-activeLine {
   background: #f3f6fc;
@@ -1655,11 +1655,11 @@ dialog .reference-group {
 }
 .editor-actions #run {
   background: #fff;
-  color: #204cbb;
-  border-color: #aabbdc;
+  color: var(--green-dark);
+  border-color: #a8c3b2;
 }
 .editor-actions #run:hover {
-  background: #edf2fc;
+  background: var(--mint);
 }
 #run-status {
   padding: 9px 11px;
@@ -1680,11 +1680,11 @@ dialog .reference-group {
 }
 .editor-actions.run-together #run-line {
   background: #fff;
-  color: #204cbb;
-  border-color: #aabbdc;
+  color: var(--green-dark);
+  border-color: #a8c3b2;
 }
 .editor-actions.run-together #run-line:hover {
-  background: #edf2fc;
+  background: var(--mint);
 }
 .shortcut {
   font-size: 10px;
@@ -2269,5 +2269,24 @@ dialog .reference-group {
   }
   .import-footer .primary-button {
     width: 100%;
+  }
+}
+
+/* Keep the same one-row route between Practice, Console and the reference
+   areas on phones. A visible scroll bar signals that more destinations follow. */
+@media (max-width: 720px) {
+  .app-header nav {
+    height: 44px;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    white-space: nowrap;
+  }
+  .app-header nav a {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 }

@@ -150,6 +150,38 @@ try {
       "public legacy links preserve paths, encoded query strings and fragments at the canonical site",
     );
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const pageColors = [];
+  for (const route of ["", "ScriptLibrary/"]) {
+    await page.goto(root + route);
+    pageColors.push(
+      await page.evaluate(() => ({
+        paper: getComputedStyle(document.body).backgroundColor,
+        ink: getComputedStyle(document.body).color,
+        overflow:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      })),
+    );
+    await page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Console" })
+      .click();
+    assert.equal(
+      new URL(page.url()).pathname,
+      "/learn/econometrics-kit/Console/",
+    );
+    assert.equal(
+      await page.locator('.app-header nav a[aria-current="page"]').innerText(),
+      "Console",
+    );
+  }
+  assert.deepEqual(pageColors[0], pageColors[1]);
+  assert.equal(pageColors[0].overflow, 0);
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  receipt.checks.push(
+    "phone navigation reaches Console from Home and Script Library at the canonical path with matching paper and ink",
+  );
   await page.goto(root);
   await page.locator("#preview-result svg").waitFor();
   await page.locator('[data-preview="regress"]').click();
@@ -193,9 +225,7 @@ try {
   receipt.checks.push(
     "nested-path command execution, saved practice and scoped service worker",
   );
-  await page
-    .getByRole("link", { name: "Analysis script builder", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Script builder", exact: true }).click();
   assert.equal(
     new URL(page.url()).pathname,
     "/learn/econometrics-kit/ScriptLibrary/builder.html",
