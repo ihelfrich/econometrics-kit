@@ -49,17 +49,28 @@ test("the main tools and reference share a palette and a usable Console route on
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const routes = ["/", "/Learn/", "/Labs/", "/Console/", "/ScriptLibrary/"];
+  const routes = [
+    "/",
+    "/Learn/",
+    "/Labs/",
+    "/Console/",
+    "/ScriptLibrary/",
+    "/Workspace/",
+    "/Glossary/",
+    "/Search/",
+    "/ZeroToHero/",
+    "/Topics/",
+    "/Readings/",
+    "/RealData/",
+    "/Business/",
+  ];
   const colors = [];
   for (const route of routes) {
     await page.goto(route);
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     const consoleLink = nav.getByRole("link", { name: "Console" });
     await expect(consoleLink, route).toHaveAttribute("href", /Console\/|\.\//);
-    const list =
-      route === "/ScriptLibrary/"
-        ? page.locator(".nav-links")
-        : page.locator(".app-header nav");
+    const list = page.locator(".app-header nav, .site-header .nav-links");
     const frame = await list.boundingBox();
     const current = list.locator("[aria-current]");
     const visibleLink = await (
@@ -82,6 +93,12 @@ test("the main tools and reference share a palette and a usable Console route on
       await page.evaluate(() => ({
         paper: getComputedStyle(document.body).backgroundColor,
         ink: getComputedStyle(document.body).color,
+        muted: getComputedStyle(document.body)
+          .getPropertyValue("--muted")
+          .trim(),
+        header: getComputedStyle(
+          document.querySelector(".app-header, .site-header"),
+        ).backgroundColor,
       })),
     );
   }
@@ -98,6 +115,18 @@ test("the main tools and reference share a palette and a usable Console route on
       frame.x + frame.width,
     );
   }
+  await page.goto("/Workspace/");
+  const savedWork = page.locator('.nav-links a[aria-current="page"]');
+  await expect(savedWork).toHaveText("Saved work");
+  const savedNav = await page.locator(".nav-links").boundingBox();
+  const savedLink = await savedWork.boundingBox();
+  expect(savedLink.x).toBeGreaterThanOrEqual(savedNav.x);
+  expect(savedLink.x + savedLink.width).toBeLessThanOrEqual(
+    savedNav.x + savedNav.width + 1,
+  );
+  const backup = await page.locator(".workspace-backup").boundingBox();
+  const profile = await page.locator(".workspace-profile").boundingBox();
+  expect(backup.y).toBeLessThan(profile.y);
 
   await page.setViewportSize({ width: 360, height: 780 });
   for (const route of ["/", "/Console/"]) {
