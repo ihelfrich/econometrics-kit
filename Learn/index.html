@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <script src="../assets/js/legacy-location.js"></script>
+    <script defer src="../assets/js/app-nav.js"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
@@ -33,10 +34,10 @@
         Command help <span aria-hidden="true">?</span>
       </button>
     </header>
-    <div class="workspace-heading">
+    <section class="workspace-heading" aria-labelledby="workspace-title">
       <div>
         <p class="eyebrow">The practice workspace</p>
-        <h1>Practice applied econometrics</h1>
+        <h1 id="workspace-title">Practice applied econometrics</h1>
       </div>
       <p class="scope-note">
         Your work stays on this device. Start with a focused set of commands.<br /><button
@@ -48,7 +49,7 @@
         </button>
         No account needed.
       </p>
-    </div>
+    </section>
     <div id="storage-warning" class="notice warning" role="status" hidden></div>
     <p id="practice-loading" class="notice" role="status">
       Loading the practice workspace… <a href="">Reload this page</a>
@@ -59,14 +60,25 @@
           <span class="eyebrow">Learning path</span
           ><span id="path-count" class="small-count"></span>
         </div>
-        <label for="track-select" class="track-label">Learning track</label>
-        <select id="track-select" class="track-select"></select>
-        <p id="track-description" class="sidebar-intro"></p>
-        <nav id="lesson-list" aria-label="Practice lessons"></nav>
-        <label for="lesson-switch" class="sr-only"
-          >Choose a practice lesson</label
+        <button
+          type="button"
+          id="mobile-path-toggle"
+          class="mobile-path-toggle"
+          aria-expanded="false"
+          aria-controls="learning-path-controls"
         >
-        <select id="lesson-switch" class="lesson-switch"></select>
+          Choose a lesson or dataset <span aria-hidden="true">⌄</span>
+        </button>
+        <div id="learning-path-controls" class="learning-path-controls">
+          <label for="track-select" class="track-label">Learning track</label>
+          <select id="track-select" class="track-select"></select>
+          <p id="track-description" class="sidebar-intro"></p>
+          <nav id="lesson-list" aria-label="Practice lessons"></nav>
+          <label for="lesson-switch" class="sr-only"
+            >Choose a practice lesson</label
+          >
+          <select id="lesson-switch" class="lesson-switch"></select>
+        </div>
         <button type="button" id="free-mode" class="explore-button">
           <span>Open practice</span><span aria-hidden="true">↗</span
           ><small>Choose data and write your own commands.</small>

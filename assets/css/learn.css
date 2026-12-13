@@ -220,6 +220,12 @@ button svg {
   display: flex;
   flex-direction: column;
 }
+.learning-path-controls {
+  display: contents;
+}
+.mobile-path-toggle {
+  display: none;
+}
 .sidebar-title {
   display: flex;
   align-items: center;
@@ -1491,7 +1497,7 @@ dialog .reference-group {
   background: transparent;
 }
 .app-header nav a {
-  color: #526174;
+  color: var(--muted);
 }
 .workspace-heading {
   padding: 22px 32px;
@@ -1506,20 +1512,20 @@ dialog .reference-group {
   grid-template-columns: 210px minmax(330px, 0.95fr) minmax(400px, 1.3fr);
 }
 .learning-sidebar {
-  background: #f6f8fb;
+  background: #f0f3ed;
 }
 .lesson-link {
-  color: #35465a;
+  color: var(--ink);
   border-radius: 3px;
   border-left: 2px solid transparent;
 }
 .lesson-link:hover {
-  background: #eaf0fa;
+  background: var(--mint);
 }
 .lesson-link[aria-current="step"] {
-  background: #e7edfb;
-  color: #163d9d;
-  border-left-color: #2355d6;
+  background: #e1eee5;
+  color: var(--green-dark);
+  border-left-color: var(--green);
   box-shadow: none;
 }
 .lesson-link small {
@@ -1534,7 +1540,7 @@ dialog .reference-group {
   border-radius: 4px;
 }
 .lesson-explanation {
-  color: #465568;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -1545,15 +1551,15 @@ dialog .reference-group {
   margin-bottom: 18px;
 }
 .step-progress span {
-  background: #e5eaf2;
+  background: var(--line);
   height: 3px;
   border-radius: 0;
 }
 .step-progress span.done {
-  background: #7a91bb;
+  background: var(--green);
 }
 .task-card {
-  background: #f0f4fd;
+  background: var(--mint);
   border-radius: 0;
   margin: 18px 0 22px;
 }
@@ -1565,7 +1571,7 @@ dialog .reference-group {
   display: block;
   min-height: 150px;
   background: #fff;
-  border-color: #bac8de;
+  border-color: #cbd7c8;
   border-radius: 4px 4px 0 0;
   overflow: hidden;
   box-shadow: none;
@@ -1588,9 +1594,9 @@ dialog .reference-group {
   outline: none;
 }
 .cm-editor .cm-gutters {
-  background: #f4f6fa;
-  border-right: 1px solid #e3e8ef;
-  color: #627087;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  color: var(--muted);
 }
 .cm-editor .cm-lineNumbers .cm-gutterElement {
   padding: 0 9px 0 6px;
@@ -1601,14 +1607,14 @@ dialog .reference-group {
   color: var(--green-dark);
 }
 .cm-editor .cm-activeLine {
-  background: #f3f6fc;
+  background: #f5f8f2;
 }
 #command-editor {
   min-height: 150px;
   padding: 11px 0;
   border-radius: 0;
   font: 12px/1.75 var(--mono);
-  color: #17293f;
+  color: var(--ink);
   resize: none;
 }
 #command-editor:focus-visible {
@@ -1627,16 +1633,16 @@ dialog .reference-group {
 }
 .cm-editor .cm-selectionBackground,
 .cm-editor.cm-focused .cm-selectionBackground {
-  background: #c9dbfd !important;
+  background: #cde5d2 !important;
 }
 .cm-editor .cm-tooltip {
-  border-color: #bac8de;
+  border-color: #cbd7c8;
   background: #fff;
-  color: #17293f;
+  color: var(--ink);
   font-size: 12px;
 }
 .cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
-  background: #2354cc;
+  background: var(--green);
   color: #fff;
 }
 .cm-editor .cm-search label {
@@ -1647,10 +1653,10 @@ dialog .reference-group {
   justify-content: space-between;
   gap: 10px;
   padding: 5px 9px;
-  background: #f4f6fa;
-  border: 1px solid #bac8de;
+  background: var(--paper);
+  border: 1px solid #cbd7c8;
   border-top: 0;
-  color: #59687c;
+  color: var(--muted);
   font: 10px/1.5 var(--mono);
 }
 .editor-actions #run {
@@ -1664,7 +1670,7 @@ dialog .reference-group {
 #run-status {
   padding: 9px 11px;
   border-left: 2px solid var(--green);
-  background: #f4f6fa;
+  background: var(--paper);
 }
 #run-status.execution-problem {
   border-color: #a63d29;
@@ -1701,35 +1707,35 @@ dialog .reference-group {
 }
 .data-table th,
 .data-table th:first-child {
-  background: #f2f5fa;
-  color: #4e617d;
+  background: var(--mint);
+  color: var(--muted);
 }
 .data-table td:first-child {
-  color: #5d6c80;
+  color: var(--muted);
 }
 .data-table tbody tr:nth-child(even) {
-  background: #fafbfd;
+  background: #fafbf7;
 }
 .data-table .changed-cell {
   background: #fff1c8 !important;
   box-shadow: inset 0 -2px #bd8624;
 }
 .data-table .new-column {
-  background: #edf5ff;
+  background: #eaf5e8;
 }
 .data-table tr.highlighted {
-  background: #e8efff;
+  background: #e2f0e4;
 }
 .result-command {
-  background: #f0f4fa;
-  color: #25436c;
+  background: var(--mint);
+  color: var(--green-dark);
 }
 .result-source {
   display: block;
   padding: 7px 12px 0;
   font: 10px/1.5 var(--mono);
-  color: #5c6b80;
-  background: #f0f4fa;
+  color: var(--muted);
+  background: var(--mint);
 }
 .history-intro {
   color: var(--muted);
@@ -1744,7 +1750,7 @@ dialog .reference-group {
   padding: 16px 0;
 }
 .history-marker {
-  color: #53647b;
+  color: var(--muted);
   font: 11px/1.7 var(--mono);
 }
 .history-body > code {
@@ -1778,7 +1784,7 @@ dialog .reference-group {
 }
 .change-details summary {
   cursor: pointer;
-  color: #234eae;
+  color: var(--green);
   margin-bottom: 8px;
 }
 .lesson-switch,
@@ -1813,11 +1819,11 @@ dialog .reference-group {
     display: block;
     width: 100%;
     min-width: 0;
-    border: 1px solid #bfcce0;
+    border: 1px solid #cbd7c8;
     border-radius: 4px;
     padding: 9px 28px 9px 10px;
     background: #fff;
-    color: #243e65;
+    color: var(--ink);
     font-size: 12px;
   }
   .explore-button {
@@ -1850,6 +1856,34 @@ dialog .reference-group {
   }
   .learning-sidebar {
     padding: 12px;
+  }
+  .mobile-path-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border: 1px solid #cbd7c8;
+    border-radius: 4px;
+    background: var(--white);
+    color: var(--green-dark);
+    text-align: left;
+    font-weight: 600;
+  }
+  .mobile-path-toggle:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+  }
+  .mobile-path-toggle[aria-expanded="true"] span {
+    transform: rotate(180deg);
+  }
+  .learning-path-controls {
+    display: none;
+  }
+  .learning-sidebar[data-path-open="true"] .learning-path-controls {
+    display: contents;
   }
   .sidebar-title {
     margin: 0;
@@ -1890,17 +1924,17 @@ dialog .reference-group {
     right: 0;
     padding: 5px 12px max(7px, env(safe-area-inset-bottom));
     background: #fff;
-    border-top: 1px solid #ccd6e6;
-    box-shadow: 0 -3px 12px #17293f08;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -3px 12px #172c2808;
     z-index: 20;
   }
   .mobile-workflow button {
     min-height: 40px;
-    color: #234b9e;
+    color: var(--green-dark);
     font-size: 12px;
   }
   .mobile-workflow button + button {
-    border-left: 1px solid #e0e6f0;
+    border-left: 1px solid var(--line);
   }
   .mobile-workflow span {
     font-size: 10px;
@@ -1923,16 +1957,16 @@ dialog .reference-group {
   display: block;
   margin: 15px 0 6px;
   font-size: 12px;
-  color: var(--ink, #172a3a);
+  color: var(--ink);
   font-weight: 650;
 }
 .track-select {
   width: 100%;
   min-height: 42px;
-  border: 1px solid #b9c5ce;
+  border: 1px solid #cbd7c8;
   border-radius: 5px;
   background: #fff;
-  color: #203648;
+  color: var(--ink);
   padding: 8px;
   font: inherit;
   font-size: 13px;
@@ -1945,13 +1979,13 @@ dialog .reference-group {
   text-align: left;
 }
 .lesson-help .text-button:disabled {
-  color: #526474;
+  color: var(--muted);
   cursor: default;
 }
 .task-hints {
   margin: 8px 0 0;
   padding-left: 22px;
-  color: #384f61;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -1971,7 +2005,7 @@ dialog .reference-group {
 }
 .numeric-label {
   display: block;
-  color: #455b6c;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
   margin-bottom: 8px;
@@ -1981,25 +2015,25 @@ dialog .reference-group {
   width: min(100%, 260px);
   min-height: 46px;
   padding: 9px 12px;
-  border: 1px solid #9cabb7;
+  border: 1px solid #9eaea2;
   border-radius: 5px;
   background: #fff;
-  color: #132b3e;
+  color: var(--ink);
   font:
     500 18px/1.5 ui-monospace,
     monospace;
 }
 .numeric-answer:focus-visible,
 .track-select:focus-visible {
-  outline: 3px solid #176ca2;
+  outline: 3px solid var(--green);
   outline-offset: 3px;
 }
 .preserve-status {
   padding: 4px 7px;
-  border: 1px solid #8aadb9;
+  border: 1px solid #8da995;
   border-radius: 4px;
-  background: #edf7f9;
-  color: #294c5c;
+  background: var(--mint);
+  color: var(--green-dark);
   font-size: 11px;
 }
 @media (max-width: 850px) {
@@ -2027,10 +2061,23 @@ dialog .reference-group {
 }
 @media (max-width: 720px) {
   .learning-sidebar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-sidebar .sidebar-title,
+  .learning-sidebar .mobile-path-toggle,
+  .learning-sidebar .track-label,
+  .learning-sidebar .track-select,
+  .learning-sidebar .lesson-switch {
+    grid-column: 1 / -1;
   }
   .learning-sidebar .lesson-switch {
-    grid-column: 1;
+    min-width: 0;
+  }
+  .learning-sidebar .explore-button,
+  .learning-sidebar .import-open {
+    grid-column: auto;
+    margin: 8px 0 0;
+    min-height: 44px;
   }
   .learning-sidebar #track-description {
     display: none;
@@ -2080,7 +2127,7 @@ dialog .reference-group {
   display: grid;
   gap: 6px;
   font-size: 12px;
-  color: #334c60;
+  color: var(--muted);
 }
 .csv-settings-grid input,
 .csv-settings-grid select,
@@ -2089,9 +2136,9 @@ dialog .reference-group {
   min-height: 40px;
   width: 100%;
   min-width: 0;
-  border: 1px solid #aab8c4;
+  border: 1px solid #9eaea2;
   background: #fff;
-  color: #183044;
+  color: var(--ink);
   border-radius: 4px;
   padding: 8px;
   font: inherit;
@@ -2118,7 +2165,7 @@ dialog .reference-group {
   color: #982c25;
 }
 .csv-columns {
-  border-top: 1px solid #d5dfe7;
+  border-top: 1px solid var(--line);
   margin-top: 20px;
 }
 .csv-limits summary {
@@ -2138,7 +2185,7 @@ dialog .reference-group {
     );
   gap: 10px 18px;
   padding: 16px 0;
-  border-bottom: 1px solid #d5dfe7;
+  border-bottom: 1px solid var(--line);
 }
 .csv-source-name {
   display: grid;
@@ -2150,7 +2197,7 @@ dialog .reference-group {
 }
 .csv-source-name span {
   font-size: 11px;
-  color: #506473;
+  color: var(--muted);
 }
 .csv-column-reason,
 .csv-conversion-error {
@@ -2161,13 +2208,13 @@ dialog .reference-group {
   overflow-wrap: anywhere;
 }
 .csv-column-reason {
-  color: #506473;
+  color: var(--muted);
 }
 .csv-preview {
   overflow: auto;
   max-height: 360px;
   margin-top: 20px;
-  border: 1px solid #d5dfe7;
+  border: 1px solid var(--line);
 }
 .csv-preview:empty {
   display: none;
@@ -2183,18 +2230,18 @@ dialog .reference-group {
 .csv-preview td {
   text-align: left;
   padding: 8px 10px;
-  border: 1px solid #d5dfe7;
+  border: 1px solid var(--line);
   white-space: pre-wrap;
   min-width: 100px;
   max-width: 300px;
   overflow-wrap: anywhere;
 }
 .csv-preview th {
-  background: #f1f5f8;
+  background: var(--mint);
 }
 .csv-preview small {
   display: block;
-  color: #506473;
+  color: var(--muted);
   font:
     11px/1.6 system-ui,
     sans-serif;
@@ -2211,7 +2258,7 @@ dialog .reference-group {
   color: #982c25;
 }
 .empty-cell {
-  color: #576a77;
+  color: var(--muted);
   font-style: italic;
 }
 .import-footer {
@@ -2220,14 +2267,14 @@ dialog .reference-group {
   display: flex;
   gap: 16px;
   align-items: center;
-  border-top: 1px solid #d5dfe7;
+  border-top: 1px solid var(--line);
   background: #fff;
   padding: 16px 0;
   margin-top: 20px;
 }
 .import-footer span {
   font-size: 12px;
-  color: #506473;
+  color: var(--muted);
 }
 #data-pagination {
   display: flex;
@@ -2236,12 +2283,12 @@ dialog .reference-group {
   gap: 10px;
   padding: 12px 0;
   font-size: 12px;
-  color: #385368;
+  color: var(--muted);
 }
 #data-pagination input {
   width: 55px;
   padding: 6px;
-  border: 1px solid #aab8c4;
+  border: 1px solid #9eaea2;
   border-radius: 4px;
   font: inherit;
 }

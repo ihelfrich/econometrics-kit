@@ -61,8 +61,14 @@ test("the main tools and reference share a palette and a usable Console route on
         ? page.locator(".nav-links")
         : page.locator(".app-header nav");
     const frame = await list.boundingBox();
-    const first = await list.locator("a").first().boundingBox();
-    expect(first.x, route).toBeGreaterThanOrEqual(frame.x - 1);
+    const current = list.locator("[aria-current]");
+    const visibleLink = await (
+      (await current.count()) ? current.first() : list.locator("a").first()
+    ).boundingBox();
+    expect(visibleLink.x, route).toBeGreaterThanOrEqual(frame.x - 1);
+    expect(visibleLink.x + visibleLink.width, route).toBeLessThanOrEqual(
+      frame.x + frame.width + 1,
+    );
     expect(frame.height, route).toBeLessThanOrEqual(46);
     expect(
       await page.evaluate(
@@ -80,6 +86,18 @@ test("the main tools and reference share a palette and a usable Console route on
     );
   }
   for (const color of colors) expect(color).toEqual(colors[0]);
+  for (const route of ["/Labs/", "/MethodLab/", "/CodeLibrary/"]) {
+    await page.goto(route);
+    const nav = page.locator(".app-header nav");
+    const active = nav.locator("[aria-current]");
+    await expect(active).toBeVisible();
+    const frame = await nav.boundingBox();
+    const link = await active.boundingBox();
+    expect(link.x, route).toBeGreaterThanOrEqual(frame.x);
+    expect(link.x + link.width, route).toBeLessThanOrEqual(
+      frame.x + frame.width,
+    );
+  }
 
   await page.setViewportSize({ width: 360, height: 780 });
   for (const route of ["/", "/Console/"]) {

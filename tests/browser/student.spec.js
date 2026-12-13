@@ -140,6 +140,8 @@ test("all lessons can be completed through actual controls", async ({
   test.setTimeout(240000);
   await page.goto("/Learn/");
   for (const lesson of LESSONS.slice(1)) {
+    if (await page.locator("#mobile-path-toggle").isVisible())
+      await page.locator("#mobile-path-toggle").click();
     await page.locator("#track-select").selectOption(lesson.track);
     if (await page.locator("#lesson-switch").isVisible())
       await page.locator("#lesson-switch").selectOption(lesson.id);
