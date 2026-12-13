@@ -1,13 +1,5 @@
+@import url("./design-tokens.css");
 :root {
-  --ink: #202b3a;
-  --paper: #f7f5f0;
-  --paper-deep: #d6dde4;
-  --accent: #284f7b;
-  --accent-2: #ad552d;
-  --accent-3: #6f58a3;
-  --accent-4: #8a5a1e;
-  --muted: #526173;
-  --white: #ffffff;
   --shadow: 0 18px 50px rgba(27, 27, 25, 0.12);
   --shadow-soft: 0 8px 26px rgba(27, 27, 25, 0.08);
   --radius: 18px;
@@ -248,10 +240,10 @@ a:hover {
 .panel-card.accent {
   background: linear-gradient(
     135deg,
-    rgba(15, 124, 123, 0.12),
+    rgba(32, 33, 36, 0.12),
     rgba(242, 164, 58, 0.12)
   );
-  border: 1px solid rgba(15, 124, 123, 0.2);
+  border: 1px solid rgba(32, 33, 36, 0.2);
 }
 
 .panel-title {
@@ -383,7 +375,7 @@ a:hover {
 }
 
 .pill {
-  background: rgba(15, 124, 123, 0.14);
+  background: rgba(32, 33, 36, 0.14);
   color: var(--accent);
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
@@ -492,7 +484,7 @@ a:hover {
 }
 
 .progress {
-  background: rgba(15, 124, 123, 0.12);
+  background: rgba(32, 33, 36, 0.12);
   border-radius: 999px;
   height: 12px;
   position: relative;
@@ -558,7 +550,7 @@ a:hover {
   margin: 1rem 0;
   padding: 0.8rem 1rem;
   border-left: 3px solid var(--accent);
-  background: rgba(15, 124, 123, 0.08);
+  background: rgba(32, 33, 36, 0.08);
 }
 
 .callout {
@@ -578,8 +570,8 @@ a:hover {
 }
 
 .callout.try {
-  border-color: rgba(15, 124, 123, 0.5);
-  background: rgba(15, 124, 123, 0.08);
+  border-color: rgba(32, 33, 36, 0.5);
+  background: rgba(32, 33, 36, 0.08);
 }
 
 .callout.predict {
@@ -627,7 +619,7 @@ a:hover {
 
 .answer-key {
   margin-top: 1rem;
-  background: rgba(15, 124, 123, 0.08);
+  background: rgba(32, 33, 36, 0.08);
   padding: 0.8rem 1rem;
   border-radius: var(--radius-small);
 }
@@ -779,13 +771,6 @@ a:hover {
   }
 }
 
-body.page-zero {
-  --accent: #284f7b;
-  --accent-2: #ad552d;
-  --accent-3: #6f58a3;
-  --accent-4: #8a5a1e;
-}
-
 .hero-compact {
   padding: 2.5rem 6vw 2rem;
 }
@@ -844,7 +829,7 @@ body.page-zero {
 }
 
 .summary-card {
-  background: rgba(15, 124, 123, 0.08);
+  background: rgba(32, 33, 36, 0.08);
   border-radius: var(--radius-small);
   padding: 0.8rem;
   font-size: 0.85rem;
@@ -876,9 +861,9 @@ body.page-zero {
 .math-toggle {
   margin: 1rem 0;
   border-radius: var(--radius-small);
-  border: 1px solid rgba(31, 111, 84, 0.25);
+  border: 1px solid rgba(32, 33, 36, 0.25);
   padding: 0.6rem 0.8rem;
-  background: rgba(31, 111, 84, 0.06);
+  background: rgba(32, 33, 36, 0.06);
 }
 
 .math-toggle summary {
@@ -1076,7 +1061,7 @@ body.page-zero {
 }
 
 .script-tag {
-  background: rgba(31, 111, 84, 0.12);
+  background: rgba(32, 33, 36, 0.12);
   color: var(--accent);
   padding: 0.2rem 0.5rem;
   border-radius: 999px;
@@ -1105,9 +1090,9 @@ body.page-zero {
 }
 
 .filter-chip {
-  border: 1px solid rgba(31, 111, 84, 0.35);
-  background: rgba(31, 111, 84, 0.08);
-  color: var(--accent);
+  border: 1px solid rgba(32, 33, 36, 0.35);
+  background: rgba(32, 33, 36, 0.08);
+  color: var(--accent-dark);
   padding: 0.3rem 0.9rem;
   border-radius: 999px;
   font-weight: 600;
@@ -1189,8 +1174,8 @@ body.page-zero {
 }
 
 .model-tab {
-  border: 1px solid rgba(31, 111, 84, 0.3);
-  background: rgba(31, 111, 84, 0.08);
+  border: 1px solid rgba(32, 33, 36, 0.3);
+  background: rgba(32, 33, 36, 0.08);
   color: var(--accent);
   padding: 0.4rem 0.9rem;
   border-radius: 999px;
@@ -1214,22 +1199,7 @@ body.page-zero {
 }
 
 /* Shared visual language for the reference and applied-lesson pages. */
-body.page-zero {
-  --accent: #284f7b;
-  --accent-2: #ad552d;
-  --accent-3: #6f58a3;
-  --accent-4: #8a5a1e;
-  --muted: #526173;
-}
 :root {
-  --ink: #202b3a;
-  --paper: #f7f5f0;
-  --paper-deep: #d6dde4;
-  --accent: #284f7b;
-  --accent-2: #ad552d;
-  --accent-3: #6f58a3;
-  --accent-4: #8a5a1e;
-  --muted: #526173;
   --radius: 9px;
   --radius-small: 6px;
   --shadow: 0 9px 28px #23352a0a;
@@ -1248,7 +1218,7 @@ body::after {
 .site-header {
   background: #fff;
   box-shadow: none;
-  border-bottom: 1px solid #d6dde4;
+  border-bottom: 1px solid var(--line);
   padding: 17px 5vw;
 }
 .nav {
@@ -1269,8 +1239,8 @@ body::after {
 }
 .nav-links a:hover {
   transform: none;
-  background: #eaf0f6;
-  color: #284f7b;
+  background: #e7e9eb;
+  color: var(--accent);
 }
 .nav-links a[aria-current] {
   color: var(--accent);
@@ -1311,7 +1281,7 @@ body::after {
 .lead {
   font-size: 15px;
   line-height: 1.8;
-  color: #526173;
+  color: var(--muted);
 }
 .eyebrow {
   font-size: 10px;
@@ -1320,7 +1290,7 @@ body::after {
 .card,
 .panel-card,
 .workspace-card {
-  border: 1px solid #d6dde4;
+  border: 1px solid var(--line);
   box-shadow: none;
   border-radius: 8px;
 }
@@ -1330,37 +1300,37 @@ body::after {
   border-color: #9db2c9;
 }
 .panel-card.accent {
-  background: #eaf0f6;
-  color: #1d3c60;
+  background: #e7e9eb;
+  color: var(--accent-dark);
 }
 .panel-card.accent .panel-title {
-  color: #284f7b;
+  color: var(--accent);
 }
 .btn {
   border-radius: 5px;
   font-size: 12px;
 }
 .btn.primary {
-  background: #284f7b;
+  background: var(--accent);
   color: white;
-  border-color: #284f7b;
+  border-color: var(--accent);
 }
 .btn.ghost {
-  border-color: #cbd7c5;
+  border-color: #bfc3c8;
   background: white;
-  color: #284f7b;
+  color: var(--accent);
 }
 .card-tag,
 .pill {
   color: #304e75;
-  background: #eaf0f6;
+  background: #e7e9eb;
 }
 .section-heading h2 {
   letter-spacing: -0.8px;
 }
 .section-heading p,
 .card p {
-  color: #526173;
+  color: var(--muted);
 }
 .reveal {
   animation: none;
@@ -1368,9 +1338,9 @@ body::after {
   transform: none;
 }
 .site-footer {
-  border-top: 1px solid #d6dde4;
-  background: #eaf0f6;
-  color: #526173;
+  border-top: 1px solid var(--line);
+  background: #e7e9eb;
+  color: var(--muted);
   font-size: 11px;
 }
 .callout {
@@ -1381,11 +1351,11 @@ body::after {
 .callout.predict,
 .callout.reflect,
 .callout.check {
-  background: #f3f6ed;
-  border-color: #c7d2de;
+  background: #e7e9eb;
+  border-color: #bfc3c8;
 }
 .callout-title {
-  color: #284f7b;
+  color: var(--accent);
 }
 .copy-button {
   border-radius: 4px;
@@ -1406,8 +1376,8 @@ body::after {
   outline-offset: 3px;
 }
 .practice-entry {
-  border: 1px solid #c9d9bd;
-  background: #edf4e5;
+  border: 1px solid #bfc3c8;
+  background: #e7e9eb;
   padding: 19px 22px;
   border-radius: 7px;
   margin: 18px 0 26px;
@@ -1420,7 +1390,7 @@ body::after {
 }
 .practice-entry p {
   margin: 5px 0 0;
-  color: #526173;
+  color: var(--muted);
   font-size: 13px;
 }
 @media (max-width: 760px) {
@@ -1483,4 +1453,47 @@ body::after {
 .search-result-title:hover,
 .search-result-title:focus-visible {
   text-decoration: underline;
+}
+
+/* The content library shares the same high-contrast chrome as the tools. */
+.site-header {
+  background: var(--ink);
+  border-bottom: 2px solid var(--ink);
+  color: #f5f5f3;
+}
+.site-header .brand,
+.site-header .nav-links a {
+  color: #f5f5f3;
+}
+.site-header .nav-links a:hover {
+  background: #323437;
+  color: var(--flash);
+}
+.site-header .nav-links a[aria-current] {
+  color: var(--flash);
+  border-bottom-color: var(--flash);
+}
+.btn.ghost {
+  border-color: #aeb3b8;
+  color: var(--ink);
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.card,
+.panel-card,
+.workspace-card {
+  border-color: #aeb3b8;
+}
+.page-zero[data-workspace] .workspace-backup {
+  border-top: 4px solid var(--accent);
+}
+.page-zero[data-workspace] .summary-card {
+  background: #e7e9eb;
+  box-shadow: none;
+}
+.site-footer {
+  background: #e7e9eb;
+  border-top-color: var(--ink);
 }

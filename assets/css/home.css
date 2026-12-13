@@ -28,7 +28,7 @@
   max-width: 490px;
   font-size: 17px;
   line-height: 1.75;
-  color: #526173;
+  color: var(--muted);
 }
 .home-actions {
   display: flex;
@@ -67,7 +67,7 @@
   margin-right: 5px;
 }
 .live-preview {
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   background: white;
   border-radius: 10px;
   box-shadow: 0 16px 50px #233e2a0d;
@@ -79,8 +79,8 @@
   gap: 8px;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #d6dde4;
-  background: #eaf0f6;
+  border-bottom: 1px solid var(--line);
+  background: #e7e9eb;
   font-size: 12px;
   font-weight: 600;
 }
@@ -97,7 +97,7 @@
   letter-spacing: 0.7px;
   text-transform: uppercase;
   background: #fff;
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   border-radius: 4px;
   padding: 3px 7px;
 }
@@ -114,22 +114,22 @@
 .preview-commands button {
   font: 11px var(--mono);
   padding: 6px 10px;
-  border: 1px solid #d6dde4;
+  border: 1px solid var(--line);
   border-radius: 4px;
 }
 .preview-commands button[aria-pressed="true"] {
-  background: #284f7b;
+  background: var(--accent);
   color: #fff;
-  border-color: #284f7b;
+  border-color: var(--accent);
 }
 #preview-command {
   font: 12px var(--mono);
   padding: 11px 14px;
-  background: #eaf0f6;
-  border: 1px solid #d6dde4;
+  background: #e7e9eb;
+  border: 1px solid var(--line);
   margin: 15px 22px 10px;
   border-radius: 4px;
-  color: #1d3c60;
+  color: var(--accent-dark);
 }
 #preview-result {
   padding: 0 22px;
@@ -160,7 +160,7 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  border-top: 1px solid #d6dde4;
+  border-top: 1px solid var(--line);
   margin-top: 15px;
   line-height: 1.6;
 }
@@ -234,9 +234,9 @@
   text-underline-offset: 4px;
 }
 .understanding-section {
-  background: #eaf0f6;
-  border-top: 1px solid #d6dde4;
-  border-bottom: 1px solid #d6dde4;
+  background: #e7e9eb;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   padding: 65px max(6vw, calc((100vw - 1370px) / 2));
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -250,25 +250,25 @@
 .understanding-section > div > p:not(.eyebrow) {
   font-size: 14px;
   line-height: 1.8;
-  color: #526173;
+  color: var(--muted);
   max-width: 430px;
 }
 .understanding-example {
   background: #f7f9fc;
-  border: 1px solid #c7d2de;
+  border: 1px solid #bfc3c8;
   border-radius: 7px;
   padding: 23px 26px;
   max-width: 550px;
 }
 .example-label {
   font-size: 10px;
-  color: #526173;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 .understanding-example pre {
   font: 12px/1.8 var(--mono);
-  color: #284f7b;
+  color: var(--accent);
   white-space: pre-wrap;
   margin: 20px 0;
 }
@@ -374,8 +374,8 @@
     60px Georgia,
     serif;
   color: var(--accent);
-  border: 1px solid #c7d2de;
-  background: #eaf0f6;
+  border: 1px solid #bfc3c8;
+  background: #e7e9eb;
   width: 85px;
   height: 85px;
   display: grid;
@@ -630,13 +630,13 @@
   }
 }
 .understanding-section .eyebrow {
-  color: #526173;
+  color: var(--muted);
 }
 #preview-result svg line {
-  stroke: #d6dde4;
+  stroke: var(--line);
 }
 #preview-result svg text {
-  fill: #526173;
+  fill: var(--muted);
 }
 #preview-result svg .preview-mark {
   fill: var(--series-1);
@@ -663,4 +663,41 @@
 }
 #preview-result svg .preview-point:focus-visible .preview-hit {
   stroke: var(--series-2);
+}
+
+.home h1 span {
+  box-decoration-break: clone;
+  background: linear-gradient(transparent 63%, var(--flash) 63%);
+}
+.home {
+  --series-1: #242629;
+  --series-2: #b43e1c;
+}
+.home-hero {
+  border-bottom: 2px solid var(--ink);
+}
+.live-preview {
+  border: 2px solid var(--ink);
+  box-shadow: 9px 9px 0 #bfc3c8;
+  transform: rotate(-0.5deg);
+}
+.preview-top {
+  background: var(--ink);
+  color: #fff;
+  border-bottom-color: var(--ink);
+}
+.preview-badge {
+  border-color: var(--flash);
+  background: var(--flash);
+  color: var(--ink);
+  font-weight: 700;
+}
+.preview-commands button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#preview-command {
+  background: #e7e9eb;
+  border-color: #bfc3c8;
+  color: var(--ink);
 }

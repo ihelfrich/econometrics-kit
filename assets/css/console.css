@@ -1,4 +1,4 @@
-/* The Console shares the site's paper, ink and blue. The Results window
+/* The Console shares the site's neutral structure and accent. The Results window
    can use a separate high-contrast scheme when the reader selects it. */
 /* The site's own copy of Geist Mono, under its own name. Where the page is
    served inside the hub, the hub has already defined and loaded "Geist Mono
@@ -19,14 +19,14 @@
   --code-size: 13.5px;
   --code-line: 1.55;
   --pane: #fff;
-  --pane-edge: #c7d2de;
+  --pane-edge: #bfc3c8;
   --results-bg: #fff;
-  --results-ink: #202b3a;
-  --results-command: #284f7b;
+  --results-ink: #202124;
+  --results-command: #a13b1c;
   --results-number: inherit;
   --results-error: #a32927;
-  --results-rule: #d6dde4;
-  --results-dim: #526173;
+  --results-rule: #c9cdd1;
+  --results-dim: #4f555d;
 }
 .console-page .console-narrow-label {
   display: none;
@@ -732,7 +732,7 @@
   border-radius: 4px;
 }
 .console-sample-route .console-sample-action:hover:not(:disabled) {
-  background: #eaf0f6;
+  background: #e7e9eb;
 }
 .console-sample-observations > p {
   color: var(--muted);
@@ -1174,7 +1174,7 @@
     border-color 0.2s;
 }
 .map-step[data-kind="data"] {
-  --step: #284f7b;
+  --step: var(--accent);
 }
 .map-step[data-kind="keep"],
 .map-step[data-kind="generate"],
@@ -2414,7 +2414,7 @@ body.is-dropping::after {
   border: 1px solid #315e86;
   border-radius: 999px;
   background: #fff;
-  color: #284f7b;
+  color: var(--accent);
   cursor: pointer;
 }
 .map-step[data-state="error"] .map-peek {
@@ -3085,4 +3085,13 @@ th[aria-sort="descending"] .browse-sort::after {
   .console-page .app-header nav a {
     padding: 3px 0 0;
   }
+}
+
+.console-code,
+.console-window {
+  border-color: #90969c;
+}
+.console-code:focus-within,
+.console-window:focus-within {
+  border-color: var(--accent);
 }
