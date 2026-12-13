@@ -1693,7 +1693,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       details.className = "console-model-preparation";
       summary.textContent = "Data preparation before this fit";
       intro.textContent =
-        "Selected completed preparation commands are shown in execution order, as expanded when they ran. This is a recent command trail, not a complete history or lineage of each variable. Inspect imported files, earlier datasets, unlisted command types, and commands that changed data before failing separately.";
+        "Selected commands that completed before this fit. The trail may include earlier datasets or omit other changes; it does not prove variable lineage.";
       search.type = "search";
       search.placeholder = "Find a variable or command";
       search.setAttribute(

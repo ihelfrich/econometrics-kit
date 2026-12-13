@@ -247,7 +247,7 @@ rename x z`);
   );
   const preparation = card.locator(".console-model-preparation");
   await preparation.locator("summary").click();
-  await expect(preparation).toContainText("not a complete history or lineage");
+  await expect(preparation).toContainText("does not prove variable lineage");
   await expect(preparation.locator("li")).toHaveCount(5);
   await expect(preparation.locator("ol")).toContainText(
     "generate double x = _n/4",
