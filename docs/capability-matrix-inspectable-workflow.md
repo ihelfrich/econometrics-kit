@@ -246,3 +246,27 @@ The R calculation and input data are reproducible with
 `Rscript tests/reference/nonlinear-fweight.R` (`numDeriv` required). Its
 numerical Hessian sets the reference tolerance; this check does not establish
 all weighting designs, clustered inference, or convergence at extreme weights.
+
+## Focused model comparison (draft candidate)
+
+A practitioner with several stored fits can choose any two in the Console's
+Models drawer. The selected view brings each fit's command, source-row count,
+reported N, covariance, reference distribution, weights, and available fit
+measures beside the pair's sample overlap and changed-assumption summary.
+When more than three fits are visible, the table and interval plot initially
+focus on the latest two. The user can return to all models, inspect every
+specification, or open the full pairwise record. The JSON download keeps the
+selected models' fit-time coefficients, sample routes, diagnostics, and pair
+comparison after later data edits. It is a summary; the project ZIP remains
+the way to carry data, scripts, and software version for a clean rerun.
+
+The audit gives an unstored current fit a distinct display name when a stored
+fit is named `Current`. This prevents the comparison controls and exported
+record from silently treating two different fits as one. The interface has a
+bounded visible model history, and fingerprint agreement cannot establish
+identical predictor values because hashes can collide. Individual 95%
+intervals do not give an interval for a difference between estimates. The
+browser check exercises four fits, pair selection, all-model access, JSON
+content, a later data edit, phone layout, and accessibility; the naming
+regression check runs against the Console session. Numerical estimator
+verification remains in the estimator-specific reference fixtures.

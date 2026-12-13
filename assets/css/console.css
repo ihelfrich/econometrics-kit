@@ -508,6 +508,124 @@
   display: grid;
   gap: 10px;
 }
+.console-compare-workspace {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+.console-compare-workspace h3 {
+  margin-top: 0;
+}
+.console-compare-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.console-compare-controls label {
+  display: block;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.console-compare-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--ink);
+}
+.console-compare-controls .console-compare-focus {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.console-compare-models {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+}
+.console-compare-model {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--pane-edge);
+  border-radius: 5px;
+  background: var(--white);
+}
+.console-compare-model h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.console-compare-model > code {
+  display: block;
+  overflow-wrap: anywhere;
+  font: 11px/1.5 var(--mono);
+  color: var(--accent-dark);
+}
+.console-compare-model dl {
+  margin: 10px 0 0;
+}
+.console-compare-model dl > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+.console-compare-model dt {
+  color: var(--muted);
+}
+.console-compare-model dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.console-compare-warning {
+  margin: 8px 0 0;
+  color: var(--red);
+}
+.console-compare-summary {
+  margin: 13px 0;
+  line-height: 1.6;
+}
+.console-compare-all {
+  margin-top: 13px;
+}
+.console-compare-all > summary {
+  cursor: pointer;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+.console-compare-all ul {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+.console-compare-specifications {
+  margin-top: 14px;
+}
+.console-compare-specifications > summary {
+  cursor: pointer;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+.console-compare-specifications > h3 {
+  margin-top: 14px;
+}
+@media (max-width: 650px) {
+  .console-compare-controls,
+  .console-compare-models {
+    grid-template-columns: 1fr;
+  }
+}
 .console-model-audit .console-model-card {
   margin: 0;
   padding: 12px;

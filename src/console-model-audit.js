@@ -385,7 +385,13 @@ function listedModels(session) {
     if (held) {
       models.push({ name: held[0], model: held[1].model });
       olderModels--;
-    } else models.push({ name: "Current", model: session.estimates });
+    } else
+      models.push({
+        name: models.some(({ name }) => name === "Current")
+          ? "Current (unstored)"
+          : "Current",
+        model: session.estimates,
+      });
   }
   return { models, olderModels };
 }
