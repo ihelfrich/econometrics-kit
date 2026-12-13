@@ -174,6 +174,25 @@ test("the worked version of every step passes its checks, and the session carrie
     reports.robustness.rows.map((row) => row[0]),
     ["baseline", "firm_fe", "all_fees", "date_screen", "uncapped"],
   );
+  assert.deepEqual(reports.robustness.head.slice(-2), [
+    "N vs baseline",
+    "Inference",
+  ]);
+  assert.deepEqual(
+    reports.robustness.rows.map((row) => row[4]),
+    ["Same count", "Same count", "+518", "−247", "Same count"],
+  );
+  assert.deepEqual(
+    reports.robustness.rows.map((row) => row[5]),
+    [
+      "firmid (675 clusters)",
+      "firmid (675 clusters)",
+      "firmid (690 clusters)",
+      "firmid (669 clusters)",
+      "firmid (675 clusters)",
+    ],
+  );
+  assert.match(reports.robustness.note, /same N does not prove the same rows/);
 });
 
 test("the checks leave r() and the model on top as the student's commands left them", () => {

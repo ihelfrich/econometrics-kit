@@ -957,16 +957,38 @@ const REPORT = {
       ["uncapped", "Ratios not capped"],
     ].filter(([name]) => f[name]);
     if (!models.length) return null;
+    const baselineN = f.baseline?.N;
+    const sampleChange = (n) => {
+      if (n === null || baselineN === null || baselineN === undefined)
+        return "Not available";
+      const change = n - baselineN;
+      return change === 0
+        ? "Same count"
+        : `${change > 0 ? "+" : "−"}${count(Math.abs(change))}`;
+    };
+    const inference = (model) =>
+      model.vce === "cluster"
+        ? `${model.clustvar || "Unspecified"}${model.clusters === null ? " clusters" : ` (${count(model.clusters)} clusters)`}`
+        : model.vce || "Not reported";
     return {
       title: "The chair coefficient, model by model",
-      head: ["Model", "What it is", "Chair proxy", "Firm-years"],
+      head: [
+        "Model",
+        "What it is",
+        "Chair proxy",
+        "Firm-years",
+        "N vs baseline",
+        "Inference",
+      ],
       rows: models.map(([name, what]) => [
         name,
         what,
         fixed3(f[name].b.dual_proxy),
         f[name].N === null ? "." : count(f[name].N),
+        sampleChange(f[name].N),
+        inference(f[name]),
       ]),
-      note: "Compare the first two rows. The pooled coefficient uses differences between firms; the fixed-effects coefficient uses only changes within a firm.",
+      note: "The pooled coefficient uses differences between and within firms; firm fixed effects use within-firm changes. Changes in N show that sample size changed, without identifying which rows changed. The same N does not prove the same rows; run the project in Console and inspect fit-time row overlap in Models. Inference names the stored covariance method, not a standard-error comparison.",
     };
   },
 };

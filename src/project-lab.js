@@ -889,6 +889,7 @@ function renderFeedback() {
   next.hidden = true;
   checks.innerHTML = "";
   report.innerHTML = "";
+  report.classList.toggle("project-report-models", step.id === "robustness");
   verdict.className = "";
   if (!result) {
     const earlier = state.passed[step.id] && inTimeline(step.id);
@@ -929,7 +930,7 @@ function renderFeedback() {
     .join("");
   if (result.report) {
     const r = result.report;
-    report.innerHTML = `<h4>${escapeHTML(r.title)}</h4><div class="project-table-wrap" tabindex="0"><table><thead><tr>${r.head.map((h) => `<th scope="col">${escapeHTML(h)}</th>`).join("")}</tr></thead><tbody>${r.rows.map((row) => `<tr>${row.map((cell, k) => (k ? `<td>${escapeHTML(cell)}</td>` : `<th scope="row">${escapeHTML(cell)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>${r.note ? `<p>${escapeHTML(r.note)}</p>` : ""}`;
+    report.innerHTML = `<h4>${escapeHTML(r.title)}</h4><div class="project-table-wrap" tabindex="0"><table><thead><tr>${r.head.map((h) => `<th scope="col">${escapeHTML(h)}</th>`).join("")}</tr></thead><tbody>${r.rows.map((row) => `<tr>${row.map((cell, k) => (k ? `<td data-label="${escapeHTML(r.head[k])}">${escapeHTML(cell)}</td>` : `<th scope="row">${escapeHTML(cell)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>${r.note ? `<p>${escapeHTML(r.note)}</p>` : ""}`;
   }
   next.hidden = !result.passed || last;
 }

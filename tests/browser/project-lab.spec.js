@@ -144,6 +144,35 @@ test("every step completes with its worked lines, and the session comes back aft
   await expect(page.locator("#step-report")).toContainText(
     "The chair coefficient, model by model",
   );
+  await expect(page.locator("#step-report thead")).toContainText(
+    "N vs baseline",
+  );
+  await expect(page.locator("#step-report thead")).toContainText("Inference");
+  await expect(page.locator("#step-report tbody")).toContainText("+518");
+  await expect(page.locator("#step-report tbody")).toContainText(
+    "firmid (690 clusters)",
+  );
+  await expect(page.locator("#step-report")).toContainText(
+    "The same N does not prove the same rows",
+  );
+  const comparisonAudit = await new AxeBuilder({ page })
+    .include("#step-report")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(comparisonAudit.violations).toEqual([]);
+  if ((await page.evaluate(() => window.innerWidth)) <= 600) {
+    const comparison = page.locator("#step-report .project-table-wrap");
+    expect(
+      await comparison.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    await expect(
+      page.locator(
+        '#step-report tbody tr:nth-child(3) td[data-label="Inference"]',
+      ),
+    ).toBeVisible();
+  }
   await step(page, 12).click();
   // Stata's own output is in the Results pane.
   const output = page.locator("#project-output");
