@@ -516,11 +516,29 @@ estimates store late`);
   await expect(compareJump).toBeVisible();
   await compareJump.click();
   await expect(page.locator("#console-comparison-title")).toBeFocused();
+  const changeMap = page.locator(".console-compare-change-map");
+  await expect(changeMap.locator("dt")).toContainText([
+    "Sample",
+    "Outcome",
+    "Design",
+    "Weights",
+    "Inference",
+  ]);
+  await expect(
+    changeMap.locator(".console-compare-change-list > div").first(),
+  ).toHaveAttribute("data-state", "changed");
+  await expect(changeMap).toContainText("2 shared rows");
+  await expect(changeMap).toContainText("Neither fit records weights");
   await expect(page.locator("#console-model-audit")).toContainText(
     "2 shared observations; 2 only in early; 2 only in late",
   );
   const overlap = page.locator(".console-sample-overlap");
   await expect(overlap).toBeInViewport();
+  await page.locator(".console-compare-summary > summary").click();
+  await expect(page.locator(".console-compare-summary")).toHaveAttribute(
+    "open",
+    "",
+  );
   await expect(overlap.locator("figcaption")).toContainText(
     "How the fitted samples overlap",
   );
@@ -611,6 +629,9 @@ estimates store second`);
   ).toBeHidden();
   await expect(overlap).toContainText("8 distinct source rows");
   await expect(overlap).not.toContainText("unavailable");
+  await expect(
+    page.locator('.console-compare-change-list > div[data-state="unknown"] dt'),
+  ).toContainText(["Outcome", "Design"]);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(page.viewportSize().width);
@@ -734,6 +755,11 @@ estimates store late`);
   await specifications.locator("> summary").click();
   await page.locator("#console-compare-a").selectOption("late");
   await expect(page.locator("#console-compare-b")).toHaveValue("shifted");
+  const changeMap = page.locator(".console-compare-change-map");
+  await expect(changeMap.locator('[data-state="changed"] dt')).toContainText([
+    "Sample",
+    "Inference",
+  ]);
   await expect(summary).toContainText(
     "late and shifted: 9 shared observations; 0 only in late; 3 only in shifted",
   );
@@ -755,6 +781,11 @@ estimates store late`);
   ).toBeHidden();
   await page.locator("#console-compare-a").selectOption("baseline");
   await page.locator("#console-compare-b").selectOption("early");
+  await expect(changeMap.locator('[data-state="changed"] dt')).toContainText([
+    "Sample",
+    "Inference",
+  ]);
+  await expect(changeMap).toContainText("Reference: t(10) versus t(6)");
   await expect(summary).toContainText(
     "8 shared observations; 4 only in baseline; 0 only in early",
   );

@@ -26,7 +26,10 @@ values, and a compact predictor-design fingerprint. For fixed-effects
 models, it also shows conditional within-panel variation for each estimated
 slope. Its pairwise comparison now plots the distinct source rows used only
 by either fit or shared by both, with exact counts and direct links to the
-rows unique to a fit. A regression card now plots its fit-time residuals
+rows unique to a fit. A five-part change map brings sample, outcome, design,
+weights, and inference evidence together before the full comparison record.
+Its matches are recorded observations, not proof that estimates or causal
+interpretations are equivalent. A regression card now plots its fit-time residuals
 against fitted values and lets users inspect a source observation even after
 sorting or editing the current data. Logit and probit add outcome-scale
 probabilities and response residuals; Poisson adds mean counts and response
@@ -64,7 +67,7 @@ Students meet the same research problem at three levels. Undergraduates draw the
 
 The library brings together known-truth simulations, source-led adaptations, paper replications, and original analyses. It identifies each category honestly. A close coefficient is useful evidence about an implementation; it does not validate every identifying assumption. An adaptation can teach a paper's central design without claiming to reproduce every table.
 
-The present 22-set sequence covers omitted-variable bias, randomized assignment and noncompliance, difference-in-differences, regression discontinuity, reverse causality, bad controls, measurement error, attrition, staggered adoption, policy comparisons, design-specific inference, synthetic controls, matching, instrumental variables, sensitivity analysis, and two original data investigations. Add future sets when they fill a named instructional gap and pass the same data and design review.
+The present 26-set sequence covers omitted-variable bias, randomized assignment and noncompliance, difference-in-differences, regression discontinuity, reverse causality, bad controls, measurement error, attrition, staggered adoption, policy comparisons, design-specific inference, synthetic controls, matching, instrumental variables, sensitivity analysis, and applied panel investigations. Add future sets when they fill a named instructional gap and pass the same data and design review.
 
 ### 3. A live analysis workspace
 

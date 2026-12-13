@@ -1260,6 +1260,131 @@ function comparisonText(pair, order = [pair.a, pair.b]) {
   return `${description}${sampleReasons} ${changed.length ? `Also changed: ${changed.join(", ")}.` : unknown ? "Some model choices or fit-time values are unavailable for comparison." : "Estimator, coefficient scale, outcome variable and values, terms, estimability, covariance choice, weight type, reference distribution, and input weights on shared observations match. No predictor fingerprint difference was detected."}`;
 }
 
+// A short reading order for the pairwise evidence. A recorded match is not a
+// test that the two estimates or their causal interpretations are equivalent.
+function comparisonChangeMap(pair, selectedModels) {
+  const [first, second] = selectedModels;
+  const root = document.createElement("section"),
+    heading = document.createElement("h4"),
+    list = document.createElement("dl");
+  root.className = "console-compare-change-map";
+  heading.textContent = "What changed between these fits?";
+  list.className = "console-compare-change-list";
+  const record = (label, state, text) => {
+    const row = document.createElement("div"),
+      term = document.createElement("dt"),
+      badge = document.createElement("span"),
+      detail = document.createElement("dd");
+    row.dataset.state = state;
+    term.textContent = label;
+    badge.textContent =
+      state === "changed"
+        ? "Changed"
+        : state === "same"
+          ? "No detected change"
+          : "Not fully known";
+    detail.textContent = text;
+    term.append(badge);
+    row.append(term, detail);
+    list.append(row);
+  };
+  const sample =
+    pair.overlap === null
+      ? ["unknown", "Fit-time row identities are unavailable."]
+      : pair.onlyA || pair.onlyB
+        ? [
+            "changed",
+            `${pair.overlap} shared rows; ${pair.onlyA} only in ${pair.a}; ${pair.onlyB} only in ${pair.b}.`,
+          ]
+        : ["same", `${pair.overlap} shared source rows in both fits.`];
+  record("Sample", ...sample);
+  const outcomeChanged =
+    pair.sameOutcome === false || pair.sameOutcomeValues === false;
+  record(
+    "Outcome",
+    outcomeChanged
+      ? "changed"
+      : pair.sameOutcome === true && pair.sameOutcomeValues === true
+        ? "same"
+        : "unknown",
+    pair.sameOutcome === false
+      ? `${first.outcome || "Unknown outcome"} versus ${second.outcome || "unknown outcome"}.`
+      : pair.differentOutcomeRows
+        ? `Recorded outcome values differ on ${pair.differentOutcomeRows} of ${pair.outcomeRowsCompared} shared rows.`
+        : pair.sameOutcomeValues === true
+          ? "The outcome name and recorded values match on shared rows."
+          : "Shared-row outcome values could not be compared.",
+  );
+  const designFlags = [
+    pair.sameEstimator,
+    pair.sameCoefficientScale,
+    pair.sameTerms,
+    pair.sameDesignFingerprint,
+  ];
+  const designChanges = [
+    pair.sameEstimator === false ? "estimator" : null,
+    pair.sameCoefficientScale === false ? "coefficient scale" : null,
+    pair.sameTerms === false ? "terms or estimability" : null,
+    pair.sameDesignFingerprint === false
+      ? `predictor design on ${pair.differentDesignFingerprintRows} shared rows`
+      : null,
+  ].filter(Boolean);
+  record(
+    "Design",
+    designChanges.length
+      ? "changed"
+      : designFlags.every((flag) => flag === true)
+        ? "same"
+        : "unknown",
+    designChanges.length
+      ? `Changed: ${designChanges.join(", ")}.`
+      : pair.sameDesignFingerprint === true
+        ? "Estimator, scale, and terms match where recorded; no predictor fingerprint difference detected on shared rows."
+        : "Estimator, scale, terms, or shared-row design could not all be compared.",
+  );
+  const weightTypeChanged = first.weight !== second.weight,
+    weightChanged =
+      weightTypeChanged ||
+      pair.sameWeightExpression === false ||
+      pair.sameInputWeights === false;
+  record(
+    "Weights",
+    weightChanged
+      ? "changed"
+      : !first.weight && !second.weight
+        ? "same"
+        : pair.sameWeightExpression === true && pair.sameInputWeights === true
+          ? "same"
+          : "unknown",
+    weightTypeChanged
+      ? `Weight type differs: ${first.weight || "none"} versus ${second.weight || "none"}.`
+      : pair.differentInputWeightRows
+        ? `Input weights differ on ${pair.differentInputWeightRows} of ${pair.inputWeightRowsCompared} shared rows.`
+        : pair.sameWeightExpression === false
+          ? "Weight expressions differ."
+          : !first.weight && !second.weight
+            ? "Neither fit records weights."
+            : pair.sameInputWeights === true
+              ? "Weight expressions and recorded input weights match on shared rows."
+              : "Input weights on shared rows could not be compared.",
+  );
+  const covarianceKnown =
+    first.covariance !== "not recorded" && second.covariance !== "not recorded";
+  const inferenceChanged =
+    covarianceKnown && first.covariance !== second.covariance;
+  record(
+    "Inference",
+    inferenceChanged || pair.sameReference === false
+      ? "changed"
+      : covarianceKnown && pair.sameReference === true
+        ? "same"
+        : "unknown",
+    `Covariance: ${first.covariance || "unavailable"} versus ${second.covariance || "unavailable"}. Reference: ${first.reference || "unavailable"} versus ${second.reference || "unavailable"}.`,
+  );
+  root.append(heading, list);
+  return root;
+}
+
 function sampleOverlapFigure(pair, order, inspectUnique) {
   const figure = document.createElement("figure"),
     heading = document.createElement("figcaption");
@@ -1981,7 +2106,8 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       controls = document.createElement("div"),
       selectedModels = document.createElement("div"),
       overlap = document.createElement("div"),
-      summary = document.createElement("p"),
+      summary = document.createElement("details"),
+      summaryHeading = document.createElement("summary"),
       discordant = document.createElement("section"),
       download = document.createElement("button"),
       all = document.createElement("details"),
@@ -1996,7 +2122,8 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     selectedModels.className = "console-compare-models";
     overlap.className = "console-compare-overlap";
     summary.className = "console-compare-summary";
-    summary.setAttribute("role", "status");
+    summaryHeading.textContent = "Full comparison record";
+    summary.append(summaryHeading);
     discordant.className = "console-compare-discordant";
     download.type = "button";
     download.className = "quiet-button";
@@ -2019,7 +2146,12 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     const render = () => {
       selectedModels.replaceChildren(...selected().map(comparisonModelCard));
       const pair = selectedPair();
-      summary.textContent = comparisonText(pair, comparisonSelection);
+      const detail = document.createElement("p");
+      detail.textContent = comparisonText(pair, comparisonSelection);
+      summary.replaceChildren(summaryHeading, detail);
+      changeMap.replaceWith(
+        (changeMap = comparisonChangeMap(pair, selected())),
+      );
       discordant.replaceChildren();
       if (pair.overlap === null) {
         overlap.replaceChildren(sampleOverlapFigure(pair, comparisonSelection));
@@ -2095,6 +2227,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     };
     const first = select("a"),
       second = select("b");
+    let changeMap = document.createElement("section");
     let focus;
     if (models.length > 2) {
       const label = document.createElement("label");
@@ -2160,6 +2293,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       compareHeading,
       controls,
       overlap,
+      changeMap,
       summary,
       selectedModels,
       discordant,

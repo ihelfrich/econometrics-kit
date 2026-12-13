@@ -374,6 +374,18 @@ selected models' fit-time coefficients, sample routes, diagnostics, and pair
 comparison after later data edits. It is a summary; the project ZIP remains
 the way to carry data, scripts, and software version for a clean rerun.
 
+The pair view now leads with a five-part change map: sample, outcome, design,
+weights, and inference. Each part names a detected difference, a recorded
+match, or missing evidence, with text as well as color. The full exclusion
+and assumption narrative remains available under “Full comparison record.”
+The map reads the same fit-time pair and model records as the narrative and
+JSON; it does not recompute an estimator or infer a causal effect from a
+matched label. A matching predictor fingerprint can collide, and individual
+coefficient intervals are not intervals for the difference between fits.
+The browser checks cover partial and zero overlap, pair switching, the
+expanded narrative, phone layout, and accessibility. The presentation is a
+draft candidate, not a demonstrated improvement from user observation.
+
 When the two fits use different source rows, the pairwise summary now reads
 the other fit's recorded exclusion mask for each row used only by the first.
 It separates command restrictions, missing panel or absorbed IDs, missing

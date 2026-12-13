@@ -502,9 +502,9 @@
 .console-compare-workspace {
   margin-top: 18px;
   padding: 14px;
-  border: 1px solid var(--pane-edge);
-  border-radius: 8px;
-  background: var(--accent-soft);
+  border: 1px solid var(--ink);
+  border-top: 5px solid var(--flash);
+  background: var(--paper);
 }
 .console-compare-jump {
   min-height: 44px;
@@ -725,8 +725,75 @@
   line-height: 1.45;
 }
 .console-compare-summary {
-  margin: 13px 0;
+  margin: 0 0 13px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   line-height: 1.6;
+}
+.console-compare-summary > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.console-compare-summary > summary:focus-visible {
+  outline: 3px solid var(--analysis);
+  outline-offset: 2px;
+}
+.console-compare-summary > p {
+  margin: 0 0 12px;
+}
+.console-compare-change-map {
+  margin: 12px 0 14px;
+}
+.console-compare-change-map h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.console-compare-change-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 7px;
+  margin: 0;
+}
+.console-compare-change-list > div {
+  min-width: 0;
+  padding: 9px 10px 11px;
+  border: 1px solid var(--ink);
+  border-top: 4px solid var(--ink);
+  background: var(--white);
+}
+.console-compare-change-list > div[data-state="changed"] {
+  border-top-color: var(--accent);
+}
+.console-compare-change-list > div[data-state="unknown"] {
+  border-top-color: var(--line);
+}
+.console-compare-change-list dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-weight: 800;
+}
+.console-compare-change-list dt span {
+  color: var(--muted);
+  font: 700 10px/1.3 var(--mono);
+}
+.console-compare-change-list [data-state="changed"] dt span {
+  color: var(--accent-dark);
+}
+.console-compare-change-list [data-state="same"] dt span {
+  color: var(--analysis);
+}
+.console-compare-change-list dd {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .console-compare-discordant {
   display: grid;
