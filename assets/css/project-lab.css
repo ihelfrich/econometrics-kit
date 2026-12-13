@@ -9,6 +9,13 @@
   margin: 0 0 8px;
   letter-spacing: -0.1px;
 }
+.project-layout .lab-heading > div > p {
+  font-size: 14px;
+  color: var(--lab-quiet);
+  max-width: 680px;
+  margin: 0;
+  line-height: 1.65;
+}
 .project-layout code,
 .project-layout pre,
 .project-editor,
@@ -40,6 +47,34 @@
 }
 .project-howto {
   border-left: 3px solid var(--green);
+}
+.project-howto summary {
+  cursor: pointer;
+  color: var(--green-dark);
+  font-size: 14px;
+  font-weight: 600;
+}
+.project-howto[open] summary {
+  margin-bottom: 10px;
+}
+.project-open-step {
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  background: var(--green);
+  color: var(--white);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.project-open-step:hover {
+  background: var(--green-dark);
+}
+.project-open-step:focus-visible {
+  outline: 3px solid var(--green-dark);
+  outline-offset: 3px;
 }
 .project-howto p,
 .project-take > p,
@@ -230,7 +265,7 @@
 }
 .project-stepper button[data-state="worked"] {
   background: var(--mint);
-  border-color: #8aa3dc;
+  border-color: var(--green);
   border-style: dashed;
 }
 .project-stepper button[data-state="open"] {
@@ -238,7 +273,7 @@
   border-color: #c79a3d;
 }
 .project-stepper button[aria-current="step"] {
-  box-shadow: 0 0 0 3px #1f50cd40;
+  box-shadow: 0 0 0 3px #185f4a40;
   border-color: var(--green);
   color: var(--green-dark);
 }
@@ -285,8 +320,8 @@
   margin: 0 0 11px;
 }
 .project-decision {
-  background: #f6f8fc;
-  border-left: 3px solid #8aa3dc;
+  background: var(--mint);
+  border-left: 3px solid var(--green);
   padding: 10px 13px;
   border-radius: 0 4px 4px 0;
 }

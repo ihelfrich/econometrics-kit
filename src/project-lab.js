@@ -996,7 +996,13 @@ function exportText() {
   });
 }
 
+function renderOpenStep() {
+  document.querySelector(".project-open-step").textContent =
+    `Open step ${state.step + 1} ↓`;
+}
+
 function render() {
+  renderOpenStep();
   renderBusy();
   renderSource();
   renderStepper();
@@ -1022,6 +1028,7 @@ function goTo(index, focus = true) {
   state.editors[step.id] = $("step-editor").value;
   state.step = Math.min(LAB_STEPS.length - 1, Math.max(0, index));
   save();
+  renderOpenStep();
   renderStepper();
   renderStep();
   if (focus) {

@@ -58,6 +58,9 @@ test("every step completes with its worked lines, and the session comes back aft
     await expect(page.locator("#step-kicker")).toContainText(
       `Step ${number} of 12`,
     );
+    await expect(page.locator(".project-open-step")).toHaveText(
+      `Open step ${number} ↓`,
+    );
     await useWorked(page);
     await runStep(page);
     await expect(page.locator("#step-verdict")).toHaveClass(/is-done/);
@@ -441,6 +444,12 @@ test("at 360 pixels the lab fits, its shortcuts work and it passes an accessibil
   expect(await overflow(page)).toBe(0);
   const audit = await new AxeBuilder({ page }).analyze();
   expect(audit.violations).toEqual([]);
+  await expect(page.locator(".project-howto")).not.toHaveAttribute("open", "");
+  await page.locator(".project-howto summary").click();
+  await expect(page.locator(".project-howto")).toHaveAttribute("open", "");
+  await page.locator(".project-howto summary").click();
+  await page.locator(".project-open-step").click();
+  await expect(page.locator("#project-step")).toBeFocused();
   await expect(page.locator(".lab-mobile-nav")).toBeVisible();
   await page.locator('.lab-mobile-nav [data-jump="project-step"]').click();
   await expect(page.locator("#project-step")).toBeFocused();

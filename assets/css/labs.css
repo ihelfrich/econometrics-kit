@@ -984,17 +984,17 @@
     right: 0;
     padding: 5px 12px max(7px, env(safe-area-inset-bottom));
     background: #fff;
-    border-top: 1px solid #ccd6e6;
-    box-shadow: 0 -3px 12px #17293f08;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -3px 12px #173a2b0d;
     z-index: 20;
   }
   .lab-mobile-nav button {
     min-height: 40px;
-    color: #234b9e;
+    color: var(--green-dark);
     font-size: 12px;
   }
   .lab-mobile-nav button + button {
-    border-left: 1px solid #e0e6f0;
+    border-left: 1px solid var(--line);
   }
   .experiment-controls,
   #coefficient-comparison {
