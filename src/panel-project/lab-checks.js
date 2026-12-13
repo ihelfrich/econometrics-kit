@@ -133,6 +133,9 @@ function asker(session) {
         b: Object.fromEntries(
           coefficients.map((name) => [name, ask.number(`_b[${name}]`)]),
         ),
+        se: Object.fromEntries(
+          coefficients.map((name) => [name, ask.number(`_se[${name}]`)]),
+        ),
       };
     },
     /**
@@ -976,6 +979,7 @@ const REPORT = {
         "Model",
         "What it is",
         "Chair proxy",
+        "Chair SE",
         "Firm-years",
         "N vs baseline",
         "Inference",
@@ -984,6 +988,7 @@ const REPORT = {
         name,
         what,
         fixed3(f[name].b.dual_proxy),
+        fixed3(f[name].se?.dual_proxy),
         f[name].N === null ? "." : count(f[name].N),
         sampleChange(f[name].N),
         inference(f[name]),

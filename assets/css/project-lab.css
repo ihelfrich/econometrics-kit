@@ -813,7 +813,8 @@
     background: var(--surface-muted);
     font-weight: 700;
   }
-  .project-report-models tbody td:nth-child(2) {
+  .project-report-models tbody td:nth-child(2),
+  .project-report-models tbody td:last-child {
     grid-column: 1 / -1;
   }
   .project-report-models tbody td {

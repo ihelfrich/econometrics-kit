@@ -178,12 +178,30 @@ test("the worked version of every step passes its checks, and the session carrie
     "N vs baseline",
     "Inference",
   ]);
+  assert.equal(reports.robustness.head[3], "Chair SE");
+  assert.ok(
+    reports.robustness.rows.every(
+      (row) => Number.isFinite(Number(row[3])) && Number(row[3]) > 0,
+    ),
+  );
+  // Stata 17's five cluster-robust chair SEs on these exact panel bytes.
+  const nativeSE = [0.0454347, 0.0342608, 0.0676543, 0.0452954, 0.0454533];
+  const fitted = gatherFacts(session, "robustness", []);
+  for (const [index, name] of [
+    "baseline",
+    "firm_fe",
+    "all_fees",
+    "date_screen",
+    "uncapped",
+  ].entries()) {
+    assert.ok(Math.abs(fitted[name].se.dual_proxy - nativeSE[index]) < 1e-6);
+  }
   assert.deepEqual(
-    reports.robustness.rows.map((row) => row[4]),
+    reports.robustness.rows.map((row) => row[5]),
     ["Same count", "Same count", "+518", "−247", "Same count"],
   );
   assert.deepEqual(
-    reports.robustness.rows.map((row) => row[5]),
+    reports.robustness.rows.map((row) => row[6]),
     [
       "firmid (675 clusters)",
       "firmid (675 clusters)",

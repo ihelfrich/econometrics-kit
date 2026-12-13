@@ -147,6 +147,7 @@ test("every step completes with its worked lines, and the session comes back aft
   await expect(page.locator("#step-report thead")).toContainText(
     "N vs baseline",
   );
+  await expect(page.locator("#step-report thead")).toContainText("Chair SE");
   await expect(page.locator("#step-report thead")).toContainText("Inference");
   await expect(page.locator("#step-report tbody")).toContainText("+518");
   await expect(page.locator("#step-report tbody")).toContainText(
