@@ -45,6 +45,36 @@ test("the legacy content-library navigation carries the new name and mark", asyn
   ).toContain("econometrics-kit-mark.svg");
 });
 
+test("phone navigation exposes and operates its overflow control", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["/Console/", "/Labs/Project/"]) {
+    await page.goto(route);
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    const more = page.getByRole("button", {
+      name: "Show more navigation links",
+    });
+    await expect(more, route).toBeVisible();
+    const navBox = await nav.boundingBox();
+    const buttonBox = await more.boundingBox();
+    expect(navBox.x + navBox.width, route).toBeLessThanOrEqual(buttonBox.x);
+    const before = await nav.evaluate((element) => element.scrollLeft);
+    await more.click();
+    await expect
+      .poll(() => nav.evaluate((element) => element.scrollLeft))
+      .toBeGreaterThan(before);
+    await expect(
+      page.getByRole("button", { name: "Show earlier navigation links" }),
+    ).toBeVisible();
+    await expect(
+      nav.getByRole("link", { name: "Saved work" }),
+    ).toBeInViewport();
+  }
+  await page.setViewportSize({ width: 1100, height: 844 });
+  await expect(page.locator(".app-nav-more")).toBeHidden();
+});
+
 test("the main tools and reference share a palette and a usable Console route on phones", async ({
   page,
 }) => {

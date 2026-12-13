@@ -2313,8 +2313,12 @@ dialog .reference-group {
 /* Keep the same one-row route between Practice, Console and the reference
    areas on phones. A visible scroll bar signals that more destinations follow. */
 @media (max-width: 720px) {
+  .app-header {
+    position: relative;
+  }
   .app-header nav {
     height: 44px;
+    width: calc(100% - 44px);
     min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -2322,10 +2326,31 @@ dialog .reference-group {
     overscroll-behavior-inline: contain;
     scrollbar-width: thin;
     white-space: nowrap;
+    scrollbar-color: var(--flash) transparent;
   }
   .app-header nav a {
     flex: 0 0 auto;
     white-space: nowrap;
+  }
+  .app-nav-more {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--flash);
+    border-radius: 2px;
+    background: var(--ink);
+    color: var(--flash);
+    font-size: 20px;
+    line-height: 1;
+  }
+  .app-nav-more:hover {
+    background: var(--flash);
+    color: var(--ink);
   }
 }
 

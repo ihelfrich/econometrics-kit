@@ -6,7 +6,8 @@ structure, where a color overlay becomes easy to see. It does not use Stamen
 tiles, artwork, or branding. Dark navigation, clear rules, and restrained
 surfaces organize dense empirical work. Vermilion identifies actions and
 selected evidence; yellow marks progress, active navigation, and brief points
-of emphasis. A small halftone field and print-offset edge on the home preview
+of emphasis. Ultramarine identifies model analysis without making the whole
+interface blue. A small halftone field and print-offset edge on the home preview
 add energy without competing with axes, labels, or results. Color should carry
 a specific change in meaning or clearly frame a working surface.
 
@@ -23,6 +24,7 @@ tool stylesheet (`learn.css`) and content-library stylesheet (`site.css`).
 | Strong action        | `--accent-dark` | `#8e2f16` | Hover and pressed controls                  |
 | Quiet action         | `--accent-soft` | `#fce8de` | Selected rows and restrained emphasis       |
 | Brief highlight      | `--flash`       | `#ffca4b` | Active navigation and the home headline     |
+| Model analysis       | `--analysis`    | `#284f9b` | Model state and equations, with text labels  |
 | Boundary             | `--line`        | `#b9bdc1` | Dividers and input borders                  |
 | Warning              | `--warning`     | `#80520b` | Actual cautions                             |
 | Error                | `--red`         | `#a32927` | Failed operations and invalid input         |
@@ -35,6 +37,13 @@ exclusion, warning, and comparison states identifiable with text, shape, or
 position as well. The Night Results choice now uses a charcoal scheme with
 yellow commands and light numeric text, and a
 saved `classic` Results preference still opens as Night Results.
+
+Console and lab headings share a charcoal, yellow, and vermilion rule with a
+quiet observation-dot field. The model step uses the analysis color; the data
+step retains the structural rule, and the project step uses the save signal.
+On phones, a visible navigation button moves through overflowed routes. Its
+accessible label identifies which direction it will reveal; swiping and
+keyboard scrolling remain available.
 
 The Console's first-run Results guide sits in the result surface, disappears
 as soon as output arrives, and remains readable on a narrow screen. In the

@@ -3360,7 +3360,50 @@ th[aria-sort="descending"] .browse-sort::after {
 .console-window[data-scheme="night"] .console-empty-state li b {
   color: var(--flash);
 }
+.console-heading {
+  position: relative;
+  isolation: isolate;
+  padding: 25px 0 16px;
+  border-bottom: 2px solid var(--ink);
+  background: linear-gradient(
+      90deg,
+      var(--ink) 0 72%,
+      var(--flash) 72% 88%,
+      var(--accent) 88% 100%
+    )
+    top / 100% 5px no-repeat;
+}
+.console-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px 0 0 auto;
+  width: min(24%, 260px);
+  background: radial-gradient(var(--ink) 0.7px, transparent 1px) 0 0 / 11px 11px;
+  opacity: 0.16;
+  pointer-events: none;
+}
+.console-heading h1 {
+  font-size: clamp(30px, 3.1vw, 42px);
+  font-weight: 780;
+  letter-spacing: -1.6px;
+}
+.console-session-step:nth-child(2) {
+  border-top-color: var(--analysis);
+}
+.console-session-step:nth-child(2) .console-session-step-number {
+  color: var(--analysis);
+}
+.console-session-project {
+  border-top-color: var(--flash);
+}
 @media (max-width: 600px) {
+  .console-heading {
+    display: block;
+  }
+  .console-heading > p {
+    margin-top: 3px;
+  }
   #console-output:empty {
     height: 270px;
   }

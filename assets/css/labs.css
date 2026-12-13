@@ -1229,6 +1229,34 @@
 .lab-heading {
   border-bottom: 2px solid var(--rule-strong);
   padding-bottom: 22px;
+  padding-top: 26px;
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+      90deg,
+      var(--ink) 0 72%,
+      var(--flash) 72% 88%,
+      var(--accent) 88% 100%
+    )
+    top / 100% 5px no-repeat;
+}
+.lab-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px 0 0 auto;
+  width: min(24%, 260px);
+  background: radial-gradient(var(--ink) 0.7px, transparent 1px) 0 0 / 11px 11px;
+  opacity: 0.16;
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .lab-app .app-header nav {
+    width: calc(100% - 44px);
+  }
+  .lab-app .app-nav-more {
+    bottom: 4px;
+  }
 }
 .lab-switcher {
   border-bottom-color: var(--rule-strong);
