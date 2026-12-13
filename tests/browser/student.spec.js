@@ -51,6 +51,33 @@ test("homepage preview shows verified examples and leads to the workspace", asyn
   page,
 }) => {
   await page.goto("/");
+  const points = page.locator("#preview-result .preview-point");
+  await expect(points).toHaveCount(22);
+  await points.first().click();
+  await expect(page.locator("#preview-reading")).toHaveText(
+    "Observation 1: 2 weekly study hours, exam score 48.",
+  );
+  await expect(points.first()).toHaveAttribute("tabindex", "0");
+  await page.keyboard.press("ArrowRight");
+  await expect(points.nth(1)).toBeFocused();
+  await expect(page.locator("#preview-reading")).toHaveText(
+    "Observation 2: 3 weekly study hours, exam score 59.",
+  );
+  expect(
+    await points.evaluateAll(
+      (marks) => marks.filter((mark) => mark.tabIndex === 0).length,
+    ),
+  ).toBe(1);
+  await points.nth(17).click();
+  await expect(page.locator("#preview-reading")).toHaveText(
+    "Observation 18: 10 weekly study hours, exam score 94.",
+  );
+  await expect(points.nth(17)).toHaveClass(/is-selected/);
+  await page.keyboard.press("Home");
+  await page.keyboard.press(" ");
+  await expect(page.locator("#preview-reading")).toHaveText(
+    "Observation 1: 2 weekly study hours, exam score 48.",
+  );
   await page.locator('[data-preview="regress"]').click();
   await expect(page.locator("#preview-result")).toContainText("5.277");
   await page.locator('[data-preview="summarize"]').click();

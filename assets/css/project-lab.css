@@ -169,7 +169,7 @@
   color: var(--warning);
 }
 .project-preflight tr.is-ok td:last-child {
-  color: #285c49;
+  color: var(--accent-dark);
 }
 
 /* ----- tables ----- */

@@ -4,6 +4,7 @@
 // rules and its "(bin=..., start=..., width=...)" line is compared with
 // installed Stata. The drawing itself is this site's own.
 import { least, greatest } from "./extremes.js";
+import { GRAPH_SERIES } from "./graph-palette.js";
 import { StataError } from "./errors.js";
 import { applyFormat } from "./format.js";
 import { optionItems, splitAtComma } from "./syntax.js";
@@ -40,7 +41,7 @@ import {
 let WIDTH = 640,
   HEIGHT = 460;
 const PLOT = { left: 72, right: 24, top: 44, bottom: 64 },
-  COLORS = ["#1a476f", "#90353b", "#55752f", "#e37e00", "#6e8e84", "#c10534"];
+  COLORS = GRAPH_SERIES;
 /** The lengths of the plot's axes, in pixels, of a graph with no subtitle,
  * note or caption: the category axis of graph bar and box runs across the
  * width, that of graph hbar down the height. */

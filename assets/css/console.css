@@ -191,7 +191,7 @@
   background: rgba(40, 79, 123, 0.22);
 }
 .hl-comment {
-  color: #5d6b5f;
+  color: var(--muted);
   font-style: italic;
 }
 .hl-command {
@@ -795,11 +795,9 @@
 }
 .console-interval-whisker,
 .console-interval-cap {
-  stroke: var(--accent);
   stroke-width: 2;
 }
 .console-interval-point {
-  fill: var(--accent);
   stroke: var(--pane);
   stroke-width: 2;
 }

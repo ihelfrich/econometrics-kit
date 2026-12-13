@@ -4,6 +4,7 @@
 // no other page reads, and the files the student adds in this browser's
 // IndexedDB.
 import { COMMANDS } from "./runtime/commands.js";
+import { GRAPH_SERIES } from "./runtime/graph-palette.js";
 import { readableBytes } from "./runtime/values.js";
 import { LIBRARY } from "./console-datasets.js";
 import { createConsoleSession, missingFile } from "./console-session.js";
@@ -857,7 +858,8 @@ function showCoefficientIntervals(models, term) {
     for (const [index, row] of rows.entries()) {
       const y = top + index * step,
         from = x(row.interval.lower),
-        to = x(row.interval.upper);
+        to = x(row.interval.upper),
+        color = GRAPH_SERIES[index % GRAPH_SERIES.length];
       svg.append(
         svgElement(
           "text",
@@ -878,6 +880,7 @@ function showCoefficientIntervals(models, term) {
           x2: to,
           y1: y,
           y2: y,
+          stroke: color,
           class: "console-interval-whisker",
         }),
         svgElement("line", {
@@ -885,6 +888,7 @@ function showCoefficientIntervals(models, term) {
           x2: from,
           y1: y - 5,
           y2: y + 5,
+          stroke: color,
           class: "console-interval-cap",
         }),
         svgElement("line", {
@@ -892,12 +896,14 @@ function showCoefficientIntervals(models, term) {
           x2: to,
           y1: y - 5,
           y2: y + 5,
+          stroke: color,
           class: "console-interval-cap",
         }),
         svgElement("circle", {
           cx: x(row.estimate),
           cy: y,
           r: 5,
+          fill: color,
           class: "console-interval-point",
         }),
       );
@@ -917,13 +923,12 @@ function showCoefficientIntervals(models, term) {
         colors.getPropertyValue(name).trim() || fallback,
       ink = color("--ink", "#182434"),
       muted = color("--muted", "#5a687a"),
-      blue = color("--accent", "#1f50cd"),
       paper = color("--pane", "#fff"),
       height = wide.viewBox.baseVal.height,
       style = svgElement(
         "style",
         {},
-        `text{font-family:Arial,sans-serif}.console-interval-axis,.console-interval-zero{stroke:${muted};stroke-width:1}.console-interval-zero{stroke-dasharray:3 3}.console-interval-tick,.console-interval-sample{fill:${muted};font-size:11px}.console-interval-name{fill:${ink};font-size:12px}.console-interval-whisker,.console-interval-cap{stroke:${blue};stroke-width:2}.console-interval-point{fill:${blue};stroke:${paper};stroke-width:2}`,
+        `text{font-family:Arial,sans-serif}.console-interval-axis,.console-interval-zero{stroke:${muted};stroke-width:1}.console-interval-zero{stroke-dasharray:3 3}.console-interval-tick,.console-interval-sample{fill:${muted};font-size:11px}.console-interval-name{fill:${ink};font-size:12px}.console-interval-whisker,.console-interval-cap{stroke-width:2}.console-interval-point{stroke:${paper};stroke-width:2}`,
       );
     copy.setAttribute("xmlns", SVG_NS);
     copy.setAttribute("width", "680");
