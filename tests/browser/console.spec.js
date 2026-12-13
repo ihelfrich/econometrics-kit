@@ -198,7 +198,19 @@ test("A fitted model can be inspected from Results without storing it", async ({
   ).toBeLessThan(150);
   await expect(page.locator("#console-model-audit")).toBeVisible();
   await expect(page.locator("#console-model-audit")).toContainText("regress");
+  await expect(page.locator("#console-model-audit h3")).toHaveText(
+    "Fitted model",
+  );
+  await expect(page.locator(".console-model-fit-data")).not.toHaveAttribute(
+    "open",
+  );
+  await expect(page.locator(".console-compare-method-note")).toHaveCount(0);
+  await expect(page.locator("#console-model-tools")).toBeHidden();
   await expect(page.locator("#console-coefficient-table")).toContainText("x");
+  await page.locator(".console-model-fit-data > summary").click();
+  await expect(page.locator(".console-model-fit-data")).toContainText(
+    "Predictor fingerprint at fit",
+  );
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -480,6 +492,9 @@ estimates store late`);
   await expect(summary).toContainText(
     "late and shifted: 9 shared observations; 0 only in late; 3 only in shifted",
   );
+  await expect(
+    page.locator(".console-compare-method-note"),
+  ).not.toHaveAttribute("open");
   await expect(page.locator(".console-sample-overlap dt")).toHaveText([
     "Only late",
     "Shared",

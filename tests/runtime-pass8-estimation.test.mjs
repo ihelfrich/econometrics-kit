@@ -954,27 +954,37 @@ test("panel-constant aweights: fixed-effects predictions match Stata 17", () => 
   // Stata 19 MP under version 17: 20 observations, four balanced panels,
   // xtreg y x [aw=w], fe; predict xbhat/uhat/ehat/xbuhat, xb/u/e/xbu.
   // The CSV records the input data and the four Stata predictions.
-  const lines = fs.readFileSync(
-    new URL("./fixtures/panel-weighted-predictions-stata17.csv", import.meta.url),
-    "utf8",
-  ).trim().split("\n");
+  const lines = fs
+    .readFileSync(
+      new URL(
+        "./fixtures/panel-weighted-predictions-stata17.csv",
+        import.meta.url,
+      ),
+      "utf8",
+    )
+    .trim()
+    .split("\n");
   const columns = lines.shift().split(",");
   const reference = lines.map((line) =>
-    Object.fromEntries(line.split(",").map((value, j) => [columns[j], Number(value)])),
+    Object.fromEntries(
+      line.split(",").map((value, j) => [columns[j], Number(value)]),
+    ),
   );
-  const s = run([
-    "clear",
-    "input double id t x y w",
-    ...reference.map(({ id, t, x, y, w }) => `${id} ${t} ${x} ${y} ${w}`),
-    "end",
-    "xtset id t",
-    "xtreg y x [aw=w], fe",
-    "predict double xbhat, xb",
-    "predict double uhat, u",
-    "predict double ehat, e",
-    "predict double xbuhat, xbu",
-  ].join("\n"));
-  close(s.estimates.b[0], .654820209372504, 3e-8);
+  const s = run(
+    [
+      "clear",
+      "input double id t x y w",
+      ...reference.map(({ id, t, x, y, w }) => `${id} ${t} ${x} ${y} ${w}`),
+      "end",
+      "xtset id t",
+      "xtreg y x [aw=w], fe",
+      "predict double xbhat, xb",
+      "predict double uhat, u",
+      "predict double ehat, e",
+      "predict double xbuhat, xbu",
+    ].join("\n"),
+  );
+  close(s.estimates.b[0], 0.654820209372504, 3e-8);
   close(s.estimates.b[1], 1.75318678864002, 3e-8);
   for (const name of ["xbhat", "uhat", "ehat", "xbuhat"])
     reference.forEach((row, i) =>

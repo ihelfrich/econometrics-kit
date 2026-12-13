@@ -844,6 +844,23 @@
 .console-model-command {
   margin: 4px 0 7px;
 }
+.console-model-fit-data {
+  margin: 8px 0 4px;
+  font-size: 12px;
+}
+.console-model-fit-data > summary,
+.console-compare-method-note > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.console-compare-method-note {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.console-compare-method-note > p {
+  line-height: 1.55;
+}
 .console-model-command summary {
   cursor: pointer;
   font-weight: 600;

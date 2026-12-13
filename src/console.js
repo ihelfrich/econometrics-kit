@@ -999,7 +999,8 @@ function showCoefficients() {
   root.replaceChildren();
   root.tabIndex = names.length ? 0 : -1;
   showCoefficientIntervals(models, plottedTerm);
-  $("console-model-tools").hidden = names.length === 0;
+  $("console-model-tools").hidden =
+    names.length === 0 || (models.length === 1 && names.length <= 8 && !filter);
   if (!names.length) return;
   const table = document.createElement("table"),
     caption = document.createElement("caption"),
@@ -1008,7 +1009,10 @@ function showCoefficients() {
     heading = document.createElement("tr"),
     body = document.createElement("tbody");
   description.className = "console-model-table-description";
-  description.textContent = `${focusComparison && comparisonSelection ? `Focused on ${comparisonSelection.join(" and ")}. ` : ""}Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Inspect each specification for coefficient scale and convergence. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}${plotTerms.size ? " Select Plot beside a term to compare its intervals." : ""}`;
+  description.textContent =
+    models.length === 1
+      ? `Fit-time coefficients (standard errors) and 95% intervals where supported.${matching.length > shown.length ? ` Showing ${shown.length} of ${matching.length} terms; narrow the search to see more.` : ""}`
+      : `${focusComparison && comparisonSelection ? `Focused on ${comparisonSelection.join(" and ")}. ` : ""}Fit-time coefficients (standard errors) and 95% t or normal intervals where supported. Inspect each specification for coefficient scale and convergence. ${matching.length > shown.length ? `Showing ${shown.length} of ${matching.length} matching terms; narrow the search to see more.` : `${matching.length} matching ${matching.length === 1 ? "term" : "terms"}.`}${plotTerms.size ? " Select Plot beside a term to compare its intervals." : ""}`;
   caption.className = "sr-only";
   caption.textContent = description.textContent;
   table.append(caption);
@@ -1442,7 +1446,7 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
   if (models.length > 3 && previousModelCount <= 3) focusComparison = true;
   previousModelCount = models.length;
   const heading = document.createElement("h3");
-  heading.textContent = "Specifications";
+  heading.textContent = models.length === 1 ? "Fitted model" : "Specifications";
   const list = document.createElement("ul");
   list.className = "console-model-list";
   for (const [modelIndex, model] of models.entries()) {
@@ -1569,18 +1573,26 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
       summary.textContent = `Input weights at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations, before estimator scaling.`;
       item.append(summary);
     }
-    if (model.outcomeValueSummary) {
-      const held = model.outcomeValueSummary,
-        summary = document.createElement("p"),
-        format = (value) =>
-          value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
-      summary.textContent = `Outcome at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations.`;
-      item.append(summary);
-    }
-    if (model.designFingerprintColumns !== null) {
-      const summary = document.createElement("p");
-      summary.textContent = `Predictor fingerprint at fit: ${model.designFingerprintColumns} realized design ${model.designFingerprintColumns === 1 ? "column" : "columns"}.`;
-      item.append(summary);
+    if (model.outcomeValueSummary || model.designFingerprintColumns !== null) {
+      const details = document.createElement("details"),
+        summary = document.createElement("summary");
+      details.className = "console-model-fit-data";
+      summary.textContent = "Fit-time outcome and design";
+      details.append(summary);
+      if (model.outcomeValueSummary) {
+        const held = model.outcomeValueSummary,
+          note = document.createElement("p"),
+          format = (value) =>
+            value.toLocaleString("en-US", { maximumSignificantDigits: 6 });
+        note.textContent = `Outcome at fit: ${format(held.minimum)} to ${format(held.maximum)} across ${held.distinctRows.toLocaleString("en-US")} distinct source observations.`;
+        details.append(note);
+      }
+      if (model.designFingerprintColumns !== null) {
+        const note = document.createElement("p");
+        note.textContent = `Predictor fingerprint at fit: ${model.designFingerprintColumns} realized design ${model.designFingerprintColumns === 1 ? "column" : "columns"}.`;
+        details.append(note);
+      }
+      item.append(details);
     }
     for (const message of model.warnings ?? []) {
       const warning = document.createElement("p");
@@ -1968,9 +1980,16 @@ function showModelAudit(audit = { models: [], comparisons: [] }) {
     specifications.append(summary, heading, list);
     root.append(specifications);
   } else root.append(heading, list);
-  const note = document.createElement("p");
-  note.textContent = `Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged. Differing predictor fingerprints establish changed fit-time design values; matching fingerprints cannot prove equality because hashes can collide.${models.some((model) => model.command === "xtreg") ? " Within, between, and overall panel R² summarize different variation; compare like measures and samples." : ""}`;
-  root.append(note);
+  if (comparisons.length) {
+    const details = document.createElement("details"),
+      summary = document.createElement("summary"),
+      note = document.createElement("p");
+    details.className = "console-compare-method-note";
+    summary.textContent = "How sample and design comparisons work";
+    note.textContent = `Overlap counts distinct source rows used when each model was fitted. Reported N can differ with frequency weights. A sample change can move a coefficient even when the specification is unchanged. Differing predictor fingerprints establish changed fit-time design values; matching fingerprints cannot prove equality because hashes can collide.${models.some((model) => model.command === "xtreg") ? " Within, between, and overall panel R² summarize different variation; compare like measures and samples." : ""}`;
+    details.append(summary, note);
+    root.append(details);
+  }
   showCoefficients();
 }
 function jumpToModels() {
