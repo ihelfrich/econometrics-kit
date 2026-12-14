@@ -568,7 +568,7 @@
 .lab-console-actions #lab-console-status:empty {
   display: none;
 }
-@media (max-width: 720px) {
+@media (max-width: 850px) {
   .lab-console-bridge {
     align-items: stretch;
     flex-direction: column;
