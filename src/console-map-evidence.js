@@ -1,4 +1,113 @@
 import { sampleStageSteps } from "./console-model-audit.js";
+import { KINDS, linesOf, stepOf } from "./console-map-model.js";
+
+const MAX_PORTABLE_COEFFICIENTS = 64;
+
+// The portable record contains summaries, not live model objects or row data.
+// A full result can have thousands of terms; the Results log and clean rerun
+// carry the complete output while this bounded record keeps the Map readable.
+export function portableMapFits(map, fits, states) {
+  return [...fits].flatMap(([stepId, fit]) => {
+    const step = stepOf(map, stepId);
+    if (!step || !KINDS[step.kind].model || states.get(stepId) !== "done")
+      return [];
+    return [
+      {
+        stepId,
+        mapCommand: linesOf(step).join("\n"),
+        fit: {
+          command: fit.command,
+          estimator: fit.estimator,
+          outcome: fit.outcome,
+          observations: fit.observations,
+          covariance: fit.covariance,
+          clusters: fit.clusters,
+          reference: fit.reference,
+          weight: fit.weight,
+          weightExpression: fit.weightExpression,
+          coefficientScale: fit.coefficientScale,
+          warningCount: fit.warnings?.length ?? 0,
+          warnings: fit.warnings?.slice(0, 20) ?? [],
+          fit: fit.fit,
+          convergence: fit.convergence,
+          sampleAudit: fit.sampleAudit,
+          coefficientCount: fit.coefficients?.length ?? 0,
+          coefficients:
+            fit.coefficients?.slice(0, MAX_PORTABLE_COEFFICIENTS) ?? [],
+        },
+      },
+    ];
+  });
+}
+
+const shortText = (value, limit = 4000) =>
+  typeof value === "string" && value.length <= limit;
+const count = (value) =>
+  value === null || (Number.isSafeInteger(value) && value >= 0);
+const finiteOrNull = (value) => value === null || Number.isFinite(value);
+
+export function validPortableMapFits(records, map) {
+  if (!Array.isArray(records) || records.length > map.steps.length)
+    return false;
+  const ids = new Set();
+  return records.every((record) => {
+    if (!record || typeof record !== "object" || Array.isArray(record))
+      return false;
+    const { stepId, mapCommand, fit } = record;
+    const step = stepOf(map, stepId);
+    const requested = String(step?.fields.command ?? "")
+      .trim()
+      .split(/[\s,]+/)[0];
+    if (
+      !Number.isSafeInteger(stepId) ||
+      ids.has(stepId) ||
+      !step ||
+      !KINDS[step.kind].model ||
+      mapCommand !== linesOf(step).join("\n") ||
+      !fit ||
+      !shortText(fit.command, 120) ||
+      (requested && fit.command.trim().split(/[\s,]+/)[0] !== requested) ||
+      !shortText(fit.estimator, 120) ||
+      !shortText(fit.outcome, 200) ||
+      fit.outcome !== String(step.fields.outcome ?? "").trim() ||
+      !count(fit.observations) ||
+      !shortText(fit.covariance, 200) ||
+      !count(fit.clusters) ||
+      (fit.reference !== null && !shortText(fit.reference, 120)) ||
+      (fit.weight !== null && !shortText(fit.weight, 120)) ||
+      (fit.weightExpression !== null && !shortText(fit.weightExpression)) ||
+      (fit.coefficientScale !== null &&
+        !shortText(fit.coefficientScale, 120)) ||
+      !Array.isArray(fit.warnings) ||
+      !count(fit.warningCount) ||
+      fit.warnings.length > 20 ||
+      fit.warnings.length !== Math.min(fit.warningCount, 20) ||
+      !fit.warnings.every((message) => shortText(message)) ||
+      !count(fit.coefficientCount) ||
+      !Array.isArray(fit.coefficients) ||
+      fit.coefficients.length > MAX_PORTABLE_COEFFICIENTS ||
+      fit.coefficients.length !==
+        Math.min(fit.coefficientCount, MAX_PORTABLE_COEFFICIENTS) ||
+      !fit.coefficients.every(
+        (row) =>
+          row &&
+          shortText(row.term, 200) &&
+          shortText(row.status, 40) &&
+          finiteOrNull(row.estimate) &&
+          finiteOrNull(row.standardError) &&
+          (row.interval === null ||
+            (row.interval &&
+              Number.isFinite(row.interval.lower) &&
+              Number.isFinite(row.interval.upper) &&
+              row.interval.lower <= row.interval.upper)),
+      ) ||
+      (fit.sampleAudit !== null && !sampleRoute(fit))
+    )
+      return false;
+    ids.add(stepId);
+    return true;
+  });
+}
 
 // A Map step receives the worker's fit-time account immediately after it runs.
 // The active model can change later, so a previous step must never borrow the

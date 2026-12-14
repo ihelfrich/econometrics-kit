@@ -3893,6 +3893,7 @@ async function downloadProject() {
         replay,
         memoryNow.modelAudit,
         mapping ? map.snapshot() : null,
+        mapping ? map.evidence() : null,
       );
     } catch (error) {
       if (!replay || !/60 MB reopen limit/.test(error.message)) throw error;
@@ -3909,11 +3910,12 @@ async function downloadProject() {
         null,
         memoryNow.modelAudit,
         mapping ? map.snapshot() : null,
+        mapping ? map.evidence() : null,
       );
     }
     document.body.dataset.downloaded = String(bytes.length);
     hand(bytes, "analysis-project.zip", "application/zip");
-    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It includes entered commands, the analysis trail, ${mapping ? "the linked Map, " : ""}${memoryNow.modelAudit?.models?.length ? "a saved model audit, " : ""}and ${replay ? "a clean rerun you can verify after reopening" : "no clean rerun"}. ${replayNote}`;
+    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It includes entered commands, the analysis trail, ${mapping ? "the linked Map, " : ""}${mapping && map.evidence().length ? "read-only Map fit summaries, " : ""}${memoryNow.modelAudit?.models?.length ? "a saved model audit, " : ""}and ${replay ? "a clean rerun you can verify after reopening" : "no clean rerun"}. ${replayNote}`;
   } catch (error) {
     status.textContent = `Project ZIP was not downloaded: ${error.message} Your files are still listed in Data; download them individually there.`;
   }
@@ -3929,6 +3931,7 @@ let openedReplay = null,
   openedReplayHistory = "",
   openedModelAudit = null,
   openedMap = null,
+  openedMapEvidence = null,
   replayCheck = null;
 function showSavedModelAudit(snapshot) {
   const details = $("console-saved-model-audit"),
@@ -4302,6 +4305,7 @@ async function openProjectBytes(bytes) {
       replay,
       savedModelAudit,
       savedMap,
+      savedMapEvidence,
       engineVersion,
     } = readProjectZip(bytes);
     if (isRunning) await whenIdle();
@@ -4342,6 +4346,7 @@ async function openProjectBytes(bytes) {
     openedReplayHistory = enteredCommands;
     openedModelAudit = savedModelAudit;
     openedMap = savedMap;
+    openedMapEvidence = savedMapEvidence;
     showSavedModelAudit(savedModelAudit);
     verifyProject.hidden = !replay;
     showTrail(actionHistory);
@@ -4352,7 +4357,7 @@ async function openProjectBytes(bytes) {
         ? `Entered commands are in ${added.names.at(-1)}; review them before rerunning.`
         : "Entered commands remain in the ZIP but exceed the editor limit."
       : "";
-    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${savedMap ? "The linked Map can be opened separately; rerun it for fit-time details." : ""} ${actionHistory ? "The saved analysis trail is available below." : ""} ${savedModelAudit ? "The saved model audit is available below as a read-only snapshot." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
+    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${savedMap ? `The linked Map can be opened separately${savedMapEvidence ? " with read-only fit summaries" : ""}; rerun it for live fit-time details.` : ""} ${actionHistory ? "The saved analysis trail is available below." : ""} ${savedModelAudit ? "The saved model audit is available below as a read-only snapshot." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
     if (added.names.length) {
       const hasLabDrafts = scripts.some(
         (script) => script.name === "lab-editor-drafts.do",
@@ -4402,7 +4407,7 @@ $("console-project-inspect-data").addEventListener("click", () => {
   $("console-data-overview").click();
 });
 $("console-project-open-map").addEventListener("click", () => {
-  if (!openedMap || !map.load(openedMap)) {
+  if (!openedMap || !map.load(openedMap, openedMapEvidence)) {
     status.textContent =
       "The saved Map could not be opened. The current Map is unchanged.";
     return;
@@ -4415,9 +4420,9 @@ $("console-project-open-map").addEventListener("click", () => {
     next.textContent = "Run saved Map";
   }
   $("console-project-arrival-note").textContent = openedReplay
-    ? "The linked Map is open. Verify the recorded analysis separately, or run this Map to recreate its fit-time details. The previous Map is available from More."
-    : "The linked Map is open. Run it to recreate results and fit-time details. The previous Map is available from More.";
-  status.textContent = `The project's linked Map is open. Your previous Map is available from More${map.previousDurable() ? " after reopening" : " for this visit"}. Run this Map to recreate fit-time results and diagnostics.`;
+    ? `The linked Map is open${openedMapEvidence ? " with read-only fit summaries" : ""}. Verify the recorded analysis separately, or run this Map to recreate its fit-time details. The previous Map is available from More.`
+    : `The linked Map is open${openedMapEvidence ? " with read-only fit summaries" : ""}. Run it to recreate live results and fit-time details. The previous Map is available from More.`;
+  status.textContent = `The project's linked Map is open${openedMapEvidence ? " with read-only fit summaries" : ""}. Your previous Map is available from More${map.previousDurable() ? " after reopening" : " for this visit"}. Run this Map to recreate fit-time results and diagnostics.`;
 });
 $("console-project-file").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];

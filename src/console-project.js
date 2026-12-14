@@ -10,6 +10,7 @@ import {
   files as mapFiles,
   restore as restoreMap,
 } from "./console-map-model.js";
+import { validPortableMapFits } from "./console-map-evidence.js";
 import packageInfo from "../package.json" with { type: "json" };
 
 // These are the command prefixes accepted by the Console runtime. Keep the
@@ -61,6 +62,7 @@ function readme(
   hasReplay,
   hasModelAudit,
   hasMap,
+  hasMapEvidence,
 ) {
   const main = files.some((file) => file.name === "main.do")
     ? "main.do"
@@ -112,6 +114,11 @@ function readme(
     ...(hasMap
       ? ["  session/map.json              linked Map steps and their layout"]
       : []),
+    ...(hasMapEvidence
+      ? [
+          "  session/map-evidence.json     read-only fit summaries tied to Map steps",
+        ]
+      : []),
     ...(hasResults
       ? ["  session/results.log    results from the exported session"]
       : []),
@@ -133,6 +140,9 @@ function readme(
       : "",
     hasMap
       ? "The ZIP keeps the linked Map steps and layout. After importing it in\nConsole, choose Open saved Map to work with them. Run the Map to recreate\nfit-time diagnostic details. The previous browser Map remains in More."
+      : "",
+    hasMapEvidence
+      ? "The Map shows saved fit summaries from this export until you edit or run\nit. These are read-only records, not live estimates. Only the first 64\ncoefficient rows and 20 warnings per fit are included; the Results log may\nhold more. Rerun to recover exact row comparisons and observation diagnostics."
       : "",
     "",
     "The Console implements a documented subset of commands. It is designed",
@@ -203,6 +213,7 @@ export function projectZip(
   replay = null,
   modelAudit = null,
   mapDefinition = null,
+  mapEvidence = null,
 ) {
   if (typeof typed !== "string" || typed.includes("\0"))
     throw Error("Entered command history is not valid text.");
@@ -281,6 +292,21 @@ export function projectZip(
       }),
     });
   }
+  if (mapEvidence !== null) {
+    if (!savedMap || !validPortableMapFits(mapEvidence, savedMap))
+      throw Error("The saved Map fit summaries do not match its linked steps.");
+    if (mapEvidence.length)
+      entries.push({
+        name: "session/map-evidence.json",
+        data: JSON.stringify({
+          format: "econometrics-kit-map-evidence",
+          formatVersion: 1,
+          engineVersion: packageInfo.version,
+          capturedAt: now.toISOString(),
+          fits: mapEvidence,
+        }),
+      });
+  }
   entries.push({
     name: "session/project.json",
     data: JSON.stringify(
@@ -314,6 +340,7 @@ export function projectZip(
       !!replay?.manifest,
       !!savedModelAudit,
       !!savedMap,
+      !!mapEvidence?.length,
     ),
   });
   const archiveEntries = entries.map((entry) => ({
@@ -577,6 +604,28 @@ export function readProjectZip(bytes) {
     if (JSON.stringify(generated) !== JSON.stringify(scripts))
       throw Error("The saved Map disagrees with the project's do-files.");
   }
+  let savedMapEvidence = null;
+  const mapEvidenceBytes = contents.get(
+    "analysis-project/session/map-evidence.json",
+  );
+  if (mapEvidenceBytes) {
+    try {
+      savedMapEvidence = JSON.parse(decoder.decode(mapEvidenceBytes));
+    } catch {
+      throw Error("The saved Map fit summaries are unreadable.");
+    }
+    if (
+      !savedMap ||
+      savedMapEvidence?.format !== "econometrics-kit-map-evidence" ||
+      savedMapEvidence.formatVersion !== 1 ||
+      savedMapEvidence.engineVersion !== manifest.engineVersion ||
+      typeof savedMapEvidence.capturedAt !== "string" ||
+      savedMapEvidence.capturedAt.length > 40 ||
+      !Number.isFinite(Date.parse(savedMapEvidence.capturedAt)) ||
+      !validPortableMapFits(savedMapEvidence.fits, savedMap)
+    )
+      throw Error("The saved Map fit summaries have invalid entries.");
+  }
   return {
     scripts,
     files,
@@ -585,6 +634,7 @@ export function readProjectZip(bytes) {
     replay,
     savedModelAudit,
     savedMap,
+    savedMapEvidence,
     engineVersion: manifest.engineVersion,
   };
 }

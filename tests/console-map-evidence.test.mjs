@@ -3,9 +3,13 @@ import test from "node:test";
 import {
   compareMapFits,
   fitFromMemory,
+  portableMapFits,
   rowFlow,
   sampleRoute,
+  validPortableMapFits,
 } from "../src/console-map-evidence.js";
+import { build } from "../src/console-map-model.js";
+import { createConsoleSession } from "../src/console-session.js";
 
 test("Map accepts only the unstored current fit from a successful model step", () => {
   assert.equal(
@@ -112,4 +116,140 @@ test("Map comparison uses fit identities and respects coefficient scales", () =>
     compareMapFits(left, { ...right, coefficientScale: "log odds" }).changes,
     [],
   );
+});
+
+test("portable Map evidence is tied to exact model steps and labels truncated coefficients", () => {
+  const map = build([
+    "data",
+    { dataset: "schools" },
+    [
+      "model",
+      { command: "regress", outcome: "posttest", predictors: "treated" },
+    ],
+  ]);
+  const fit = {
+    command: "regress",
+    estimator: "regress",
+    outcome: "posttest",
+    observations: 480,
+    covariance: "conventional",
+    clusters: null,
+    reference: "t(478)",
+    weight: null,
+    weightExpression: null,
+    coefficientScale: "outcome units",
+    warnings: Array.from({ length: 25 }, (_, k) => `warning ${k}`),
+    fit: null,
+    convergence: null,
+    sampleAudit: {
+      kind: "regress",
+      rowsInMemory: 480,
+      selectedByCommand: 480,
+      completeCases: 480,
+      afterCluster: 480,
+      afterWeight: 480,
+      distinctUsed: 480,
+    },
+    coefficients: Array.from({ length: 70 }, (_, k) => ({
+      term: `x${k}`,
+      status: "estimated",
+      estimate: k,
+      standardError: 1,
+      interval: { lower: k - 2, upper: k + 2 },
+    })),
+  };
+  const evidence = portableMapFits(
+    map,
+    new Map([[2, fit]]),
+    new Map([[2, "done"]]),
+  );
+  assert.equal(evidence[0].fit.coefficientCount, 70);
+  assert.equal(evidence[0].fit.coefficients.length, 64);
+  assert.equal(evidence[0].fit.warningCount, 25);
+  assert.equal(evidence[0].fit.warnings.length, 20);
+  assert.equal(validPortableMapFits(evidence, map), true);
+  assert.equal(
+    portableMapFits(map, new Map([[2, fit]]), new Map([[2, "error"]])).length,
+    0,
+  );
+  assert.equal(
+    validPortableMapFits([{ ...evidence[0], mapCommand: "regress y x" }], map),
+    false,
+  );
+  assert.equal(
+    validPortableMapFits(
+      [{ ...evidence[0], fit: { ...evidence[0].fit, outcome: "other" } }],
+      map,
+    ),
+    false,
+  );
+  assert.equal(
+    validPortableMapFits(
+      [
+        {
+          ...evidence[0],
+          fit: {
+            ...evidence[0].fit,
+            sampleAudit: { ...fit.sampleAudit, distinctUsed: 479 },
+          },
+        },
+      ],
+      map,
+    ),
+    false,
+  );
+});
+
+test("portable Map evidence accepts a panel route and an IV fit without one", () => {
+  for (const example of [
+    {
+      map: build([
+        "data",
+        { dataset: "firms" },
+        [
+          "model",
+          {
+            command: "xtreg, fe",
+            outcome: "sales",
+            predictors: "policy",
+            extra: "firm year",
+            options: "vce(cluster firm)",
+          },
+        ],
+      ]),
+      script:
+        "sysuse firms, clear\nxtset firm year\nxtreg sales policy, fe vce(cluster firm)",
+      route: true,
+    },
+    {
+      map: build([
+        "data",
+        { dataset: "labor" },
+        [
+          "model",
+          {
+            command: "ivregress 2sls",
+            outcome: "wage",
+            predictors: "experience",
+            extra: "education = near_college",
+            options: "vce(robust)",
+          },
+        ],
+      ]),
+      script:
+        "sysuse labor, clear\nivregress 2sls wage experience (education = near_college), vce(robust)",
+      route: false,
+    },
+  ]) {
+    const result = createConsoleSession().run(example.script);
+    assert.equal(result.rc, 0);
+    const id = example.map.steps[1].id;
+    const records = portableMapFits(
+      example.map,
+      new Map([[id, result.memory.modelAudit.models.at(-1)]]),
+      new Map([[id, "done"]]),
+    );
+    assert.equal(validPortableMapFits(records, example.map), true);
+    assert.equal(!!sampleRoute(records[0].fit), example.route);
+  }
 });

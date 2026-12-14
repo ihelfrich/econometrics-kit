@@ -27,6 +27,7 @@ import {
   build as buildMap,
   files as mapFiles,
 } from "../src/console-map-model.js";
+import { portableMapFits } from "../src/console-map-evidence.js";
 
 test("an exported project reopens with original commands and referenced data", () => {
   const csv = new TextEncoder().encode(
@@ -159,6 +160,87 @@ test("project ZIP preserves linked Map steps and rejects a Map that disagrees wi
     })),
   );
   assert.throws(() => readProjectZip(invalid), /invalid linked steps/);
+});
+
+test("project ZIP preserves step-specific fit summaries and rejects mismatched evidence", () => {
+  const map = buildMap([
+    "data",
+    { dataset: "schools" },
+    [
+      "model",
+      {
+        command: "regress",
+        outcome: "posttest",
+        predictors: "treated pretest",
+        options: "vce(cluster school)",
+      },
+    ],
+  ]);
+  const scripts = mapFiles(map).map((file) => ({
+    name: file.name,
+    text: file.lines.map((line) => line.text).join("\n") + "\n",
+  }));
+  const session = createConsoleSession();
+  const run = session.run(
+    "sysuse schools, clear\nregress posttest treated pretest, vce(cluster school)",
+  );
+  assert.equal(run.rc, 0);
+  const evidence = portableMapFits(
+    map,
+    new Map([[map.steps[1].id, run.memory.modelAudit.models.at(-1)]]),
+    new Map([[map.steps[1].id, "done"]]),
+  );
+  const archive = projectZip(
+    scripts,
+    [],
+    new Date("2026-12-14T12:00:00Z"),
+    "",
+    "",
+    null,
+    null,
+    run.memory.modelAudit,
+    map,
+    evidence,
+  );
+  const reopened = readProjectZip(archive);
+  assert.equal(
+    reopened.savedMapEvidence.fits[0].fit.sampleAudit.distinctUsed,
+    480,
+  );
+  assert.equal(
+    reopened.savedMapEvidence.fits[0].fit.covariance,
+    "clustered by school",
+  );
+  assert.equal(reopened.savedMapEvidence.engineVersion, "2.0.0");
+  assert.match(
+    new TextDecoder().decode(unzip(archive).get("analysis-project/README.txt")),
+    /read-only fit summaries tied to Map steps/,
+  );
+  const contents = unzip(archive);
+  const changed = structuredClone(reopened.savedMapEvidence);
+  changed.fits[0].mapCommand = "regress posttest treated";
+  const tampered = zip(
+    [...contents].map(([name, data]) => ({
+      name,
+      data:
+        name === "analysis-project/session/map-evidence.json"
+          ? JSON.stringify(changed)
+          : data,
+    })),
+  );
+  assert.throws(() => readProjectZip(tampered), /invalid entries/);
+  changed.fits[0].mapCommand = evidence[0].mapCommand;
+  changed.engineVersion = "unrelated-build";
+  const wrongVersion = zip(
+    [...contents].map(([name, data]) => ({
+      name,
+      data:
+        name === "analysis-project/session/map-evidence.json"
+          ? JSON.stringify(changed)
+          : data,
+    })),
+  );
+  assert.throws(() => readProjectZip(wrongVersion), /invalid entries/);
 });
 
 test("reopening rejects commands that disagree with the archived do-files", () => {

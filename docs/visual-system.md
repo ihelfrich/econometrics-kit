@@ -111,6 +111,15 @@ proportion bar. The overview button's accessible name carries the same count.
 These are separate quantities: a model may use fewer rows than remain in
 memory. Editing a step retires its count and downstream fit counts; reopening
 requires a rerun. Guard commands do not replace the card's row count.
+When a Map project ZIP is reopened, each completed model step can show its
+fit-time summary from the export as a read-only snapshot. The warm highlight
+and source version distinguish it from a result calculated in the current
+session. A snapshot preserves the validated sample route, inference, warnings,
+and up to 64 coefficient rows and 20 warnings, tied to the step's exact command. It does not
+restore live estimates, exact row overlap, or observation diagnostics. Editing
+the step or its ancestors removes the affected snapshot; running the Map
+replaces snapshots with new results. Browser-only Map storage still keeps
+steps, not these imported summaries. The project ZIP remains the durable copy.
 
 The comparison shows exact shared and fit-specific source rows when fit-time
 identities exist. For two unstored Map fits with supported sample routes, it
