@@ -19,12 +19,22 @@ quietly regress y x`);
   });
   assert.deepEqual([broad.total, broad.used], [8, 8]);
   assert.ok(broad.token);
+  assert.equal(broad.hasDiagnostic, true);
+  const firstPlot = session.mapDiagnosticRows({ token: broad.token });
+  const firstPoint = session.mapDiagnosticPoint({ token: broad.token, at: 0 });
+  assert.equal(firstPlot.total, 8);
+  assert.equal(firstPoint.fitObservation, 1);
+  assert.ok(
+    Math.abs(firstPoint.observed - firstPoint.fitted - firstPoint.residual) <
+      1e-12,
+  );
   assert.equal(session.run("gsort -x\nquietly regress y x z if _n<=7").rc, 0);
   const narrow = session.captureMapSample({
     modelIndex: 0,
     modelName: "Current",
   });
   assert.deepEqual([narrow.total, narrow.used], [8, 6]);
+  assert.equal(narrow.hasDiagnostic, true);
   const comparison = session.compareMapSamples({
     leftToken: broad.token,
     rightToken: narrow.token,
@@ -44,6 +54,15 @@ quietly regress y x`);
     onlyRight: { total: 0, rows: [] },
   });
   assert.equal(session.run("drop in 1").rc, 0);
+  const retained = session.mapDiagnosticPoint({ token: broad.token, at: 0 });
+  assert.equal(retained.observed, firstPoint.observed);
+  assert.equal(retained.fitted, firstPoint.fitted);
+  assert.equal(retained.residual, firstPoint.residual);
+  assert.notEqual(retained.currentObservation, firstPoint.currentObservation);
+  assert.deepEqual(
+    session.mapDiagnosticRows({ token: broad.token }),
+    firstPlot,
+  );
   assert.deepEqual(
     session.compareMapSamples({
       leftToken: broad.token,
@@ -53,12 +72,58 @@ quietly regress y x`);
   );
   session.forgetMapSample({ token: broad.token });
   assert.throws(
+    () => session.mapDiagnosticRows({ token: broad.token }),
+    /unavailable/,
+  );
+  assert.throws(
     () =>
       session.compareMapSamples({
         leftToken: broad.token,
         rightToken: narrow.token,
       }),
     /rerun the Map/,
+  );
+});
+
+test("Map can inspect a fit observation outside the bounded diagnostic plot", () => {
+  const session = createConsoleSession();
+  assert.equal(
+    session.run(`clear
+set obs 800
+generate x = _n
+generate y = x + mod(_n, 7)
+quietly regress y x`).rc,
+    0,
+  );
+  const snapshot = session.captureMapSample({
+    modelIndex: 0,
+    modelName: "Current",
+  });
+  const ordinary = session.mapDiagnosticRows({ token: snapshot.token });
+  assert.equal(ordinary.total, 800);
+  assert.ok(ordinary.points.length <= 500);
+  const missing = Array.from({ length: 800 }, (_, at) => at + 1).find(
+    (fitObservation) =>
+      !ordinary.points.some((point) => point.fitObservation === fitObservation),
+  );
+  assert.ok(missing);
+  const selected = session.mapDiagnosticRows({
+    token: snapshot.token,
+    fitObservation: missing,
+  });
+  assert.equal(selected.points.length, ordinary.points.length + 1);
+  const point = selected.points.find((row) => row.fitObservation === missing);
+  assert.ok(point);
+  const detail = session.mapDiagnosticPoint({
+    token: snapshot.token,
+    at: point.at,
+  });
+  assert.equal(detail.fitObservation, missing);
+  assert.ok(Math.abs(detail.observed - detail.fitted - detail.residual) < 1e-9);
+  session.clearMapSamples();
+  assert.throws(
+    () => session.mapDiagnosticPoint({ token: snapshot.token, at: point.at }),
+    /unavailable/,
   );
 });
 

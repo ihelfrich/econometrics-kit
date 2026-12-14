@@ -23,6 +23,10 @@ async function answer(data) {
     return session.captureMapSample(data.request);
   if (kind === "map-sample-compare")
     return session.compareMapSamples(data.request);
+  if (kind === "map-diagnostic-rows")
+    return session.mapDiagnosticRows(data.request);
+  if (kind === "map-diagnostic-point")
+    return session.mapDiagnosticPoint(data.request);
   if (kind === "map-sample-forget")
     return session.forgetMapSample(data.request);
   if (kind === "map-sample-clear") return session.clearMapSamples();

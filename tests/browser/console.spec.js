@@ -2281,6 +2281,13 @@ test("Map sample trace keeps fit-time excluded observations after a later fit", 
   await expect(inspector.locator(".map-fit-comparison")).toContainText(
     "468 shared source rows · 0 only in this fit · 12 only in the other fit",
   );
+  await inspector.locator(".map-fit-diagnostics summary").click();
+  await expect(inspector.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation",
+  );
+  await expect(inspector.locator(".console-diagnostic-note")).toContainText(
+    "468 of 468 fitted source rows plotted",
+  );
   await inspector.locator(".map-sample-differences summary").click();
   await expect(inspector.locator(".map-sample-differences")).toContainText(
     "Other fit only · 12",
@@ -2300,6 +2307,18 @@ test("Map sample trace keeps fit-time excluded observations after a later fit", 
   await expect(
     inspector.locator(".map-sample-stage-detail").first(),
   ).toContainText("1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12");
+  await inspector
+    .locator(".map-sample-difference-group")
+    .last()
+    .locator(".map-fit-inspect-row")
+    .first()
+    .click();
+  await expect(inspector.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation 1:",
+  );
+  await expect(inspector.locator(".console-diagnostic-note")).toContainText(
+    "480 of 480 fitted source rows plotted",
+  );
   if (await inspector.evaluate((node) => node.matches(":modal")))
     await inspector.locator("#map-inspector-close").click();
   await models.last().locator(".map-inspect").click();
@@ -2308,6 +2327,16 @@ test("Map sample trace keeps fit-time excluded observations after a later fit", 
   );
   await expect(inspector.locator(".map-sample-stage")).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await inspector.locator(".map-fit-diagnostics summary").click();
+  await expect(inspector.locator(".console-diagnostic-readout")).toContainText(
+    "Fit observation",
+  );
+  await inspector.getByRole("button", { name: "View current row" }).click();
+  await expect(page.locator("#browse-where")).toContainText(
+    "Showing browse in",
+  );
+  if (page.viewportSize().width < 500)
+    await expect(inspector).not.toHaveAttribute("open", "");
 });
 
 test("map navigation keeps its view and exposes the selected step", async ({

@@ -788,6 +788,27 @@ export function captureMapSample(session, request) {
       throw new Error("This fit's sample identities are inconsistent.");
     seen.add(ids[i]);
   }
+  let diagnostic = null;
+  try {
+    const plot = modelDiagnosticRows(session, request),
+      source = model.fitDiagnostics,
+      outcomes = model.outcomeValues;
+    diagnostic = {
+      plot,
+      rows: source.rows.slice(),
+      fitted: source.fitted.slice(),
+      residuals: source.residuals.slice(),
+      observed:
+        outcomes?.rows?.length === source.rows.length &&
+        outcomes?.values?.length === source.rows.length &&
+        source.rows.every((row, at) => outcomes.rows[at] === row)
+          ? Float64Array.from(outcomes.values)
+          : null,
+    };
+  } catch {
+    // Estimators without retained observation diagnostics still have a
+    // usable sample route and comparison.
+  }
   return {
     route,
     held: {
@@ -797,7 +818,59 @@ export function captureMapSample(session, request) {
       reasons: new Map(
         route.stages.map(({ stage, reason }) => [stage, reason]),
       ),
+      diagnostic,
     },
+  };
+}
+
+/** Fit-specific diagnostics for an unstored Map model. A requested point is
+ * resolved through its fit-time row identity, never through current order. */
+export function capturedMapDiagnosticRows(held, fitObservation = null) {
+  const diagnostic = held?.diagnostic;
+  if (!diagnostic)
+    throw new Error(
+      "Fit-time observation diagnostics are unavailable for this Map fit.",
+    );
+  const plot = diagnostic.plot;
+  if (fitObservation === null) return plot;
+  if (!Number.isSafeInteger(fitObservation) || fitObservation < 1)
+    throw new Error("That fit-time observation number is invalid.");
+  const at = diagnostic.rows.indexOf(fitObservation - 1);
+  if (at < 0) return plot;
+  if (plot.points.some((point) => point.at === at)) return plot;
+  return {
+    ...plot,
+    points: [
+      ...plot.points,
+      {
+        at,
+        fitObservation,
+        fitted: diagnostic.fitted[at],
+        residual: diagnostic.residuals[at],
+      },
+    ].sort((a, b) => a.at - b.at),
+  };
+}
+
+export function capturedMapDiagnosticPoint(session, held, at) {
+  const diagnostic = held?.diagnostic;
+  if (
+    !diagnostic ||
+    !Number.isInteger(at) ||
+    at < 0 ||
+    at >= diagnostic.rows.length
+  )
+    throw new Error("That Map fit observation is unavailable.");
+  const fitRow = diagnostic.rows[at],
+    rowId = held.ids[fitRow],
+    current = session.data?.rowIds?.indexOf(rowId) ?? -1,
+    observed = diagnostic.observed?.[at];
+  return {
+    fitObservation: fitRow + 1,
+    observed: Number.isFinite(observed) ? observed : null,
+    fitted: diagnostic.fitted[at],
+    residual: diagnostic.residuals[at],
+    currentObservation: current < 0 ? null : current + 1,
   };
 }
 

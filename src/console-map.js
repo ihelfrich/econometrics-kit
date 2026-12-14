@@ -26,6 +26,7 @@ import {
   fitFromMemory,
   sampleRoute,
 } from "./console-map-evidence.js";
+import { mountDiagnosticPlot } from "./console-diagnostic-plot.js";
 
 const KEY = "stataverse:console:map:v1",
   VIEW_KEY = "econometrics-kit:console:map-view:v1",
@@ -56,6 +57,10 @@ export function mountMap({
   openModels = () => {},
   captureSample = async () => null,
   compareSamples = async () => null,
+  diagnosticRows = async () => null,
+  diagnosticPoint = async () => null,
+  openRow = () => {},
+  downloadDiagnostic = () => {},
   forgetSample = async () => {},
   clearSamples = async () => {},
   pointed = () => {},
@@ -638,6 +643,62 @@ export function mountMap({
     section.append(inference);
     for (const message of fit.warnings ?? [])
       section.append(el("p", "map-fit-warning", message));
+    const fitSnapshot = fitRows.get(id);
+    if (fitSnapshot?.hasDiagnostic) {
+      const details = el("details", "map-fit-diagnostics"),
+        summary = el("summary", "", "Explore fit-time observation diagnostics"),
+        content = el("div", "map-fit-diagnostic-content");
+      details.append(summary, content);
+      details.addEventListener("toggle", async () => {
+        if (!details.open) return;
+        const fitObservation = Number(details.dataset.fitObservation) || null;
+        content.textContent = "Preparing the fit-time plot…";
+        try {
+          const data = await diagnosticRows({
+            token: fitSnapshot.token,
+            fitObservation,
+          });
+          if (!details.isConnected || !details.open) return;
+          const panel = fit.fit?.panelEstimator,
+            binary = ["logit", "probit"].includes(fit.estimator),
+            countModel = fit.estimator === "poisson",
+            note = el(
+              "p",
+              "console-diagnostic-note",
+              `${count(data.points.length)} of ${count(data.total)} fitted source rows plotted. Axes use all fitted rows. Points are fixed at fit time; dot size does not encode weights.${panel ? " Panel fitted values include the estimated panel effect." : ""}${binary ? " Fitted values are predicted probabilities." : ""}${countModel ? " Fitted values are predicted mean counts." : ""}`,
+            ),
+            figure = el("div", "console-diagnostic-figure");
+          content.replaceChildren(note, figure);
+          mountDiagnosticPlot(figure, data, {
+            modelName: describe(stepOf(map, id)),
+            outcome: fit.outcome,
+            fittedLabel: panel
+              ? "Conditional fitted value (xbu)"
+              : binary
+                ? "Predicted probability"
+                : countModel
+                  ? "Predicted mean count"
+                  : "Fitted value",
+            residualLabel: panel
+              ? "Observation residual (e)"
+              : binary || countModel
+                ? "Outcome minus prediction"
+                : "Residual",
+            initialFitObservation: fitObservation,
+            inspect: (at) => diagnosticPoint({ token: fitSnapshot.token, at }),
+            openRow: (observation) => {
+              closeInspector(false);
+              openRow(observation);
+            },
+            download: downloadDiagnostic,
+          });
+        } catch (error) {
+          if (details.isConnected && details.open)
+            content.textContent = error.message;
+        }
+      });
+      section.append(details);
+    }
     const rows = (fit.coefficients ?? []).filter(
       (row) => row.status === "estimated" && Number.isFinite(row.estimate),
     );
@@ -788,14 +849,36 @@ export function mountMap({
               );
               if (difference.total) {
                 const list = el("ol");
-                for (const row of difference.rows)
-                  list.append(
-                    el(
-                      "li",
-                      "",
-                      `Fit-time observation ${count(row.fitObservation)} · ${row.reason}`,
-                    ),
+                for (const row of difference.rows) {
+                  const item = el(
+                    "li",
+                    "",
+                    `Fit-time observation ${count(row.fitObservation)} · ${row.reason}`,
                   );
+                  const target = side === "This fit only" ? id : otherId;
+                  if (fitRows.get(target)?.hasDiagnostic) {
+                    const inspect = el(
+                      "button",
+                      "map-fit-inspect-row",
+                      "Inspect residual",
+                    );
+                    inspect.type = "button";
+                    inspect.addEventListener("click", () => {
+                      reveal(target);
+                      const plot = inspectorContent.querySelector(
+                        ".map-fit-diagnostics",
+                      );
+                      if (plot) {
+                        plot.dataset.fitObservation = String(
+                          row.fitObservation,
+                        );
+                        plot.open = true;
+                      }
+                    });
+                    item.append(" ", inspect);
+                  }
+                  list.append(item);
+                }
                 group.append(list);
                 if (difference.total > difference.rows.length)
                   group.append(
