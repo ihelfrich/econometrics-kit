@@ -21,6 +21,11 @@ import {
   sequence,
   stepOf,
 } from "./console-map-model.js";
+import {
+  compareMapFits,
+  fitFromMemory,
+  sampleRoute,
+} from "./console-map-evidence.js";
 
 const KEY = "stataverse:console:map:v1",
   VIEW_KEY = "econometrics-kit:console:map-view:v1",
@@ -48,6 +53,7 @@ export function mountMap({
   run,
   render,
   colour,
+  openModels = () => {},
   pointed = () => {},
 }) {
   let map = null,
@@ -175,6 +181,7 @@ export function mountMap({
     cards = new Map(),
     states = new Map(),
     results = new Map(),
+    fits = new Map(),
     paths = new Map();
   try {
     map = restore(JSON.parse(localStorage.getItem(KEY)));
@@ -455,6 +462,209 @@ export function mountMap({
       });
       inspector.append(button);
     }
+    const fit = fits.get(id);
+    if (fit) showFitEvidence(id, fit);
+  }
+  const count = (value) => value.toLocaleString("en-US"),
+    number = (value) =>
+      value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
+  function showFitEvidence(id, fit) {
+    const section = el("section", "map-fit-evidence"),
+      heading = el("h4", "", "Fit evidence"),
+      identity = el(
+        "p",
+        "map-fit-identity",
+        `${fit.command || "Model"} · ${fit.outcome || "outcome unavailable"} · N ${fit.observations ?? "unavailable"}`,
+      );
+    section.append(heading, identity);
+    const route = sampleRoute(fit);
+    if (route) {
+      const sample = el("div", "map-fit-sample"),
+        label = el(
+          "strong",
+          "",
+          `${count(route.used)} of ${count(route.total)} source rows used at fit`,
+        ),
+        meter = el("meter");
+      meter.min = 0;
+      meter.max = route.total;
+      meter.value = route.used;
+      meter.setAttribute("aria-label", "Source rows used in this fit");
+      sample.append(label, meter);
+      if (route.stages.length) {
+        const details = el("details"),
+          summary = el(
+            "summary",
+            "",
+            `${count(route.total - route.used)} excluded · see why`,
+          ),
+          list = el("ul");
+        for (const [n, reason] of route.stages)
+          list.append(el("li", "", `${count(n)} ${reason}`));
+        details.append(summary, list);
+        sample.append(details);
+      }
+      section.append(sample);
+    } else
+      section.append(
+        el(
+          "p",
+          "map-fit-unavailable",
+          "Fit-time sample route unavailable for this estimator.",
+        ),
+      );
+    const inference = el("p", "map-fit-inference");
+    inference.textContent = `${fit.covariance || "Covariance unavailable"}${fit.clusters !== null ? ` · ${count(fit.clusters)} clusters` : ""}${fit.reference ? ` · ${fit.reference} reference` : ""}${fit.weight ? ` · ${fit.weight} weights` : ""}`;
+    section.append(inference);
+    for (const message of fit.warnings ?? [])
+      section.append(el("p", "map-fit-warning", message));
+    const rows = (fit.coefficients ?? []).filter(
+      (row) => row.status === "estimated" && Number.isFinite(row.estimate),
+    );
+    if (rows.length) {
+      const details = el("details", "map-fit-coefficients"),
+        summary = el(
+          "summary",
+          "",
+          `${rows.length} estimated coefficients · see intervals`,
+        ),
+        list = el("ul"),
+        shown = rows.slice(0, 8),
+        bounds = shown.flatMap((row) =>
+          row.interval
+            ? [row.interval.lower, row.interval.upper]
+            : [row.estimate],
+        ),
+        lower = Math.min(0, ...bounds),
+        upper = Math.max(0, ...bounds),
+        span = upper - lower || 1,
+        place = (value) => `${(100 * (value - lower)) / span}%`;
+      for (const row of shown) {
+        const item = el("li"),
+          term = el("strong", "", row.term),
+          values = el(
+            "span",
+            "",
+            `${number(row.estimate)}${row.interval ? ` [${number(row.interval.lower)}, ${number(row.interval.upper)}]` : " · interval unavailable"}`,
+          );
+        item.append(term, values);
+        if (row.interval) {
+          const track = el("span", "map-fit-interval"),
+            zero = el("span", "map-fit-zero"),
+            bar = el("span", "map-fit-bar"),
+            point = el("span", "map-fit-point");
+          zero.style.left = place(0);
+          bar.style.left = place(row.interval.lower);
+          bar.style.width = `${(100 * (row.interval.upper - row.interval.lower)) / span}%`;
+          point.style.left = place(row.estimate);
+          track.setAttribute("aria-hidden", "true");
+          track.append(zero, bar, point);
+          item.append(track);
+        }
+        list.append(item);
+      }
+      if (rows.length > shown.length)
+        list.append(
+          el(
+            "li",
+            "",
+            `${rows.length - shown.length} more coefficients in the model output.`,
+          ),
+        );
+      details.append(summary, list);
+      section.append(details);
+    }
+    const alternatives = [...fits].filter(([other]) => other !== id);
+    if (alternatives.length) {
+      const compare = el("div", "map-fit-compare"),
+        label = el("label", "", "Compare with map fit"),
+        chooser = el("select"),
+        report = el("div", "map-fit-comparison");
+      chooser.id = `map-compare-${id}`;
+      label.htmlFor = chooser.id;
+      for (const [other] of alternatives) {
+        const step = stepOf(map, other);
+        if (step)
+          chooser.append(
+            new Option(`${describe(step)} · step ${other}`, other),
+          );
+      }
+      const update = () => {
+        const other = fits.get(Number(chooser.value)),
+          comparison = compareMapFits(fit, other);
+        report.replaceChildren();
+        if (!comparison) return;
+        if (comparison.overlap) {
+          const { shared, onlyLeft, onlyRight } = comparison.overlap;
+          report.append(
+            el(
+              "p",
+              "",
+              `${count(shared)} shared source rows · ${count(onlyLeft)} only in this fit · ${count(onlyRight)} only in the other fit.`,
+            ),
+          );
+        } else {
+          const here = sampleRoute(fit),
+            there = sampleRoute(other);
+          report.append(
+            el(
+              "p",
+              "",
+              here && there
+                ? `Rows used at fit: ${count(here.used)} here; ${count(there.used)} in the other fit. Individual overlap is unavailable.`
+                : `Reported N: ${fit.observations ?? "unavailable"} here; ${other.observations ?? "unavailable"} in the other fit. Individual overlap is unavailable.`,
+            ),
+          );
+        }
+        if (comparison.inferenceChanged)
+          report.append(
+            el(
+              "p",
+              "map-fit-warning",
+              "Inference settings differ between these fits.",
+            ),
+          );
+        if (comparison.comparableScale && comparison.changes.length) {
+          const list = el("ul");
+          for (const row of comparison.changes.slice(0, 5))
+            list.append(
+              el(
+                "li",
+                "",
+                `${row.term}: ${number(row.left)} here; ${number(row.right)} in the other fit`,
+              ),
+            );
+          report.append(list);
+        } else
+          report.append(
+            el(
+              "p",
+              "",
+              "Coefficient comparison unavailable or on different outcome scales.",
+            ),
+          );
+        report.append(
+          el(
+            "p",
+            "map-fit-caution",
+            "A coefficient change can reflect both specification and sample changes.",
+          ),
+        );
+      };
+      chooser.addEventListener("change", update);
+      compare.append(label, chooser, report);
+      section.append(compare);
+      update();
+    }
+    const fullAudit = el(
+      "button",
+      "map-fit-full-audit",
+      "Open current and stored models ↓",
+    );
+    fullAudit.type = "button";
+    fullAudit.addEventListener("click", openModels);
+    section.append(fullAudit);
+    inspector.append(section);
   }
   jump.addEventListener("change", () => reveal(Number(jump.value)));
   function refresh(step) {
@@ -640,8 +850,7 @@ export function mountMap({
       control.addEventListener(control.options ? "change" : "input", () => {
         step.fields[field.id] = control.value;
         open.add(step.id);
-        delete step.estimates;
-        results.delete(step.id);
+        invalidate(step.id);
         save();
         // A choice can change which fields apply, so the map is drawn again.
         if (control.options) {
@@ -692,6 +901,7 @@ export function mountMap({
       remove.type = "button";
       remove.title = "Remove this step and the steps after it";
       remove.addEventListener("click", () => {
+        invalidate(step.id);
         removeStep(map, step.id);
         save();
         draw(undefined, true);
@@ -706,6 +916,32 @@ export function mountMap({
     problem.hidden = true;
     item.append(problem, peek);
     return item;
+  }
+  function invalidate(id) {
+    const affected = new Set([id]);
+    let added;
+    do {
+      added = false;
+      for (const step of map.steps)
+        if (affected.has(step.parent) && !affected.has(step.id)) {
+          affected.add(step.id);
+          added = true;
+        }
+    } while (added);
+    for (const key of affected) {
+      const step = stepOf(map, key);
+      if (step) delete step.estimates;
+      results.delete(key);
+      fits.delete(key);
+      states.delete(key);
+      const item = cards.get(key);
+      if (item && step) {
+        item.dataset.state = "";
+        outcome(step, item);
+        diagram(step, item);
+      }
+    }
+    if (selected !== null && affected.has(selected)) select(selected);
   }
   function drag(handle, step, item) {
     handle.addEventListener("pointerdown", (event) => {
@@ -800,7 +1036,7 @@ export function mountMap({
       target?.focus({ preventScroll: false });
     }
   }
-  function mark(id, state, result) {
+  function mark(id, state, result, guard = false) {
     states.set(id, state);
     if (result) {
       // Guard commands (preserve, restore) share the card of their branch.
@@ -809,6 +1045,13 @@ export function mountMap({
         rc: result.rc,
         records: [...(before?.records ?? []), ...result.output],
       });
+      if (!guard && state === "done" && KINDS[stepOf(map, id)?.kind]?.model) {
+        const fit = fitFromMemory(
+          result.memory,
+          stepOf(map, id)?.fields.command ?? "",
+        );
+        if (fit) fits.set(id, fit);
+      }
     }
     const item = cards.get(id);
     if (item) {
@@ -827,6 +1070,7 @@ export function mountMap({
     closeOutput();
     states.clear();
     results.clear();
+    fits.clear();
     for (const step of map.steps) mark(step.id, "");
     await run(
       entries.filter((entry) => entry.lines.length),
@@ -848,6 +1092,7 @@ export function mountMap({
     storedView = null;
     states.clear();
     results.clear();
+    fits.clear();
     open.clear();
     fresh = new Set(map.steps.map((step) => step.id));
     save();
@@ -913,6 +1158,7 @@ export function mountMap({
       storedView = null;
       states.clear();
       results.clear();
+      fits.clear();
       open.clear();
       save();
       known = [];

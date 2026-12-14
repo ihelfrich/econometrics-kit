@@ -2136,6 +2136,19 @@ test("the map builds do-files from linked steps and runs them step by step", asy
   );
   await firstModel.locator(".map-output-close").click();
   await expect(page.locator(".map-output")).toHaveCount(0);
+  await firstModel.locator(".map-head").click();
+  const evidence = page.locator("#map-inspector .map-fit-evidence");
+  await expect(evidence).toContainText("Fit evidence");
+  await expect(evidence).toContainText("source rows used at fit");
+  await expect(evidence).toContainText("clustered by school");
+  await evidence.locator(".map-fit-coefficients summary").click();
+  await expect(evidence.locator(".map-fit-interval")).not.toHaveCount(0);
+  await expect(evidence.locator(".map-fit-compare select")).toHaveCount(1);
+  await expect(evidence.locator(".map-fit-comparison")).toContainText(
+    "Rows used at fit:",
+  );
+  await evidence.locator(".map-fit-full-audit").click();
+  await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
 
   // A step added after a model can ask about that model; it starts open.
   const model = page.locator('.map-step[data-kind="model"]').last();
@@ -2259,6 +2272,25 @@ test("map navigation keeps its view and exposes the selected step", async ({
   await expect(
     page.locator('.map-step[data-kind="model"]').first(),
   ).toHaveJSProperty("offsetLeft", movedX);
+});
+
+test("editing an upstream map step retires downstream fit evidence", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toHaveText(/Ran 7 commands in/);
+  const model = page.locator('.map-step[data-kind="model"]').first();
+  await model.locator(".map-head").click();
+  await expect(page.locator("#map-inspector .map-fit-evidence")).toBeVisible();
+  const data = page.locator('.map-step[data-kind="data"]');
+  await openCard(data);
+  await data.locator('[data-field="dataset"]').selectOption("labor");
+  await expect(model.locator(".map-estimate")).toHaveCount(0);
+  await expect(page.locator("#map-inspector .map-fit-evidence")).toHaveCount(0);
+  await expect(page.locator('.map-step[data-state="done"]')).toHaveCount(0);
 });
 
 test("the fox gives a tip and can be hidden; datasets load from their cards", async ({
