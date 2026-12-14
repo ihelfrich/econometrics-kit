@@ -522,15 +522,21 @@ export function mountMap({
     number = (value) =>
       value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
   function sampleTrace(id, route, snapshot) {
-    const trace = el("div", "map-sample-trace"),
-      heading = el("h5", "", "Where the rows went"),
+    const trace = el("details", "map-sample-trace"),
+      heading = el(
+        "summary",
+        "",
+        `Audit sample exclusions · ${count(route.total - route.used)} rows`,
+      ),
+      content = el("div", "map-sample-trace-content"),
       note = el(
         "p",
         "map-sample-trace-note",
         "Each bar shows rows still eligible after that fit-time check. Select a stage to see the first excluded observation numbers.",
       ),
       list = el("ol");
-    trace.append(heading, note);
+    trace.append(heading);
+    content.append(note);
     let remaining = route.total;
     for (const [removed, reason, stage] of route.stages) {
       remaining -= removed;
@@ -579,17 +585,18 @@ export function mountMap({
       list.append(item);
     }
     if (!route.stages.length)
-      trace.append(
+      content.append(
         el("p", "map-sample-trace-all", "All source rows entered this fit."),
       );
-    else trace.append(list);
-    trace.append(
+    else content.append(list);
+    content.append(
       el(
         "p",
         "map-sample-trace-caution",
         "Observation numbers refer to the data at fit time. This trace does not borrow from later models; editing an upstream Map step retires it until rerun.",
       ),
     );
+    trace.append(content);
     return trace;
   }
   function showFitEvidence(id, fit) {
@@ -615,21 +622,7 @@ export function mountMap({
       meter.value = route.used;
       meter.setAttribute("aria-label", "Source rows used in this fit");
       sample.append(label, meter);
-      if (route.stages.length) {
-        const details = el("details"),
-          summary = el(
-            "summary",
-            "",
-            `${count(route.total - route.used)} excluded · see why`,
-          ),
-          list = el("ul");
-        for (const [n, reason] of route.stages)
-          list.append(el("li", "", `${count(n)} ${reason}`));
-        details.append(summary, list);
-        sample.append(details);
-      }
       section.append(sample);
-      section.append(sampleTrace(id, route, fitRows.get(id)));
     } else
       section.append(
         el(
@@ -643,6 +636,7 @@ export function mountMap({
     section.append(inference);
     for (const message of fit.warnings ?? [])
       section.append(el("p", "map-fit-warning", message));
+    if (route) section.append(sampleTrace(id, route, fitRows.get(id)));
     const fitSnapshot = fitRows.get(id);
     if (fitSnapshot?.hasDiagnostic) {
       const details = el("details", "map-fit-diagnostics"),
@@ -845,7 +839,7 @@ export function mountMap({
             ]) {
               const group = el("div", "map-sample-difference-group");
               group.append(
-                el("h6", "", `${side} · ${count(difference.total)}`),
+                el("h5", "", `${side} · ${count(difference.total)}`),
               );
               if (difference.total) {
                 const list = el("ol");
