@@ -1975,6 +1975,76 @@
   margin: 7px 0 0;
   padding-left: 18px;
 }
+.map-sample-trace {
+  margin: 12px 0 15px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--analysis);
+  background: var(--white);
+}
+.map-sample-trace h5 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.map-sample-trace-note,
+.map-sample-trace-caution {
+  margin: 0 0 8px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.map-sample-trace-caution {
+  margin: 9px 0 0;
+  font-size: 12px;
+}
+.map-sample-trace ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map-sample-trace li {
+  min-width: 0;
+}
+.map-sample-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  width: 100%;
+  text-align: left;
+}
+.map-sample-stage-label {
+  overflow-wrap: anywhere;
+}
+.map-sample-stage strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.map-sample-stage-rail {
+  grid-column: 1 / -1;
+  display: block;
+  height: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+}
+.map-sample-stage-survivor {
+  display: block;
+  height: 100%;
+  background: var(--analysis);
+}
+.map-sample-stage[aria-expanded="true"] {
+  border-color: var(--analysis);
+  background: var(--analysis-soft);
+}
+.map-sample-stage-detail {
+  padding: 4px 8px 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.map-sample-stage-detail p,
+.map-sample-trace-all {
+  margin: 4px 0;
+}
 .map-fit-inference {
   margin: 0 0 12px;
   padding: 8px 9px;

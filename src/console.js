@@ -210,19 +210,21 @@ function ask(message, progress, stream, { kept = true } = {}) {
                   ? local.peek(message.request)
                   : message.kind === "sample-exclusions"
                     ? local.sampleExclusions(message.request)
-                    : message.kind === "pair-sample-rows"
-                      ? local.pairSampleRows(message.request)
-                      : message.kind === "model-diagnostic-rows"
-                        ? local.modelDiagnosticRows(message.request)
-                        : message.kind === "model-diagnostic-point"
-                          ? local.modelDiagnosticPoint(message.request)
-                          : message.kind === "export"
-                            ? local.exportData(
-                                message.canonical ? new Date(0) : undefined,
-                              )
-                            : message.kind === "read"
-                              ? { file: local.readFile(message.name) }
-                              : local.reset(message.dataset),
+                    : message.kind === "sample-route-rows"
+                      ? local.sampleRouteRows(message.request)
+                      : message.kind === "pair-sample-rows"
+                        ? local.pairSampleRows(message.request)
+                        : message.kind === "model-diagnostic-rows"
+                          ? local.modelDiagnosticRows(message.request)
+                          : message.kind === "model-diagnostic-point"
+                            ? local.modelDiagnosticPoint(message.request)
+                            : message.kind === "export"
+                              ? local.exportData(
+                                  message.canonical ? new Date(0) : undefined,
+                                )
+                              : message.kind === "read"
+                                ? { file: local.readFile(message.name) }
+                                : local.reset(message.dataset),
       ).then((reply) => recordRunOutcome(message, reply));
     } catch (error) {
       return Promise.reject(error);
@@ -3343,6 +3345,7 @@ async function runSteps(entries, mark) {
         result.output,
         earlier || tookEffect(result),
       );
+    if (!entry.guard) await map.captureFitRows(entry.id, result.memory);
     const terms = entry.guard ? [] : map.termsOf(entry.id);
     if (terms.length) {
       const estimates = {};
@@ -3527,6 +3530,7 @@ const map = mountMap({
     render: recordNode,
     colour: (text) => highlight(text, COMMANDS),
     openModels: jumpToModels,
+    sampleRows: (request) => ask({ kind: "sample-route-rows", request }),
     // A card lights what it printed in the Results window.
     pointed(id, on) {
       for (const block of output.querySelectorAll(".console-record[data-step]"))

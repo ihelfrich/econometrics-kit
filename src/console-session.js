@@ -22,6 +22,7 @@ import {
   modelDiagnosticRows,
   pairSampleRows,
   sampleExclusions,
+  sampleRouteRows,
 } from "./console-model-audit.js";
 
 /**
@@ -136,6 +137,9 @@ export function createConsoleSession() {
     reset,
     sampleExclusions(request) {
       return sampleExclusions(session, request);
+    },
+    sampleRouteRows(request) {
+      return sampleRouteRows(session, request);
     },
     pairSampleRows(request) {
       return pairSampleRows(session, request);

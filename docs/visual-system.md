@@ -89,6 +89,17 @@ upstream step retires downstream fit evidence until the Map runs again. Exact
 row overlap between separate unstored Map fits remains unavailable and is
 identified as such in the comparison.
 
+For estimators with a fit-time exclusion mask, Map also draws a row-survival
+trace. Each stage shows the number removed and the number remaining. Selecting
+a stage lists up to the first 12 excluded observation numbers in fit-time
+order. The worker checks those numbers against the fit's exclusion counts
+before the next Map command runs, so a later model or sort does not relabel an
+earlier fit. The trace contains observation numbers, not row values or current
+data-browser locations. It lasts for the current Map run; reopening the page
+requires a rerun to recover it. When a fit has no supported route or the row
+snapshot fails, Map keeps the validated count route and says row numbers are
+unavailable.
+
 On phones the Kit brand and yellow section chooser share one compact header row.
 The chooser opens a two-column overlay of direct destinations and carries any
 page-level help or examples action, with dialog focus returning to that action.
