@@ -8,7 +8,7 @@
     <title>Econometrics Foundations | Econometrics Kit</title>
     <link rel="stylesheet" href="../assets/css/site.css" />
   </head>
-  <body class="page-home page-zero">
+  <body class="page-home page-zero page-foundations">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <nav class="nav" aria-label="Main navigation">
@@ -28,62 +28,86 @@
       <section class="hero hero-zero">
         <div class="hero-copy">
           <span class="eyebrow reveal" style="animation-delay: 0.05s"
-            >Graduate-ready, business + ops focused</span
+            >Practice / from first model to research judgment</span
           >
           <h1 class="reveal" style="animation-delay: 0.12s">
-            Econometrics Foundations
+            Ask a question.<br /><span>Follow the evidence.</span>
           </h1>
           <p class="lead reveal" style="animation-delay: 0.18s">
-            A modular, hands-on path that takes students from first principles
-            to applied econometrics workflows. Every lesson is built around
-            practice, interpretation, and decision-making with constructed
-            business and operations teaching datasets.
+            Begin with a guided lesson, work directly in the Console, or take on
+            an applied project. Each route asks you to inspect the data, defend
+            the model, and say what the result can support.
           </p>
           <div class="hero-actions reveal" style="animation-delay: 0.24s">
             <a class="btn primary" href="./modules/00-econometric-mindset.html"
-              >Start module 00</a
+              >Start a guided lesson →</a
             >
-            <a class="btn ghost" href="./projects/project-01.html"
-              >Open project 01</a
-            >
+            <a class="btn ghost" href="../Console/">Open the Console ↗</a>
           </div>
-          <div class="stat-row reveal" style="animation-delay: 0.3s">
-            <div class="stat">
-              <span class="stat-value">2-tier math</span>
-              <span class="stat-label">Algebra + Linear algebra toggles</span>
-            </div>
-            <div class="stat">
-              <span class="stat-value">Guided practice</span>
-              <span class="stat-label">Try -> Predict -> Check -> Reflect</span>
-            </div>
-          </div>
+          <p class="foundation-path-note reveal" style="animation-delay: 0.3s">
+            New to the method? Start with the lesson. Have data or a question
+            already? Go straight to the Console.
+          </p>
         </div>
         <div class="hero-panel reveal" style="animation-delay: 0.2s">
-          <div class="panel-card">
-            <div class="panel-title">What makes it different</div>
-            <ul class="panel-list">
-              <li>Model choice starts with the data generating process.</li>
-              <li>Every method is tied to business decisions.</li>
-              <li>Interactive notes and progress tracking.</li>
-            </ul>
-          </div>
-          <div class="panel-card accent">
-            <div class="panel-title">Start here</div>
-            <p>
-              Begin with the econometric mindset, then build a reproducible
-              analysis workflow and OLS intuition.
+          <div class="foundation-preview">
+            <div class="foundation-preview-top">
+              <span>One question, three moves</span>
+              <span aria-hidden="true">01—03</span>
+            </div>
+            <ol class="foundation-preview-steps">
+              <li>
+                <span class="foundation-step-number">01 / DATA</span
+                ><strong>See who is in the sample.</strong
+                ><code>describe<br />summarize hours score</code>
+              </li>
+              <li>
+                <span class="foundation-step-number">02 / MODEL</span
+                ><strong>Fit an association.</strong
+                ><code>regress score hours attendance</code>
+              </li>
+              <li>
+                <span class="foundation-step-number">03 / JUDGMENT</span
+                ><strong>Ask what the design identifies.</strong
+                ><span>A coefficient alone cannot answer that.</span>
+              </li>
+            </ol>
+            <p class="foundation-preview-question">
+              <span>THE NEXT QUESTION</span>
+              Why did study hours vary? If motivation affects both hours and
+              scores, the regression needs a stronger design before its slope
+              becomes a causal claim.
             </p>
-            <a class="text-link" href="./modules/00-econometric-mindset.html"
-              >Launch module 00</a
+            <a href="../Console/" class="foundation-preview-link"
+              >Try these commands in Console
+              <span aria-hidden="true">↗</span></a
             >
           </div>
         </div>
       </section>
 
+      <nav class="foundation-routes" aria-label="Choose a practice route">
+        <a href="#modules"
+          ><span>01 / LEARN</span><strong>Follow a guided path</strong
+          ><small>Objectives, examples, and practice.</small
+          ><b aria-hidden="true">↗</b></a
+        >
+        <a href="../Console/"
+          ><span>02 / ANALYZE</span><strong>Work with your data</strong
+          ><small>Write commands and inspect results.</small
+          ><b aria-hidden="true">↗</b></a
+        >
+        <a href="./projects/project-01.html"
+          ><span>03 / APPLY</span><strong>Take on a project</strong
+          ><small>Carry a question through a workflow.</small
+          ><b aria-hidden="true">↗</b></a
+        >
+      </nav>
+
       <section class="section" id="modules">
         <div class="section-heading">
           <h2>Intro modules</h2>
-          <p>Build a complete workflow from question to model choice.</p>
+          <p>Build from the data-generating question to a defensible model.</p>
         </div>
         <div class="card-grid">
           <article class="card">

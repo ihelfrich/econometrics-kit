@@ -1716,3 +1716,279 @@ body {
     outline-offset: 2px;
   }
 }
+
+/* Foundations: the first screen should lead into a working investigation.
+   Ink carries the reading surface, vermilion is the action, yellow locates the
+   route, and cyan marks the model step. */
+.page-foundations .hero-zero {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: clamp(28px, 4vw, 64px) 6vw 42px;
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+  gap: clamp(20px, 3vw, 44px);
+  align-items: stretch;
+  background: none;
+  border-bottom: 0;
+}
+.page-foundations .hero-copy {
+  position: relative;
+  min-width: 0;
+  padding: clamp(28px, 4vw, 56px);
+  color: var(--white);
+  background:
+    linear-gradient(
+        90deg,
+        var(--flash) 0 68%,
+        var(--accent) 68% 88%,
+        var(--signal-cyan) 88%
+      )
+      top / 100% 7px no-repeat,
+    var(--ink);
+  box-shadow: 9px 9px 0 var(--flash);
+}
+.page-foundations .hero-copy .eyebrow {
+  color: var(--flash);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.page-foundations .hero-copy h1 {
+  max-width: 720px;
+  margin: 20px 0 18px;
+  color: var(--white);
+  font-size: clamp(42px, 4.5vw, 72px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+}
+.page-foundations .hero-copy h1 span {
+  color: var(--flash);
+}
+.page-foundations .hero-copy .lead {
+  max-width: 40rem;
+  color: #e6e9e8;
+  font-size: clamp(15px, 1.3vw, 18px);
+  line-height: 1.65;
+}
+.page-foundations .hero-actions {
+  margin: 26px 0 18px;
+  gap: 10px;
+}
+.page-foundations .hero-actions .btn {
+  min-height: 46px;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.page-foundations .hero-actions .btn.primary {
+  box-shadow: none;
+}
+.page-foundations .hero-actions .btn.ghost {
+  border-color: var(--white);
+  background: transparent;
+  color: var(--white);
+}
+.page-foundations .hero-actions .btn.ghost:hover,
+.page-foundations .hero-actions .btn.ghost:focus-visible {
+  background: var(--white);
+  color: var(--ink);
+}
+.foundation-path-note {
+  max-width: 37rem;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid #747b7e;
+  color: #d6dbd9;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.page-foundations .hero-panel {
+  min-width: 0;
+}
+.foundation-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  padding: 24px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+.foundation-preview-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 14px;
+  border-bottom: 3px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.foundation-preview-top span:last-child {
+  color: var(--accent-dark);
+}
+.foundation-preview-steps {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.foundation-preview-steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+}
+.foundation-step-number {
+  color: var(--accent-dark);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+.foundation-preview-steps li:nth-child(2) .foundation-step-number {
+  color: var(--analysis);
+}
+.foundation-preview-steps li:nth-child(3) .foundation-step-number {
+  color: var(--ink);
+}
+.foundation-preview-steps strong {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.foundation-preview-steps code {
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+  background: none;
+  color: var(--analysis);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.foundation-preview-steps li > span:last-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+.foundation-preview-question {
+  margin: 18px 0;
+  padding: 13px 15px;
+  border-left: 5px solid var(--signal-cyan);
+  background: var(--analysis-soft);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.foundation-preview-question span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--analysis);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+.foundation-preview-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  margin-top: auto;
+  padding: 12px 0 0;
+  color: var(--accent-dark);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.foundation-routes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 1480px;
+  margin: 0 auto 24px;
+  padding: 0 6vw;
+}
+.foundation-routes a {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-height: 128px;
+  padding: 19px 50px 18px 20px;
+  border: 2px solid var(--ink);
+  border-top: 5px solid var(--flash);
+  background: var(--white);
+}
+.foundation-routes a:nth-child(2) {
+  border-top-color: var(--signal-cyan);
+}
+.foundation-routes a:nth-child(3) {
+  border-top-color: var(--accent);
+}
+.foundation-routes a:hover,
+.foundation-routes a:focus-visible {
+  background: var(--ink);
+  color: var(--white);
+}
+.foundation-routes a span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+.foundation-routes a strong {
+  font-size: 19px;
+  line-height: 1.2;
+}
+.foundation-routes a small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.foundation-routes a b {
+  position: absolute;
+  top: 15px;
+  right: 17px;
+  font-size: 19px;
+}
+@media (max-width: 900px) {
+  .page-foundations .hero-zero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .foundation-routes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .foundation-routes a {
+    min-height: 100px;
+  }
+}
+@media (max-width: 600px) {
+  .page-foundations .hero-zero {
+    padding: 20px 16px 26px;
+  }
+  .page-foundations .hero-copy {
+    padding: 28px 22px;
+    box-shadow: 6px 6px 0 var(--flash);
+  }
+  .page-foundations .hero-copy h1 {
+    font-size: clamp(36px, 9vw, 52px);
+  }
+  .page-foundations .hero-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-foundations .hero-actions .btn {
+    width: 100%;
+  }
+  .foundation-preview {
+    padding: 20px;
+  }
+  .foundation-routes {
+    padding: 0 16px;
+  }
+}
