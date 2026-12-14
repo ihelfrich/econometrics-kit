@@ -208,25 +208,69 @@ export function compareMapFits(left, right) {
       .filter((row) => row.status === "estimated")
       .map((row) => [row.term, row]),
   );
-  const changes = comparableScale
+  const coefficientRows = comparableScale
     ? (left.coefficients ?? []).flatMap((row) => {
         const other = rightTerms.get(row.term);
         return row.status === "estimated" &&
           other &&
           Number.isFinite(row.estimate) &&
           Number.isFinite(other.estimate)
-          ? [{ term: row.term, left: row.estimate, right: other.estimate }]
+          ? [
+              {
+                term: row.term,
+                left: {
+                  estimate: row.estimate,
+                  interval: validInterval(row.interval),
+                },
+                right: {
+                  estimate: other.estimate,
+                  interval: validInterval(other.interval),
+                },
+              },
+            ]
           : [];
       })
     : [];
+  const fitMeasures = [
+    ["rSquared", "R²"],
+    ["adjustedRSquared", "Adjusted R²"],
+    ["rootMse", "Root MSE"],
+    ["withinRSquared", "Within R²"],
+    ["betweenRSquared", "Between R²"],
+    ["overallRSquared", "Overall R²"],
+    ["pseudoRSquared", "Pseudo R²"],
+    ["logLikelihood", "Log likelihood"],
+  ].flatMap(([key, label]) => {
+    const leftValue = left.fit?.[key] ?? left.convergence?.[key];
+    const rightValue = right.fit?.[key] ?? right.convergence?.[key];
+    return Number.isFinite(leftValue) && Number.isFinite(rightValue)
+      ? [{ key, label, left: leftValue, right: rightValue }]
+      : [];
+  });
   return {
     overlap,
     comparableScale: Boolean(comparableScale),
-    changes,
+    coefficientRows,
+    changes: coefficientRows.map(({ term, left, right }) => ({
+      term,
+      left: left.estimate,
+      right: right.estimate,
+    })),
+    fitMeasures,
     inferenceChanged:
       left.covariance !== right.covariance ||
+      left.clusters !== right.clusters ||
       left.reference !== right.reference ||
       left.weight !== right.weight ||
       left.weightExpression !== right.weightExpression,
   };
+}
+
+function validInterval(interval) {
+  return interval &&
+    Number.isFinite(interval.lower) &&
+    Number.isFinite(interval.upper) &&
+    interval.lower <= interval.upper
+    ? { lower: interval.lower, upper: interval.upper }
+    : null;
 }

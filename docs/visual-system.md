@@ -124,11 +124,24 @@ steps, not these imported summaries. The project ZIP remains the durable copy.
 The comparison shows exact shared and fit-specific source rows when fit-time
 identities exist. For two unstored Map fits with supported sample routes, it
 also lists up to 12 changed observations on each side and the other fit's
-recorded reason for excluding each row. The list uses fit-time positions,
+recorded reason for excluding each row. The list uses fit-time positions rather
+than current browser row numbers,
 and a row absent from the other fit's source data is labeled as such. These
 details last for the current Map run; the session holds no more than 24 Map
 sample snapshots, each of at most 100,000 source rows and 400,000 rows in
 total. Counts can remain available when row detail is not.
+
+The comparison panel puts each fit's estimator,
+covariance, reference, weights, and shared fit measures beside paired
+coefficient estimates and their reported intervals. Each term has its own
+horizontal scale, including zero, so positions must not be compared across
+terms. Circles mark the selected fit, diamonds mark the other fit, and the
+numeric estimates and bounds remain in text. Choosing the other fit outlines
+its Map card and names it in the overview, linking the comparison to its
+source step. Exact row identity distinguishes
+same-sample from changed-sample comparisons after a live run. Reopened ZIP
+summaries show counts and coefficient intervals, but say explicitly that equal
+counts do not establish the same observations.
 
 For supported regression, panel, logit, probit, and Poisson fits, a Map fit
 also keeps its own observation-level fitted values and residuals during that

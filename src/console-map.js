@@ -77,6 +77,7 @@ export function mountMap({
     busy = false,
     known = [],
     selected = null,
+    compared = null,
     scale = 1,
     laidOut = false;
   const shell = canvas.closest(".console-map"),
@@ -302,6 +303,7 @@ export function mountMap({
     keepPrevious();
     map = restored;
     selected = null;
+    compared = null;
     laidOut = false;
     storedView = null;
     scale = 1;
@@ -388,7 +390,7 @@ export function mountMap({
   function overviewLabel(step, position) {
     const state = states.get(step.id);
     const flow = flowOf(step);
-    return `step ${position}, ${KINDS[step.kind].title}: ${state === "done" ? "completed" : state === "running" ? "running" : state === "error" ? "error" : "not run"}${flow ? `, ${flow.label}` : ""}`;
+    return `step ${position}, ${KINDS[step.kind].title}: ${state === "done" ? "completed" : state === "running" ? "running" : state === "error" ? "error" : "not run"}${flow ? `, ${flow.label}` : ""}${compared === step.id ? ", comparison fit" : ""}`;
   }
   function updateOverviewStatus() {
     const order = sequence(map).filter((entry) => !entry.guard),
@@ -402,6 +404,7 @@ export function mountMap({
     for (const [id, node] of overviewNodes) {
       const step = stepsById.get(id);
       node.dataset.state = states.get(id) ?? "";
+      node.classList.toggle("is-compared", compared === id);
       node.setAttribute("aria-label", overviewLabel(step, positions.get(id)));
       if (selected === id) node.setAttribute("aria-current", "step");
       else node.removeAttribute("aria-current");
@@ -610,10 +613,17 @@ export function mountMap({
       .findIndex((entry) => entry.id === step.id);
     return `step ${position + 1}, ${KINDS[step.kind].title}`;
   }
+  function highlightComparison(id) {
+    compared = id;
+    for (const [key, item] of cards)
+      item.classList.toggle("is-compared", key === id);
+    updateOverviewStatus();
+  }
   function select(id) {
     const step = stepOf(map, id);
     if (!step) return;
     selected = id;
+    highlightComparison(null);
     point(id, true);
     const chain = new Set();
     for (let node = step; node; node = stepOf(map, node.parent))
@@ -970,6 +980,7 @@ export function mountMap({
         const otherId = Number(chooser.value),
           other = fits.get(otherId),
           comparison = compareMapFits(fit, other);
+        highlightComparison(other ? otherId : null);
         const serial = ++compareSerial;
         report.replaceChildren();
         if (!comparison) return;
@@ -1109,40 +1120,133 @@ export function mountMap({
             ),
           );
         }
+        const sampleMessage = changed
+          ? changed.onlyLeft.total || changed.onlyRight.total
+            ? "The fitted samples differ. A coefficient change may reflect both the specification and which rows were used."
+            : "These fits use the same source rows. Compare the specification, weights, and estimator when reading coefficient changes."
+          : "The fit counts alone cannot establish whether the same observations were used. Rerun the Map for an exact sample comparison.";
+        report.append(el("p", "map-comparison-sample-note", sampleMessage));
+        const assumptions = el("div", "map-comparison-assumptions");
+        for (const [side, model] of [
+          ["This fit", fit],
+          ["Other fit", other],
+        ]) {
+          const item = el("div");
+          item.append(
+            el("strong", "", side),
+            el(
+              "span",
+              "",
+              `${model.estimator || model.command || "Estimator unavailable"} · ${model.covariance || "covariance unavailable"}${model.clusters !== null ? ` · ${count(model.clusters)} clusters` : ""}${model.reference ? ` · ${model.reference} reference` : ""}${model.weight ? ` · ${model.weight} weights` : ""}`,
+            ),
+          );
+          assumptions.append(item);
+        }
+        report.append(assumptions);
         if (comparison.inferenceChanged)
           report.append(
             el(
               "p",
               "map-fit-warning",
-              "Inference settings differ between these fits.",
+              "Inference settings differ. Compare intervals under each fit's own covariance assumptions.",
             ),
           );
-        if (comparison.comparableScale && comparison.changes.length) {
-          const list = el("ul");
-          for (const row of comparison.changes.slice(0, 5))
-            list.append(
+        if (comparison.fitMeasures.length) {
+          const measures = el("div", "map-comparison-measures"),
+            heading = el("h5", "", "Fit measures"),
+            list = el("dl");
+          for (const metric of comparison.fitMeasures) {
+            const item = el("div");
+            item.append(
+              el("dt", "", metric.label),
               el(
-                "li",
+                "dd",
                 "",
-                `${row.term}: ${number(row.left)} here; ${number(row.right)} in the other fit`,
+                `${number(metric.left)} here · ${number(metric.right)} other`,
               ),
             );
-          report.append(list);
+            list.append(item);
+          }
+          measures.append(heading, list);
+          report.append(measures);
+        }
+        if (comparison.comparableScale && comparison.coefficientRows.length) {
+          const board = el("section", "map-comparison-board"),
+            heading = el("h5", "", "Coefficient estimates and intervals"),
+            legend = el(
+              "p",
+              "map-comparison-legend",
+              "● This fit   ◆ Other fit · Each term has its own horizontal scale; lines are the intervals reported by each model.",
+            );
+          board.append(heading, legend);
+          for (const row of comparison.coefficientRows.slice(0, 12)) {
+            const item = el("div", "map-comparison-term"),
+              bounds = [
+                0,
+                row.left.estimate,
+                row.right.estimate,
+                row.left.interval?.lower,
+                row.left.interval?.upper,
+                row.right.interval?.lower,
+                row.right.interval?.upper,
+              ].filter(Number.isFinite),
+              minimum = Math.min(...bounds),
+              maximum = Math.max(...bounds),
+              padding = (maximum - minimum || 1) * 0.07,
+              lower = minimum - padding,
+              span = maximum - minimum + 2 * padding,
+              place = (value) => `${(100 * (value - lower)) / span}%`,
+              chart = el("div", "map-comparison-chart");
+            chart.setAttribute("aria-hidden", "true");
+            const zero = el("span", "map-comparison-zero");
+            zero.style.left = place(0);
+            chart.append(zero);
+            for (const [side, estimate] of [
+              ["left", row.left],
+              ["right", row.right],
+            ]) {
+              const track = el(
+                  "span",
+                  `map-comparison-track map-comparison-${side}`,
+                ),
+                point = el("span", "map-comparison-point");
+              point.style.left = place(estimate.estimate);
+              if (estimate.interval) {
+                const interval = el("span", "map-comparison-interval");
+                interval.style.left = place(estimate.interval.lower);
+                interval.style.width = `${(100 * (estimate.interval.upper - estimate.interval.lower)) / span}%`;
+                track.append(interval);
+              }
+              track.append(point);
+              chart.append(track);
+            }
+            const label = (side, estimate) =>
+              `${side}: ${number(estimate.estimate)}${estimate.interval ? ` [${number(estimate.interval.lower)}, ${number(estimate.interval.upper)}]` : " · interval unavailable"}`;
+            item.append(
+              el("strong", "", row.term),
+              chart,
+              el("span", "map-comparison-value", label("This fit", row.left)),
+              el("span", "map-comparison-value", label("Other fit", row.right)),
+            );
+            board.append(item);
+          }
+          if (comparison.coefficientRows.length > 12)
+            board.append(
+              el(
+                "p",
+                "map-fit-caution",
+                `Showing 12 of ${count(comparison.coefficientRows.length)} shared estimated terms. See Results for the full models.`,
+              ),
+            );
+          report.append(board);
         } else
           report.append(
             el(
               "p",
-              "",
-              "Coefficient comparison unavailable or on different outcome scales.",
+              "map-fit-caution",
+              "No shared estimated coefficients on the same outcome scale are available to compare.",
             ),
           );
-        report.append(
-          el(
-            "p",
-            "map-fit-caution",
-            "A coefficient change can reflect both specification and sample changes.",
-          ),
-        );
       };
       chooser.addEventListener("change", update);
       compare.append(label, chooser, report);
@@ -1495,7 +1599,8 @@ export function mountMap({
         diagram(step, item);
       }
     }
-    if (selected !== null && affected.has(selected)) select(selected);
+    if (selected !== null && (affected.has(selected) || affected.has(compared)))
+      select(selected);
   }
   function drag(handle, step, item) {
     handle.addEventListener("pointerdown", (event) => {
@@ -1536,6 +1641,7 @@ export function mountMap({
 
   // ----- the whole map -----
   function draw(focus, changed = false) {
+    compared = null;
     steps.textContent = "";
     links.textContent = "";
     overviewLinks.replaceChildren();
