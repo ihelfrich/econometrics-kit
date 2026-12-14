@@ -47,7 +47,7 @@ const CORE_ASSETS = [
   "assets/js/app-nav.js",
   "assets/js/legacy-location.js",
   "assets/data/site-index.json",
-  "assets/js/practice-shared-CXRMRBON.js",
+  "assets/js/practice-shared-EDDDMKQP.js",
 ];
 const CORE_URLS = new Set(
   CORE_ASSETS.map((file) => new URL(file, self.registration.scope).href),
