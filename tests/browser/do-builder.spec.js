@@ -2,7 +2,47 @@ import { test, expect } from "@playwright/test";
 import { screenshotPath } from "../../tools/receipts.mjs";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
+import { readProjectZip } from "../../src/console-project.js";
 const stage = async (page, n) => page.locator(`[data-stage="${n}"]`).click();
+test("Builder sends selected data and a runnable model into Console", async ({
+  page,
+}) => {
+  await page.goto("/ScriptLibrary/builder.html");
+  await stage(page, 1);
+  await page.locator("#format").selectOption("csv");
+  await stage(page, 3);
+  await page.locator("#method").selectOption("ols");
+  await page.locator("#outcome").fill("score");
+  await page.locator("#predictors").fill("income attendance");
+  await page.locator("#console-data-file").setInputFiles({
+    name: "my data.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "income,attendance,score\n1,0,2\n2,1,4\n3,0,5\n4,1,8\n5,0,9\n6,1,12\n",
+    ),
+  });
+  await expect(page.locator("#open-console")).toBeEnabled();
+  const opened = page.waitForEvent("popup");
+  await page.locator("#open-console").click();
+  const consolePage = await opened;
+  await expect(consolePage.locator("#console-project-arrival")).toBeVisible();
+  await expect(
+    consolePage.locator("#console-project-arrival-note"),
+  ).toContainText("analysis commands have not run");
+  await consolePage.locator("#console-project-next").click();
+  await expect(consolePage.locator("#console-model-count")).toContainText(
+    "1 recent fitted model",
+  );
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#download-console-project").click();
+  const download = await downloadPromise;
+  const archive = readProjectZip(
+    new Uint8Array(await fs.readFile(await download.path())),
+  );
+  expect(archive.scripts[0].text).toContain("regress score income attendance");
+  expect(archive.files[0].name).toBe("my data.csv");
+  await expect(page.locator("#method")).toHaveValue("ols");
+});
 test("beginner path creates a do-file with Windows paths, ordered preparation and regression", async ({
   page,
 }, testInfo) => {

@@ -175,6 +175,7 @@ const bundleResult = await build({
     "src/project-lab.js",
     "src/project-lab-worker.js",
     "src/do-builder.js",
+    "src/do-builder-console-project-ui.js",
     "src/worked-reader.js",
   ],
 });

@@ -5,15 +5,102 @@ import {
   buildDoFile,
   validateBuilder,
   normalizePath,
+  buildConsoleDraft,
   METHODS,
 } from "../src/do-builder-model.js";
 import { validateBackup } from "../src/persistence.js";
+import { createConsoleSession } from "../src/console-session.js";
 const plan = (patch) => ({
   ...emptyBuilder(),
   project: "/Users/student/Course project",
   file: "data/survey.dta",
   format: "dta",
   ...patch,
+});
+test("Console draft carries data preparation and model without desktop paths or output commands", () => {
+  const p = plan({
+    format: "csv",
+    file: "data/survey.csv",
+    method: "ols",
+    outcome: "score",
+    predictors: "ln_income attendance",
+    steps: [{ type: "log", variable: "income", target: "ln_income" }],
+  });
+  const draft = buildConsoleDraft(p, "my data.csv");
+  assert.equal(draft.name, "console-analysis.do");
+  assert.match(draft.code, /import delimited using "my data.csv"/);
+  assert.match(draft.code, /generate double ln_income = ln\(income\)/);
+  assert.match(draft.code, /regress score ln_income attendance, vce\(robust\)/);
+  assert.doesNotMatch(draft.code, /cd "|log using|estimates save|graph export/);
+  const consoleSession = createConsoleSession();
+  consoleSession.addFile(
+    "my data.csv",
+    "income,attendance,score\n1,0,2\n2,1,4\n3,0,5\n4,1,8\n5,0,9\n6,1,12\n",
+  );
+  const result = consoleSession.run(draft.code, { doFile: true });
+  assert.equal(result.rc, 0, JSON.stringify(result.output?.at(-1)));
+});
+test("Console draft refuses unchecked edits and mismatched files", () => {
+  assert.throws(
+    () => buildConsoleDraft(plan({ edited: "clear" }), "data.dta"),
+    /Manual edits/,
+  );
+  assert.throws(
+    () => buildConsoleDraft(plan({}), "data.csv"),
+    /does not match/,
+  );
+  assert.throws(
+    () => buildConsoleDraft(plan({}), "../data.dta"),
+    /simple filename/,
+  );
+});
+test("all Builder analysis choices execute in the Console with their stated inference", () => {
+  const csv = ["id,time,x,z,group,y,d,counts"];
+  for (let id = 1; id <= 8; id++)
+    for (let time = 1; time <= 4; time++) {
+      const x = id * 0.31 + time * 0.72 + ((id * time) % 3) * 0.17;
+      const z = id * 0.21 + time * 0.42 + ((id + time) % 4) * 0.29;
+      const y = 2 + 1.4 * x + id * 0.2 + ((id + time) % 5) * 0.14;
+      csv.push(
+        `${id},${time},${x},${z},${id % 2},${y},${(id + time) % 3 === 0 ? 1 : 0},${(id + time) % 4}`,
+      );
+    }
+  const choices = [
+    { method: "describe", predictors: "y x" },
+    { method: "scatter", outcome: "y", predictors: "x" },
+    { method: "ols", outcome: "y", predictors: "x z" },
+    { method: "ttest", outcome: "y", group: "group" },
+    { method: "logit", outcome: "d", predictors: "x z" },
+    { method: "poisson", outcome: "counts", predictors: "x z" },
+    {
+      method: "iv",
+      outcome: "y",
+      predictors: "z",
+      endogenous: "x",
+      instruments: "time",
+    },
+    {
+      method: "fe",
+      outcome: "y",
+      predictors: "x z",
+      panel: "id",
+      time: "time",
+    },
+  ];
+  for (const choice of choices) {
+    const draft = buildConsoleDraft(
+      plan({ format: "csv", file: "data.csv", ...choice }),
+      "data.csv",
+    );
+    const session = createConsoleSession();
+    session.addFile("data.csv", csv.join("\n") + "\n");
+    const result = session.run(draft.code, { doFile: true });
+    assert.equal(
+      result.rc,
+      0,
+      `${choice.method}: ${JSON.stringify(result.output?.at(-1))}`,
+    );
+  }
 });
 test("Mac and Windows paths preserve spaces and apostrophes without macro interpolation", () => {
   assert.equal(

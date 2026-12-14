@@ -114,6 +114,18 @@ cards lead to guided modules, the command workspace, and an applied project.
 At narrow widths the cards stack, while the two primary actions remain visible
 without using the section chooser.
 
+The Script Builder follows the same roles. The active step uses yellow, the
+code pane has an ink frame and cyan label, and errors use vermilion. Its
+desktop path guidance is collapsed until requested; a direct Console jump
+and a sticky phone switch make the working route easier to find. The Console
+handoff carries the chosen data file and a separate script containing the
+supported preparation and analysis commands. It removes desktop paths, logs,
+and output commands and leaves the original desktop do-file in the Builder.
+An edited script requires review and regeneration before handoff. These
+differences are shown at the point of transfer rather than inferred from
+color. The file chooser does not persist the selected file in the Builder
+plan; a downloaded Console project is the portable copy.
+
 Graphics in the Console keep honest scales, uncertainty, legends, and exported
 colors. A later chart pass should evaluate line styles, symbol shapes, and
 accessible descriptions for analyses with many groups. The visual shell alone

@@ -530,3 +530,58 @@ export function buildDoFile(input) {
     ].join("\n") + "\n";
   return { code, errors, notes, sections };
 }
+
+/** A portable draft for this site's Console, using the selected local data. */
+export function buildConsoleDraft(input, filename) {
+  const p = validateBuilder(input);
+  if (p.edited !== null)
+    throw new Error(
+      "Use generated code before opening this plan in Console. Manual edits cannot be checked for Console support.",
+    );
+  if (
+    typeof filename !== "string" ||
+    !/^[^/\\\u0000-\u001f]{1,120}$/.test(filename) ||
+    filename === "." ||
+    filename === ".."
+  )
+    throw new Error(
+      "Choose a data file with a simple filename of at most 120 characters.",
+    );
+  const suffix = filename.split(".").at(-1).toLowerCase();
+  if (
+    !(
+      { csv: ["csv", "txt"], dta: ["dta"], excel: ["xlsx", "xls"] }[p.format] ??
+      []
+    ).includes(suffix)
+  )
+    throw new Error(
+      "The selected data file does not match the format in the Data step.",
+    );
+  const result = buildDoFile({
+    ...p,
+    project: "/",
+    file: filename,
+    output: ".",
+    stem: "analysis",
+    log: false,
+    saveData: false,
+  });
+  if (result.errors.length) throw new Error(result.errors[0].message);
+  const lines = result.sections
+    .slice(1, 4)
+    .flatMap((section) => [
+      "",
+      `* ${section.title}`,
+      ...section.lines.filter((line) => !line.startsWith("graph export ")),
+    ]);
+  return {
+    name: "console-analysis.do",
+    code: [
+      "* Econometrics Kit Console analysis",
+      "* Review the data, sample, and model before running.",
+      "* The desktop do-file remains available from Script Builder.",
+      ...lines,
+      "",
+    ].join("\n"),
+  };
+}

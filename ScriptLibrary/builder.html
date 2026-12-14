@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Prepare a analysis script with guided project paths, data import, preparation steps and analysis options."
+      content="Build an analysis script, then carry your data and supported analysis into the Econometrics Kit Console."
     />
     <title>Do-file builder · Econometrics Kit</title>
     <link rel="stylesheet" href="../assets/css/learn.css" />
@@ -36,10 +36,13 @@
           <p class="eyebrow">Econometrics Kit / Code authoring</p>
           <h1>Do-file builder</h1>
           <p>
-            Choose the files, variables and analysis. The code updates as the
-            plan takes shape; download the finished do-file to run in
-            statistical software.
+            Choose the data, transformations, and model. The script updates as
+            you work. Run a supported draft in Console or download the full
+            do-file for a desktop installation.
           </p>
+          <a class="builder-jump" href="#console-transfer"
+            >Continue in Console ↓</a
+          >
         </div>
         <div class="builder-level">
           <label for="level">Options shown</label
@@ -51,7 +54,7 @@
         </div>
       </div>
       <p id="builder-storage" class="builder-storage" role="status"></p>
-      <nav class="builder-flow" aria-label="Do-file stages">
+      <nav class="builder-flow" aria-label="Script builder stages">
         <ol>
           <li>
             <button type="button" data-stage="0" aria-current="step">
@@ -79,7 +82,8 @@
         </ol>
       </nav>
       <div class="builder-mobile-switch">
-        <a href="#builder-form">Plan</a><a href="#builder-code">Code preview</a>
+        <a href="#builder-form">Plan</a><a href="#console-transfer">Console</a
+        ><a href="#builder-code">Code</a>
       </div>
       <div class="builder-layout">
         <form id="builder-form" novalidate>
@@ -94,8 +98,8 @@
               <option value="mac">Mac</option>
               <option value="windows">Windows</option>
             </select>
-            <div class="path-instructions" id="mac-path">
-              <h3>Finding a path on Mac</h3>
+            <details class="path-instructions" id="mac-path">
+              <summary>Finding a path on Mac</summary>
               <ol>
                 <li>Open the project folder in Finder.</li>
                 <li>Choose <strong>View → Show Path Bar</strong>.</li>
@@ -107,9 +111,9 @@
               <a href="https://support.apple.com/guide/mac-help/mchlp1774/mac"
                 >Apple’s Finder instructions</a
               >
-            </div>
-            <div class="path-instructions" id="windows-path" hidden>
-              <h3>Finding a path on Windows</h3>
+            </details>
+            <details class="path-instructions" id="windows-path" hidden>
+              <summary>Finding a path on Windows</summary>
               <ol>
                 <li>Find the project folder in File Explorer.</li>
                 <li>
@@ -127,7 +131,7 @@
                 Alternatively, open the folder, click the address bar to reveal
                 its full path, then copy it.
               </p>
-            </div>
+            </details>
             <label for="project">Full project folder path</label
             ><input
               id="project"
@@ -410,6 +414,35 @@ course-project/
             wrap="off"
             aria-describedby="code-state"
           ></textarea>
+          <div class="console-transfer" id="console-transfer">
+            <div>
+              <h3>Continue in Console</h3>
+              <p>
+                Choose the data file on this device. Console opens a separate,
+                runnable draft with your data and analysis; this plan stays
+                here. The desktop script above keeps its original paths and
+                output commands.
+              </p>
+            </div>
+            <label for="console-data-file">Data file for Console</label>
+            <input
+              id="console-data-file"
+              type="file"
+              accept=".csv,.txt,.dta,.xlsx,.xls"
+            />
+            <p id="console-transfer-detail">
+              The selected file is transferred locally in this browser and is
+              not stored with the saved Builder plan.
+            </p>
+            <div class="console-transfer-actions">
+              <button id="open-console" type="button" disabled>
+                Open in Console ↗
+              </button>
+              <button id="download-console-project" type="button" disabled>
+                Download Console project
+              </button>
+            </div>
+          </div>
           <div class="code-actions">
             <button id="download-do" type="button">Download .do</button
             ><button id="copy-do" type="button">Copy code</button

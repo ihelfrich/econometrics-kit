@@ -5,13 +5,16 @@ import {
   emptyBuilder,
   validateBuilder,
   buildDoFile,
+  buildConsoleDraft,
 } from "./do-builder-model.js";
 import { escapeHTML as h } from "./render.js";
 const $ = (selector) => document.querySelector(selector),
   $$ = (selector) => [...document.querySelectorAll(selector)];
 let plan = emptyBuilder(),
   writable = true,
-  storedText = null;
+  storedText = null,
+  selectedData = null,
+  transferBusy = false;
 const stages = [
   "Project",
   "Data",
@@ -176,6 +179,23 @@ function render({ focus = false } = {}) {
   $("#download-do").disabled = $("#copy-do").disabled = edited
     ? !plan.edited.trim()
     : result.errors.length > 0;
+  let transferIssue = "";
+  if (selectedData) {
+    try {
+      buildConsoleDraft(plan, selectedData.name);
+      if (selectedData.size > 59_000_000)
+        transferIssue = "This file exceeds the Console project limit of 60 MB.";
+    } catch (error) {
+      transferIssue = error.message;
+    }
+  }
+  $("#open-console").disabled = $("#download-console-project").disabled =
+    transferBusy || !selectedData || !!transferIssue;
+  $("#console-transfer-detail").textContent =
+    transferIssue ||
+    (selectedData
+      ? `${selectedData.name} selected. This file stays on this device until you open or download the Console project.`
+      : "Choose the data file to transfer locally. It is not stored with the saved Builder plan.");
   if (focus) $(`[data-panel="${plan.stage}"] h2`).focus();
 }
 function changeStage(stage) {
@@ -292,6 +312,76 @@ $("#download-do").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   $("#builder-action").textContent =
     "Analysis script downloaded. Open it in your command workspace.";
+});
+$("#console-data-file").addEventListener("change", (event) => {
+  selectedData = event.target.files[0] ?? null;
+  render();
+});
+async function consoleProject() {
+  if (!selectedData) throw new Error("Choose a data file first.");
+  const draft = buildConsoleDraft(plan, selectedData.name);
+  const data = new Uint8Array(await selectedData.arrayBuffer());
+  const { builderConsoleProjectBytes, stageConsoleHandoff } = await import(
+    new URL("./do-builder-console-project-ui.js", import.meta.url).href
+  );
+  return {
+    bytes: builderConsoleProjectBytes(draft, selectedData.name, data),
+    stageConsoleHandoff,
+  };
+}
+$("#open-console").addEventListener("click", async () => {
+  if (transferBusy || !selectedData) return;
+  const next = window.open("", "_blank");
+  if (!next) {
+    $("#builder-action").textContent =
+      "The browser blocked a new tab. Download the Console project and open it there.";
+    return;
+  }
+  transferBusy = true;
+  render();
+  $("#builder-action").textContent = "Preparing the Console project…";
+  try {
+    const { bytes, stageConsoleHandoff } = await consoleProject();
+    const token = await stageConsoleHandoff(bytes);
+    next.location.href = new URL(
+      `../Console/?lab-project=${encodeURIComponent(token)}`,
+      location.href,
+    ).href;
+    $("#builder-action").textContent =
+      "Opened the data and a Console-ready draft in a new tab. Review it before running.";
+  } catch (error) {
+    next.close();
+    $("#builder-action").textContent =
+      `Console project could not open: ${error.message}`;
+  } finally {
+    transferBusy = false;
+    render();
+  }
+});
+$("#download-console-project").addEventListener("click", async () => {
+  if (transferBusy || !selectedData) return;
+  transferBusy = true;
+  render();
+  $("#builder-action").textContent = "Preparing the Console project…";
+  try {
+    const { bytes } = await consoleProject();
+    const url = URL.createObjectURL(
+      new Blob([bytes], { type: "application/zip" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "econometrics-kit-console-project.zip";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $("#builder-action").textContent =
+      "Console project downloaded with the selected data and runnable draft.";
+  } catch (error) {
+    $("#builder-action").textContent =
+      `Console project could not be downloaded: ${error.message}`;
+  } finally {
+    transferBusy = false;
+    render();
+  }
 });
 window.addEventListener("storage", (event) => {
   if (event.key === BUILDER_KEY || event.key === null) {
