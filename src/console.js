@@ -3547,10 +3547,10 @@ function showMapStorage(saved) {
   notice.dataset.state = saved === null ? "new" : saved ? "saved" : "error";
   notice.textContent =
     saved === null
-      ? "This starting Map is in this tab. Edit it to save steps in this browser, or download a Map project ZIP."
+      ? "This starting Map lives in this tab. Edit to save steps here. Data and fitted models are temporary; download a ZIP to keep the project."
       : saved
-        ? "Map steps are saved in this browser. Fit-time details require a rerun after reopening."
-        : "Map steps are not being saved in this browser. Download a Map project ZIP before leaving.";
+        ? "Map steps save in this browser. Data and fitted models are temporary; download a ZIP and rerun it to restore fit details."
+        : "Map steps are not being saved in this browser. Data and fitted models are temporary. Download a Map project ZIP before leaving.";
 }
 const map = mountMap({
     steps: $("map-steps"),
@@ -3612,6 +3612,12 @@ function setMode(toMap) {
   mapping = toMap;
   $("map-save-state").hidden = !toMap;
   layout.classList.toggle("is-mapping", toMap);
+  layout.querySelector(".console-heading h1").textContent = toMap
+    ? "Map"
+    : "Console";
+  layout.querySelector(".console-heading > p").textContent = toMap
+    ? "Build a workflow. Follow data, models, and results."
+    : "Write commands, run them, and follow each result.";
   $("console-map").hidden = !toMap;
   $("console-mapcode").hidden = !toMap;
   document.querySelector(".console-code").hidden = toMap;

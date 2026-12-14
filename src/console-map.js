@@ -93,7 +93,9 @@ export function mountMap({
     overviewLinks = shell.querySelector("#map-overview-links"),
     overviewViewport = shell.querySelector("#map-overview-viewport"),
     overviewSummary = shell.querySelector("#map-overview-summary"),
-    overviewNodes = new Map();
+    overviewNodes = new Map(),
+    evidenceTrail = shell.querySelector("#map-evidence-trail"),
+    trailNodes = new Map();
   let inspectorOpener = null;
   function closeInspector(restoreFocus = true) {
     if (!restoreFocus) inspectorOpener = null;
@@ -387,10 +389,116 @@ export function mountMap({
     }
     drawOverview();
   }
-  function overviewLabel(step, position) {
-    const state = states.get(step.id);
+  function overviewLabel(step, position, positions) {
+    const state =
+      states.get(step.id) ?? (savedSnapshotIds.has(step.id) ? "saved" : "");
     const flow = flowOf(step);
-    return `step ${position}, ${KINDS[step.kind].title}: ${state === "done" ? "completed" : state === "running" ? "running" : state === "error" ? "error" : "not run"}${flow ? `, ${flow.label}` : ""}${compared === step.id ? ", comparison fit" : ""}`;
+    const parent = positions.get(step.parent);
+    return `step ${position}, ${KINDS[step.kind].title}${parent ? `, after step ${parent}` : ""}: ${state === "done" ? "completed" : state === "running" ? "running" : state === "error" ? "error" : state === "saved" ? "saved summary; rerun for a live fit" : "not run"}${flow ? `, ${flow.label}` : ""}${compared === step.id ? ", comparison fit" : ""}`;
+  }
+  function drawEvidenceTrail(order) {
+    evidenceTrail.replaceChildren();
+    trailNodes.clear();
+    for (const [index, { id }] of order.entries()) {
+      const step = stepOf(map, id),
+        button = el("button", "map-trail-step"),
+        top = el("span", "map-trail-top"),
+        title =
+          step.kind === "model"
+            ? String(step.fields.command || "Model")
+            : KINDS[step.kind].title,
+        meter = el("span", "map-trail-meter"),
+        fill = el("span", "map-trail-fill"),
+        detail = el("span", "sr-only");
+      button.type = "button";
+      button.dataset.kind = step.kind;
+      detail.id = `map-trail-detail-${index}`;
+      button.setAttribute("aria-describedby", detail.id);
+      top.append(
+        el("span", "map-trail-number", String(index + 1).padStart(2, "0")),
+        el("strong", "map-trail-title", title),
+      );
+      meter.setAttribute("aria-hidden", "true");
+      meter.append(fill);
+      button.append(top, el("span", "map-trail-metric"), meter, detail);
+      button.addEventListener("click", () => reveal(id));
+      evidenceTrail.append(button);
+      trailNodes.set(id, button);
+    }
+  }
+  evidenceTrail.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const button = event.target.closest(".map-trail-step"),
+      order = [...trailNodes],
+      current = order.findIndex(([, node]) => node === button);
+    if (current < 0) return;
+    event.preventDefault();
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? order.length - 1
+          : Math.max(
+              0,
+              Math.min(
+                order.length - 1,
+                current + (event.key === "ArrowRight" ? 1 : -1),
+              ),
+            );
+    const [id, target] = order[next];
+    target.focus();
+    reveal(id);
+  });
+  function updateEvidenceTrail(order, positions) {
+    const chain = new Set();
+    for (
+      let step = stepOf(map, selected);
+      step;
+      step = stepOf(map, step.parent)
+    )
+      chain.add(step.id);
+    for (const { id } of order) {
+      const step = stepOf(map, id),
+        button = trailNodes.get(id);
+      if (!button) continue;
+      const flow = flowOf(step),
+        saved = savedSnapshotIds.has(id),
+        state = states.get(id) ?? (saved ? "saved" : ""),
+        metric = button.querySelector(".map-trail-metric"),
+        meter = button.querySelector(".map-trail-meter");
+      button.dataset.state = state;
+      button.classList.toggle("is-selected", selected === id);
+      button.classList.toggle("is-in-path", chain.has(id));
+      button.classList.toggle("is-compared", compared === id);
+      if (selected === id) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+      if (flow?.kind === "fit") {
+        metric.textContent = `${saved ? "Saved · " : ""}${flow.used.toLocaleString()} / ${flow.total.toLocaleString()} fit rows`;
+        meter.hidden = false;
+        meter.firstElementChild.style.width = `${(100 * flow.used) / flow.total}%`;
+      } else {
+        metric.textContent =
+          flow?.label ??
+          (state === "error"
+            ? "Stopped here"
+            : state === "running"
+              ? "Running"
+              : state === "done"
+                ? "Completed"
+                : "Not run");
+        meter.hidden = true;
+      }
+      const label = overviewLabel(step, positions.get(id), positions);
+      button.querySelector(".sr-only").textContent = label;
+      button.title = label;
+      if (selected === id) {
+        const left = button.offsetLeft,
+          right = left + button.offsetWidth;
+        if (left < evidenceTrail.scrollLeft) evidenceTrail.scrollLeft = left;
+        else if (right > evidenceTrail.scrollLeft + evidenceTrail.clientWidth)
+          evidenceTrail.scrollLeft = right - evidenceTrail.clientWidth;
+      }
+    }
   }
   function updateOverviewStatus() {
     const order = sequence(map).filter((entry) => !entry.guard),
@@ -405,10 +513,14 @@ export function mountMap({
       const step = stepsById.get(id);
       node.dataset.state = states.get(id) ?? "";
       node.classList.toggle("is-compared", compared === id);
-      node.setAttribute("aria-label", overviewLabel(step, positions.get(id)));
+      node.setAttribute(
+        "aria-label",
+        overviewLabel(step, positions.get(id), positions),
+      );
       if (selected === id) node.setAttribute("aria-current", "step");
       else node.removeAttribute("aria-current");
     }
+    updateEvidenceTrail(order, positions);
   }
   function drawOverview() {
     const width = overview.clientWidth,
@@ -1599,6 +1711,7 @@ export function mountMap({
         diagram(step, item);
       }
     }
+    updateOverviewStatus();
     if (selected !== null && (affected.has(selected) || affected.has(compared)))
       select(selected);
   }
@@ -1681,6 +1794,7 @@ export function mountMap({
       }
       refresh(step);
     }
+    drawEvidenceTrail(order);
     if (fresh.size)
       // A new link is drawn in once; after that its dashes would leave gaps.
       setTimeout(() => {

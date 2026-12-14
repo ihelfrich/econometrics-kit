@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="../assets/css/learn.css" />
     <link
       rel="stylesheet"
-      href="../assets/css/console.css?v=map-navigation-2"
+      href="../assets/css/console.css?v=map-evidence-rail-1"
     />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
@@ -358,16 +358,26 @@
           </nav>
           <div class="map-overview" aria-label="Map overview">
             <div class="map-overview-copy">
-              <strong>Map overview</strong>
+              <strong>Map evidence</strong>
               <span
                 id="map-overview-summary"
                 role="status"
                 aria-live="polite"
               ></span>
               <span class="map-overview-hint"
-                >Choose a step or click the overview to move around.</span
+                >Select a step to inspect its evidence.<span
+                  class="map-swipe-hint"
+                >
+                  Swipe for more steps →</span
+                ></span
               >
             </div>
+            <div
+              class="map-evidence-trail"
+              id="map-evidence-trail"
+              role="group"
+              aria-label="Analysis steps in run order; use arrow keys to move between steps"
+            ></div>
             <div
               class="map-overview-board"
               id="map-overview-board"
@@ -772,7 +782,7 @@
     </main>
     <script
       type="module"
-      src="../assets/js/console.js?v=map-navigation-2"
+      src="../assets/js/console.js?v=map-evidence-rail-1"
     ></script>
     <script src="../assets/js/site.js" defer></script>
   </body>

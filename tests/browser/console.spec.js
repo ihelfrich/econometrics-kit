@@ -2386,6 +2386,13 @@ test("a reopened Map shows read-only fit summaries until an edit or rerun", asyn
     "aria-label",
     /Saved fit · 468 of 480 distinct rows used at fit/,
   );
+  await expect(page.locator(".map-trail-step").nth(2)).toContainText(
+    "Saved · 468 / 480 fit rows",
+  );
+  await expect(page.locator(".map-trail-step").nth(2)).toHaveAttribute(
+    "title",
+    /saved summary; rerun for a live fit/,
+  );
   await expect(page.locator('.map-step[data-state="done"]')).toHaveCount(0);
   await models.first().locator(".map-inspect").click();
   const inspector = page.locator("#map-inspector");
@@ -2504,6 +2511,12 @@ test("Map sample trace keeps fit-time excluded observations after a later fit", 
   await expect(models.last().locator(".map-row-flow")).toContainText(
     "480 of 480 distinct rows used at fit",
   );
+  await expect(page.locator(".map-trail-step").nth(2)).toContainText(
+    "468 / 480 fit rows",
+  );
+  await expect(page.locator(".map-trail-step").nth(3)).toContainText(
+    "480 / 480 fit rows",
+  );
   await expect(page.locator(".map-overview-node").nth(2)).toHaveAttribute(
     "aria-label",
     /468 of 480 distinct rows used at fit/,
@@ -2598,6 +2611,65 @@ test("Map shows changed row count on a filtering step", async ({ page }) => {
   ).toHaveText(
     "468 rows in memory after this step (12 fewer than parent step)",
   );
+});
+
+test("Map evidence trail exposes sample changes and follows keyboard selection", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (saved) => {
+      localStorage.setItem("stataverse:console:map:v1", JSON.stringify(saved));
+    },
+    buildMap([
+      "data",
+      { dataset: "schools" },
+      [
+        "keep",
+        { condition: "_n > 12" },
+        [
+          "model",
+          {
+            command: "regress",
+            outcome: "posttest",
+            predictors: "treated pretest",
+            options: "vce(cluster school)",
+          },
+        ],
+      ],
+    ]),
+  );
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  await expect(page.locator(".console-heading h1")).toHaveText("Map");
+  const trail = page.locator("#map-evidence-trail");
+  const steps = trail.locator(".map-trail-step");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(2)).toContainText("Not run");
+  await steps.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(steps.nth(1)).toBeFocused();
+  await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
+  await expect(page.locator(".map-step").nth(1)).toHaveClass(/is-selected/);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toHaveText(/Ran 3 commands in/);
+  await expect(steps.nth(1)).toContainText("468 rows in memory");
+  await expect(steps.nth(2)).toContainText("468 / 468 fit rows");
+  await expect(steps.nth(2)).toHaveAttribute(
+    "title",
+    /after step 2: completed, 468 of 468 distinct rows used at fit/,
+  );
+  await steps.nth(1).focus();
+  await page.keyboard.press("End");
+  await expect(steps.nth(2)).toBeFocused();
+  await expect(page.locator("#map-inspector")).toContainText(
+    "regress posttest treated pretest",
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(overflow).toBe(false);
 });
 
 test("map navigation keeps its view and exposes the selected step", async ({
