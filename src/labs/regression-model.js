@@ -205,7 +205,7 @@ export function regressionDoFile(analysis) {
       : []),
     "clear all",
     "set more off",
-    'import delimited using "regression-lab.csv", clear',
+    'import delimited using "regression-lab.csv", clear asdouble',
     "",
     "* Unadjusted and adjusted models on the same complete sample",
     `regress y x${p.robust ? ", vce(robust)" : ""}`,

@@ -224,6 +224,22 @@
             Commands and data
           </button>
         </div>
+        <section class="lab-console-bridge" aria-labelledby="lab-console-title">
+          <div>
+            <p class="lab-console-kicker">FROM EXPERIMENT TO ANALYSIS</p>
+            <h2 id="lab-console-title">Keep going with this exact sample.</h2>
+            <p id="lab-console-summary"></p>
+          </div>
+          <div class="lab-console-actions">
+            <button type="button" id="open-lab-console">
+              Open in Console <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" id="download-lab-project">
+              Download Console project
+            </button>
+            <p id="lab-console-status" role="status" aria-live="polite"></p>
+          </div>
+        </section>
         <div id="modified-warning" class="modified-warning" hidden>
           One observation has been manually changed. The known generator
           describes the original sample.
@@ -418,10 +434,10 @@
           <div class="analysis-prose">
             <h2>Reproduce this exact experiment</h2>
             <p>
-              Export the CSV and do-file together. The file imports the
-              displayed observations, estimates both models, constructs the
-              partial-regression plot and computes influence diagnostics in
-              statistical software.
+              Open the current sample and do-file in Console, or download the
+              project ZIP to keep them. The script imports the displayed
+              observations as doubles, estimates both models, constructs the
+              partial-regression plot, and computes influence diagnostics.
             </p>
             <p>
               The seed belongs to the browser generator. Using the same number
