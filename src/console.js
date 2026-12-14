@@ -3329,12 +3329,12 @@ async function runSteps(entries, mark) {
   const started = begin();
   let commands = 0;
   for (const entry of entries) {
-    mark(entry.id, "running");
+    mark(entry.id, "running", undefined, entry.guard);
     const result = await perform(entry.lines.join("\n"), { step: entry.id });
-    if (!result) return mark(entry.id, "error");
+    if (!result) return mark(entry.id, "error", undefined, entry.guard);
     const earlier = commands > 0;
     commands += ran(result);
-    mark(entry.id, result.rc ? "error" : "done", result);
+    mark(entry.id, result.rc ? "error" : "done", result, entry.guard);
     if (result.rc)
       return finish(
         result.rc,
@@ -3526,6 +3526,7 @@ const map = mountMap({
     run: runSteps,
     render: recordNode,
     colour: (text) => highlight(text, COMMANDS),
+    openModels: jumpToModels,
     // A card lights what it printed in the Results window.
     pointed(id, on) {
       for (const block of output.querySelectorAll(".console-record[data-step]"))
