@@ -356,15 +356,22 @@
               </div>
             </div>
           </div>
-          <aside
+          <dialog
             class="map-inspector"
             id="map-inspector"
             aria-label="Selected map step"
+            open
           >
-            <div class="map-inspector-empty">
-              Select a step to inspect its role, command, and results.
+            <div class="map-inspector-top">
+              <span>Step details</span>
+              <button type="button" id="map-inspector-close">Close ×</button>
             </div>
-          </aside>
+            <div class="map-inspector-content">
+              <div class="map-inspector-empty">
+                Select a step to inspect its role, command, and results.
+              </div>
+            </div>
+          </dialog>
         </div>
       </section>
       <section

@@ -1430,10 +1430,10 @@ estimates store clustered`);
   ).toHaveCount(2);
   await expect(
     plot.locator("svg:visible .console-interval-whisker").first(),
-  ).toHaveAttribute("stroke", "#006e90");
+  ).toHaveAttribute("stroke", "#006f84");
   await expect(
     plot.locator("svg:visible .console-interval-whisker").last(),
-  ).toHaveAttribute("stroke", "#b93418");
+  ).toHaveAttribute("stroke", "#b73720");
   const table = page.locator("#console-coefficient-table");
   await expect(table.locator(".console-model-table-description")).toBeVisible();
   expect(
@@ -1479,7 +1479,7 @@ estimates store clustered`);
   ).toHaveCount(3);
   await expect(
     plot.locator("svg:visible .console-interval-whisker").last(),
-  ).toHaveAttribute("stroke", "#17191b");
+  ).toHaveAttribute("stroke", "#192328");
   const waiting = page.waitForEvent("download");
   await plot.getByRole("button", { name: "Download SVG" }).click();
   const artifact = await waiting;
@@ -1491,8 +1491,8 @@ estimates store clustered`);
   expect(svg).toContain("<style");
   expect(svg).toContain("95% intervals for x");
   expect(svg).toContain("The plotted fits use different samples.");
-  expect(svg).toContain('stroke="#b93418"');
-  expect(svg).toContain('stroke="#17191b"');
+  expect(svg).toContain('stroke="#b73720"');
+  expect(svg).toContain('stroke="#192328"');
   expect(svg).toContain("reported N=8 · 8 shared");
   expect(svg).toContain("clustered by group");
   const results = await new AxeBuilder({ page }).analyze();
@@ -2136,7 +2136,7 @@ test("the map builds do-files from linked steps and runs them step by step", asy
   );
   await firstModel.locator(".map-output-close").click();
   await expect(page.locator(".map-output")).toHaveCount(0);
-  await firstModel.locator(".map-head").click();
+  await firstModel.locator(".map-inspect").click();
   const evidence = page.locator("#map-inspector .map-fit-evidence");
   await expect(evidence).toContainText("Fit evidence");
   await expect(evidence).toContainText("source rows used at fit");
@@ -2274,6 +2274,63 @@ test("map navigation keeps its view and exposes the selected step", async ({
   ).toHaveJSProperty("offsetLeft", movedX);
 });
 
+test("phone Map opens result-specific details without losing the graph", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toHaveText(/Ran 7 commands in/);
+  const model = page.locator('.map-step[data-kind="model"]').first();
+  const inspect = model.locator(".map-inspect");
+  const sheet = page.locator("#map-inspector");
+  await inspect.click();
+  const viewport = await page.locator("#map-scroll").evaluate((node) => ({
+    left: node.scrollLeft,
+    top: node.scrollTop,
+  }));
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveJSProperty("open", true);
+  await expect(sheet.locator(".map-fit-evidence")).toContainText(
+    "480 of 480 source rows used at fit",
+  );
+  await expect(sheet.locator("#map-inspector-close")).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(inspect).toBeFocused();
+  expect(
+    await page.locator("#map-scroll").evaluate((node) => ({
+      left: node.scrollLeft,
+      top: node.scrollTop,
+    })),
+  ).toEqual(viewport);
+  await inspect.click();
+  await sheet.getByRole("button", { name: "Show in do-file" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(
+    page
+      .locator(".mapcode-line.is-linked")
+      .filter({ hasText: "regress posttest treated" })
+      .first(),
+  ).toBeFocused();
+  await inspect.click();
+  const before = await sheet.locator("h3").innerText();
+  await sheet.locator(".map-inspector-relations button").first().click();
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("h3")).not.toHaveText(before);
+  await expect(sheet.locator("h3")).toBeFocused();
+  await sheet.locator("#map-inspector-close").click();
+  await expect(sheet).toBeHidden();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
 test("editing an upstream map step retires downstream fit evidence", async ({
   page,
 }) => {
@@ -2283,8 +2340,14 @@ test("editing an upstream map step retires downstream fit evidence", async ({
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toHaveText(/Ran 7 commands in/);
   const model = page.locator('.map-step[data-kind="model"]').first();
-  await model.locator(".map-head").click();
+  await model.locator(".map-inspect").click();
   await expect(page.locator("#map-inspector .map-fit-evidence")).toBeVisible();
+  if (
+    await page
+      .locator("#map-inspector")
+      .evaluate((node) => node.matches(":modal"))
+  )
+    await page.locator("#map-inspector-close").click();
   const data = page.locator('.map-step[data-kind="data"]');
   await openCard(data);
   await data.locator('[data-field="dataset"]').selectOption("labor");
@@ -3077,10 +3140,11 @@ test("the first screen is the editor, Run and Results; the rest is one step away
     "Project",
     "View",
   ]);
-  // A card shows one control until its title is selected.
+  // A collapsed card exposes inspection and step insertion.
   const card = page.locator(".map-step").nth(1);
   await page.keyboard.press("Escape");
-  await expect(card.locator("button:visible, select:visible")).toHaveCount(1);
+  await expect(card.locator(".map-inspect")).toBeVisible();
+  await expect(card.locator("button:visible, select:visible")).toHaveCount(2);
   await card.locator(".map-kind").click();
   await expect(card.locator(".map-run")).toBeVisible();
   // The data in memory downloads as a Stata dataset.

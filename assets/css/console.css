@@ -1727,7 +1727,7 @@
   animation: map-flow 0.5s linear infinite;
 }
 .map-link[data-state="done"] {
-  stroke: #315e86;
+  stroke: var(--analysis);
 }
 .map-link[data-state="error"] {
   stroke: var(--red);
@@ -1766,7 +1766,7 @@
 .map-step[data-kind="keep"],
 .map-step[data-kind="generate"],
 .map-step[data-kind="command"] {
-  --step: #405e8d;
+  --step: var(--muted);
 }
 .map-step[data-kind="look"],
 .map-step[data-kind="graph"] {
@@ -1827,12 +1827,22 @@
   outline-offset: 2px;
 }
 .map-inspector {
+  position: static;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   margin-top: 0;
   padding: 11px 14px;
+  overflow: visible;
+  border: 0;
   border-left: 5px solid var(--flash);
   background: #f5f6f4;
   color: var(--ink);
   font-size: 13px;
+}
+.map-inspector-top {
+  display: none;
 }
 @media (max-width: 900px) {
   .console-map {
@@ -1840,6 +1850,48 @@
   }
   .map-inspector {
     margin-top: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .map-inspector:modal {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: min(82dvh, 760px);
+    margin: 0;
+    padding: 0 16px 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 2px solid var(--ink);
+    border-top: 6px solid var(--flash);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 38px color-mix(in srgb, var(--ink) 38%, transparent);
+  }
+  .map-inspector::backdrop {
+    background: color-mix(in srgb, var(--ink) 56%, transparent);
+  }
+  .map-inspector-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 -16px 12px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #f5f6f4;
+    font-weight: 700;
+  }
+  .map-inspector-top button {
+    min-height: 44px;
+    border-color: var(--ink);
+    font-weight: 700;
+  }
+  html:has(.map-inspector:modal) {
+    overflow: hidden;
   }
 }
 .map-inspector h3 {
@@ -1870,10 +1922,15 @@
   border-color: var(--ink) !important;
   font-weight: 650 !important;
 }
+.map-inspector-code {
+  margin: 8px 6px 0 0;
+  border-color: var(--analysis) !important;
+  font-weight: 650 !important;
+}
 .map-fit-evidence {
   margin-top: 16px;
   padding-top: 13px;
-  border-top: 2px solid #25344b;
+  border-top: 2px solid var(--ink);
 }
 .map-fit-evidence h4 {
   margin: 0 0 6px;
@@ -1892,7 +1949,7 @@
 .map-fit-sample meter {
   width: 100%;
   height: 13px;
-  accent-color: #d95238;
+  accent-color: var(--accent);
 }
 .map-fit-sample meter::-webkit-meter-bar {
   background: #d9e4ea;
@@ -1900,7 +1957,7 @@
   border-radius: 2px;
 }
 .map-fit-sample meter::-webkit-meter-optimum-value {
-  background: #d95238;
+  background: var(--accent);
   border-radius: 2px;
 }
 .map-fit-sample details,
@@ -1921,13 +1978,13 @@
 .map-fit-inference {
   margin: 0 0 12px;
   padding: 8px 9px;
-  border-left: 3px solid #1f8293;
-  background: #e5f1f3;
+  border-left: 3px solid var(--analysis);
+  background: var(--analysis-soft);
   line-height: 1.45;
 }
 .map-fit-warning,
 .map-fit-unavailable {
-  color: #9f3021;
+  color: var(--accent-dark);
   font-weight: 600;
 }
 .map-fit-coefficients li {
@@ -1963,14 +2020,14 @@
 .map-fit-bar {
   height: 4px;
   border-radius: 2px;
-  background: #1f8293;
+  background: var(--analysis);
 }
 .map-fit-point {
   width: 9px;
   height: 9px;
   margin-left: -4px;
   border-radius: 50%;
-  background: #d95238;
+  background: var(--accent);
   box-shadow: 0 0 0 2px #f5f6f4;
 }
 .map-fit-compare {
@@ -2002,14 +2059,14 @@
   width: 100%;
   margin-top: 12px;
   padding: 8px 10px;
-  border-color: #25344b !important;
+  border-color: var(--ink) !important;
   color: #fff !important;
-  background: #25344b !important;
+  background: var(--ink) !important;
   font-weight: 650;
   text-align: left;
 }
 .map-fit-full-audit:hover {
-  background: #1f8293 !important;
+  background: var(--analysis) !important;
 }
 @media (max-width: 600px) {
   .map-jump-label {
@@ -2040,7 +2097,7 @@
   animation: map-wait 0.9s ease-in-out infinite alternate;
 }
 .map-step[data-state="done"] {
-  border-color: #315e86;
+  border-color: var(--analysis);
 }
 .map-step[data-state="error"] {
   border-color: var(--red);
@@ -2075,7 +2132,7 @@
   color: #fff;
 }
 .map-step[data-state="done"] .map-state {
-  background: #315e86;
+  background: var(--analysis);
 }
 .map-step[data-state="done"] .map-state::before {
   content: "✓";
@@ -3397,11 +3454,47 @@ button.console-session-step:focus-visible,
   font: inherit;
   font-size: 12px;
   padding: 3px 10px;
-  border: 1px solid #315e86;
+  border: 1px solid var(--analysis);
   border-radius: 999px;
   background: #fff;
-  color: var(--accent);
+  color: var(--ink);
   cursor: pointer;
+}
+.map-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+.map-step-actions button {
+  margin-top: 0;
+  min-height: 30px;
+}
+.map-inspect {
+  padding: 3px 10px;
+  border: 1px solid var(--analysis);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-inspect:hover {
+  background: var(--flash);
+}
+.map-inspect:focus-visible {
+  outline: 3px solid var(--flash);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .map-inspect {
+    min-height: 36px;
+    border-color: var(--ink);
+    background: var(--flash);
+  }
 }
 .map-step[data-state="error"] .map-peek {
   border-color: var(--red);
@@ -3597,8 +3690,8 @@ button.console-session-step:focus-visible,
   stroke: var(--accent);
 }
 .map-link[data-state="done"] ~ .map-port {
-  stroke: #315e86;
-  fill: #315e86;
+  stroke: var(--analysis);
+  fill: var(--analysis);
 }
 .map-link[data-state="error"] ~ .map-port {
   stroke: var(--red);

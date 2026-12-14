@@ -69,8 +69,31 @@ export function mountMap({
     scroll = shell.querySelector(".map-scroll"),
     stage = shell.querySelector(".map-stage"),
     inspector = shell.querySelector(".map-inspector"),
+    inspectorContent = inspector.querySelector(".map-inspector-content"),
+    inspectorClose = inspector.querySelector("#map-inspector-close"),
+    phone = matchMedia("(max-width: 600px)"),
     jump = shell.querySelector("#map-jump"),
     zoomLevel = shell.querySelector("#map-zoom-level");
+  let inspectorOpener = null;
+  function closeInspector(restoreFocus = true) {
+    if (!restoreFocus) inspectorOpener = null;
+    if (inspector.matches(":modal")) inspector.close();
+  }
+  function syncInspector() {
+    if (phone.matches) {
+      if (inspector.open && !inspector.matches(":modal")) inspector.close();
+    } else {
+      if (inspector.matches(":modal")) inspector.close();
+      if (!inspector.open) inspector.show();
+    }
+  }
+  inspectorClose.addEventListener("click", () => closeInspector());
+  inspector.addEventListener("close", () => {
+    if (phone.matches) inspectorOpener?.focus({ preventScroll: true });
+    inspectorOpener = null;
+  });
+  phone.addEventListener("change", syncInspector);
+  syncInspector();
   let canvasWidth = 0,
     canvasHeight = 0,
     storedView = null;
@@ -336,6 +359,11 @@ export function mountMap({
   function reveal(id) {
     const item = cards.get(id);
     if (!item) return;
+    if (inspector.matches(":modal")) {
+      select(id);
+      inspectorContent.querySelector("h3")?.focus();
+      return;
+    }
     parked = true;
     point(id, true);
     select(id);
@@ -414,7 +442,7 @@ export function mountMap({
     for (const [key, path] of paths)
       path.classList.toggle("is-selected", chain.has(key));
     jump.value = String(id);
-    inspector.textContent = "";
+    inspectorContent.textContent = "";
     const title = el(
         "h3",
         "",
@@ -434,7 +462,8 @@ export function mountMap({
       relations = el("div", "map-inspector-relations"),
       parent = step.parent === null ? null : stepOf(map, step.parent),
       children = map.steps.filter((entry) => entry.parent === id);
-    inspector.append(title, statusLine, command);
+    title.tabIndex = -1;
+    inspectorContent.append(title, statusLine, command);
     if (parent) {
       const button = el("button", "", `← ${describe(parent)}`);
       button.type = "button";
@@ -447,7 +476,20 @@ export function mountMap({
       button.addEventListener("click", () => reveal(child.id));
       relations.append(button);
     }
-    if (relations.childElementCount) inspector.append(relations);
+    if (relations.childElementCount) inspectorContent.append(relations);
+    const sourceLine = code.querySelector(`.mapcode-line[data-step="${id}"]`);
+    if (sourceLine) {
+      const button = el("button", "map-inspector-code", "Show in do-file ↓");
+      button.type = "button";
+      button.addEventListener("click", () => {
+        closeInspector(false);
+        point(id, true);
+        sourceLine.tabIndex = -1;
+        sourceLine.focus({ preventScroll: true });
+        sourceLine.scrollIntoView({ block: "center", inline: "nearest" });
+      });
+      inspectorContent.append(button);
+    }
     const result = results.get(id);
     if (result?.records.length) {
       const button = el(
@@ -457,10 +499,11 @@ export function mountMap({
       );
       button.type = "button";
       button.addEventListener("click", () => {
+        closeInspector(false);
         const card = cards.get(id);
         openOutput(step, card, card.querySelector(".map-peek"));
       });
-      inspector.append(button);
+      inspectorContent.append(button);
     }
     const fit = fits.get(id);
     if (fit) showFitEvidence(id, fit);
@@ -662,9 +705,12 @@ export function mountMap({
       "Open current and stored models ↓",
     );
     fullAudit.type = "button";
-    fullAudit.addEventListener("click", openModels);
+    fullAudit.addEventListener("click", () => {
+      closeInspector(false);
+      openModels();
+    });
     section.append(fullAudit);
-    inspector.append(section);
+    inspectorContent.append(section);
   }
   jump.addEventListener("change", () => reveal(Number(jump.value)));
   function refresh(step) {
@@ -868,6 +914,7 @@ export function mountMap({
     const foot = el("div", "map-foot"),
       go = el("button", "map-run", "Run to here"),
       peek = el("button", "map-peek", "Result"),
+      inspect = el("button", "map-inspect", "Inspect"),
       more = el("select", "map-add");
     go.type = "button";
     go.addEventListener("click", () => start(pathTo(map, step.id)));
@@ -875,6 +922,17 @@ export function mountMap({
     peek.hidden = true;
     peek.setAttribute("aria-expanded", "false");
     peek.addEventListener("click", () => openOutput(step, item, peek));
+    inspect.type = "button";
+    inspect.setAttribute("aria-label", `Inspect ${label}`);
+    inspect.addEventListener("click", (event) => {
+      event.stopPropagation();
+      select(step.id);
+      if (phone.matches) {
+        inspectorOpener = inspect;
+        if (!inspector.open) inspector.showModal();
+        inspectorClose.focus();
+      }
+    });
     more.setAttribute("aria-label", `Add a step after ${label}`);
     more.append(new Option("+ Step", ""));
     for (const group of GROUPS) {
@@ -914,7 +972,9 @@ export function mountMap({
     item.append(el("code", "map-code"));
     const problem = el("p", "map-problem");
     problem.hidden = true;
-    item.append(problem, peek);
+    const actions = el("div", "map-step-actions");
+    actions.append(inspect, peek);
+    item.append(problem, actions);
     return item;
   }
   function invalidate(id) {
