@@ -1,5 +1,6 @@
 import { initLabChrome } from "./labs/chrome.js";
 import { initializeInvestigations } from "./data-investigation-ui.js";
+import { connectLabConsole } from "./labs/console-bridge-ui.js";
 import { zipSync, strToU8 } from "fflate";
 import { escapeHTML as h } from "./render.js";
 import {
@@ -26,6 +27,7 @@ const plural = (n, singular, multiple = singular + "s") =>
   `${n} ${n === 1 ? singular : multiple}`;
 let investigations = null,
   traceTouched = false;
+let updateConsoleBridge = () => {};
 let mode = "merge",
   sources,
   result,
@@ -140,6 +142,9 @@ function renderFailure() {
   $("#result-content").hidden = true;
   $("#result-summary").textContent = "Operation stopped";
   $("#export-data").disabled = true;
+  $("#data-console-summary").textContent =
+    "Resolve the operation error before opening a project.";
+  updateConsoleBridge();
   let details = "";
   const problems = failure.details?.problems || [];
   if (mode === "merge") {
@@ -281,6 +286,9 @@ function render() {
     $("#operation-error").hidden = true;
     $("#result-content").hidden = false;
     $("#export-data").disabled = false;
+    $("#data-console-summary").textContent =
+      `${mode === "merge" ? "Merge" : "Reshape"} · ${result.data.rows.length} result rows · ${mode === "merge" ? "two source tables" : "one source table"}`;
+    updateConsoleBridge();
     if (mode === "merge") renderMerge();
     else renderReshape();
     $("#output-table").innerHTML = tableHTML(
@@ -461,6 +469,31 @@ $("#export-data").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   $("#data-announcement").textContent =
     "Project exported with source CSVs, the displayed result, settings, and an analysis script.";
+});
+updateConsoleBridge = connectLabConsole({
+  open: $("#open-data-console"),
+  download: $("#download-data-console"),
+  status: $("#data-console-status"),
+  ready: () => !!result && !failure,
+  project: async () => {
+    const currentMode = mode;
+    const currentSources = sources;
+    const currentResult = result;
+    const investigation = investigations?.record();
+    const { dataConsoleProjectBytes, stageConsoleHandoff } = await import(
+      new URL("./data-console-project-ui.js", import.meta.url).href
+    );
+    return {
+      bytes: dataConsoleProjectBytes(
+        currentMode,
+        currentSources,
+        currentResult,
+        investigation,
+      ),
+      stageConsoleHandoff,
+    };
+  },
+  filename: "econometrics-kit-data-console.zip",
 });
 $$("[data-jump]").forEach((button) =>
   button.addEventListener("click", () => {

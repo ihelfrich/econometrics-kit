@@ -55,6 +55,35 @@
           >Begin with keys and duplicate records in guided practice →</a
         >
       </header>
+      <section class="lab-console-bridge" aria-labelledby="data-console-title">
+        <div>
+          <span class="lab-console-kicker">CONTINUE THE ANALYSIS</span>
+          <h2 id="data-console-title">Take this operation into Console</h2>
+          <p>
+            Open the current source tables, settings, and analysis script. Run
+            the script to reproduce the result, then keep working with the data.
+          </p>
+          <p class="lab-console-summary" id="data-console-summary"></p>
+        </div>
+        <div class="lab-console-actions">
+          <button type="button" id="open-data-console">
+            Open in Console ↗
+          </button>
+          <button
+            type="button"
+            id="download-data-console"
+            class="lab-console-download"
+          >
+            Download Console project
+          </button>
+          <p
+            class="lab-console-status"
+            id="data-console-status"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </div>
+      </section>
       <section
         class="lab-guide-bar investigation-bar"
         aria-label="Guided investigations"

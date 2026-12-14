@@ -493,6 +493,7 @@
   min-width: 0;
 }
 .lab-console-bridge {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
