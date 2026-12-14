@@ -2497,6 +2497,37 @@
   font-family: inherit;
   font-style: italic;
 }
+.map-row-flow {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-left: 3px solid var(--analysis);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--analysis) 8%, white);
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.map-row-flow[hidden] {
+  display: none;
+}
+.map-row-flow[data-kind="rows"] {
+  border-left-color: var(--muted);
+  background: #f1f4f9;
+}
+.map-row-flow-track {
+  display: block;
+  height: 4px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--analysis) 18%, white);
+}
+.map-row-flow-fill {
+  display: block;
+  height: 100%;
+  background: var(--analysis);
+}
 .map-foot {
   display: flex;
   gap: 6px;

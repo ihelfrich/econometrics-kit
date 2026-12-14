@@ -103,6 +103,15 @@ step counts. The larger Map and inspector remain the working surfaces. This
 borrows STONKS's overview-to-detail navigation, Rill and Weave's close coupling
 of current position and inspection, and Flubber's immediate response to a
 manipulated control without importing their visual skins.
+
+After a run, a data card reports its resulting row count when it loads data
+or changes the count relative to its parent. A model card reports distinct
+rows used at fit from that model's validated sample audit, with a small cyan
+proportion bar. The overview button's accessible name carries the same count.
+These are separate quantities: a model may use fewer rows than remain in
+memory. Editing a step retires its count and downstream fit counts; reopening
+requires a rerun. Guard commands do not replace the card's row count.
+
 The comparison shows exact shared and fit-specific source rows when fit-time
 identities exist. For two unstored Map fits with supported sample routes, it
 also lists up to 12 changed observations on each side and the other fit's

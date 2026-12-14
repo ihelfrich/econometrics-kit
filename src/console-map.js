@@ -24,6 +24,7 @@ import {
 import {
   compareMapFits,
   fitFromMemory,
+  rowFlow,
   sampleRoute,
 } from "./console-map-evidence.js";
 import { mountDiagnosticPlot } from "./console-diagnostic-plot.js";
@@ -374,7 +375,8 @@ export function mountMap({
   }
   function overviewLabel(step, position) {
     const state = states.get(step.id);
-    return `step ${position}, ${KINDS[step.kind].title}: ${state === "done" ? "completed" : state === "running" ? "running" : state === "error" ? "error" : "not run"}`;
+    const flow = flowOf(step);
+    return `step ${position}, ${KINDS[step.kind].title}: ${state === "done" ? "completed" : state === "running" ? "running" : state === "error" ? "error" : "not run"}${flow ? `, ${flow.label}` : ""}`;
   }
   function updateOverviewStatus() {
     const order = sequence(map).filter((entry) => !entry.guard),
@@ -1175,10 +1177,36 @@ export function mountMap({
   }
   // What the step printed when it last ran: an error on the card itself,
   // and the whole output behind a button.
+  function flowOf(step) {
+    const result = results.get(step.id);
+    if (states.get(step.id) !== "done" || result?.rc !== 0) return null;
+    return rowFlow({
+      fit: fits.get(step.id),
+      observations: result.observations,
+      parentObservations: results.get(step.parent)?.observations,
+      root: step.parent === null,
+    });
+  }
   function outcome(step, card) {
     const result = results.get(step.id),
       peek = card.querySelector(".map-peek"),
-      problem = card.querySelector(".map-problem");
+      problem = card.querySelector(".map-problem"),
+      flow = card.querySelector(".map-row-flow"),
+      account = flowOf(step);
+    flow.hidden = !account;
+    flow.textContent = "";
+    if (account) {
+      flow.dataset.kind = account.kind;
+      flow.append(el("span", "map-row-flow-label", account.label));
+      if (account.kind === "fit") {
+        const track = el("span", "map-row-flow-track");
+        track.setAttribute("aria-hidden", "true");
+        const fill = el("span", "map-row-flow-fill");
+        fill.style.width = `${(account.used / account.total) * 100}%`;
+        track.append(fill);
+        flow.append(track);
+      }
+    }
     problem.hidden = !result?.rc;
     problem.textContent = result?.rc
       ? result.records
@@ -1379,6 +1407,9 @@ export function mountMap({
     item.append(form);
     if (kind.model) item.append(el("div", "map-paths"));
     item.append(el("code", "map-code"));
+    const flow = el("div", "map-row-flow");
+    flow.hidden = true;
+    item.append(flow);
     const problem = el("p", "map-problem");
     problem.hidden = true;
     const actions = el("div", "map-step-actions");
@@ -1516,6 +1547,13 @@ export function mountMap({
       results.set(id, {
         rc: result.rc,
         records: [...(before?.records ?? []), ...result.output],
+        observations: guard
+          ? before?.observations
+          : state === "done" &&
+              Number.isSafeInteger(result.memory?.observations) &&
+              result.memory.observations >= 0
+            ? result.memory.observations
+            : null,
       });
       if (!guard && state === "done" && KINDS[stepOf(map, id)?.kind]?.model) {
         const fit = fitFromMemory(

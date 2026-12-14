@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   compareMapFits,
   fitFromMemory,
+  rowFlow,
   sampleRoute,
 } from "../src/console-map-evidence.js";
 
@@ -42,6 +43,45 @@ test("Map sample route reconciles fit-time losses and rejects inconsistent count
   );
   fit.sampleAudit.distinctUsed = 6;
   assert.equal(sampleRoute(fit), null);
+});
+
+test("Map row flow distinguishes data changes from fit-time sample use", () => {
+  assert.equal(
+    rowFlow({ observations: 480, root: true }).label,
+    "480 rows in memory after this step",
+  );
+  assert.equal(
+    rowFlow({ observations: 468, parentObservations: 480 }).label,
+    "468 rows in memory after this step (12 fewer than parent step)",
+  );
+  assert.equal(rowFlow({ observations: 480, parentObservations: 480 }), null);
+  const fit = {
+    sampleAudit: {
+      kind: "regress",
+      rowsInMemory: 480,
+      selectedByCommand: 480,
+      completeCases: 468,
+      afterCluster: 468,
+      afterWeight: 468,
+      distinctUsed: 468,
+    },
+  };
+  assert.deepEqual(
+    rowFlow({ fit, observations: 480, parentObservations: 480 }),
+    {
+      kind: "fit",
+      label: "468 of 480 distinct rows used at fit",
+      used: 468,
+      total: 480,
+    },
+  );
+  assert.equal(rowFlow({ observations: NaN, root: true }), null);
+  assert.equal(rowFlow({ observations: 480, parentObservations: -1 }), null);
+  fit.sampleAudit.distinctUsed = 467;
+  assert.equal(
+    rowFlow({ fit, observations: 480, parentObservations: 480 }),
+    null,
+  );
 });
 
 test("Map comparison uses fit identities and respects coefficient scales", () => {
