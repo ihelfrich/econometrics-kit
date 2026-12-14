@@ -1345,18 +1345,23 @@ export function mountMap({
   }
   async function start(entries) {
     if (busy) return;
-    closeOutput();
-    await clearSamples();
-    states.clear();
-    results.clear();
-    fits.clear();
-    fitRows.clear();
-    for (const step of map.steps) mark(step.id, "");
-    await run(
-      entries.filter((entry) => entry.lines.length),
-      mark,
-    );
-    arrange();
+    busy = true;
+    try {
+      closeOutput();
+      await clearSamples().catch(() => {});
+      states.clear();
+      results.clear();
+      fits.clear();
+      fitRows.clear();
+      for (const step of map.steps) mark(step.id, "");
+      await run(
+        entries.filter((entry) => entry.lines.length),
+        mark,
+      );
+      arrange();
+    } finally {
+      busy = false;
+    }
   }
   window.addEventListener("resize", arrange);
 
