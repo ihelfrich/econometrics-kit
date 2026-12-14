@@ -1,10 +1,18 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+async function expectFullWidthBridge(page) {
+  const heading = await page.locator(".lab-heading").boundingBox();
+  const bridge = await page.locator(".lab-console-bridge").boundingBox();
+  expect(bridge.width).toBeGreaterThan(heading.width * 0.95);
+  expect(Math.abs(bridge.x - heading.x)).toBeLessThan(3);
+}
+
 test("Data lab sends the selected merge and reshape into runnable Console projects", async ({
   page,
 }) => {
   await page.goto("/Labs/Data/");
+  await expectFullWidthBridge(page);
   await expect(page.locator("#data-console-summary")).toContainText("Merge");
   const mergePopup = page.waitForEvent("popup");
   await page.locator("#open-data-console").click();
@@ -79,6 +87,7 @@ test("Inference lab sends the selected sample and covariance script to Console",
   page,
 }) => {
   await page.goto("/Labs/Inference/");
+  await expectFullWidthBridge(page);
   await page.locator("#sample-number").fill("8");
   await page.locator("#sample-number").dispatchEvent("change");
   await expect(page.locator("#inference-console-summary")).toContainText(
