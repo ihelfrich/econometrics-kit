@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import { strFromU8, strToU8, unzipSync } from "fflate";
 import { zip } from "../../src/console-zip.js";
 import { projectZip } from "../../src/console-project.js";
+import { build as buildMap } from "../../src/console-map-model.js";
 
 // Controls that are not needed at first sit in the More menu and in drawers.
 async function menu(page, selector) {
@@ -2230,6 +2231,67 @@ test("the map builds do-files from linked steps and runs them step by step", asy
   await expect(page.locator("#fox-says")).toContainText("r(111)");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("Map sample trace keeps fit-time excluded observations after a later fit", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (saved) => {
+      localStorage.setItem("stataverse:console:map:v1", JSON.stringify(saved));
+    },
+    buildMap([
+      "data",
+      { dataset: "schools" },
+      [
+        "generate",
+        { name: "sparse", expression: "pretest if _n > 12" },
+        [
+          "model",
+          {
+            command: "regress",
+            outcome: "posttest",
+            predictors: "treated sparse",
+            options: "vce(cluster school)",
+          },
+        ],
+        [
+          "model",
+          {
+            command: "regress",
+            outcome: "posttest",
+            predictors: "treated pretest",
+            options: "vce(cluster school)",
+          },
+        ],
+      ],
+    ]),
+  );
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toHaveText(/Ran 4 commands in/);
+  const models = page.locator('.map-step[data-kind="model"]');
+  await models.first().locator(".map-inspect").click();
+  const inspector = page.locator("#map-inspector");
+  await expect(inspector.locator(".map-fit-sample")).toContainText(
+    "468 of 480 source rows used at fit",
+  );
+  const stage = inspector.locator(".map-sample-stage").first();
+  await expect(stage).toContainText("12 removed");
+  await stage.click();
+  await expect(
+    inspector.locator(".map-sample-stage-detail").first(),
+  ).toContainText("1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12");
+  if (await inspector.evaluate((node) => node.matches(":modal")))
+    await inspector.locator("#map-inspector-close").click();
+  await models.last().locator(".map-inspect").click();
+  await expect(inspector.locator(".map-fit-sample")).toContainText(
+    "480 of 480 source rows used at fit",
+  );
+  await expect(inspector.locator(".map-sample-stage")).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test("map navigation keeps its view and exposes the selected step", async ({

@@ -17,6 +17,8 @@ async function answer(data) {
   if (kind === "peek") return session.peek(data.request);
   if (kind === "sample-exclusions")
     return session.sampleExclusions(data.request);
+  if (kind === "sample-route-rows")
+    return session.sampleRouteRows(data.request);
   if (kind === "pair-sample-rows") return session.pairSampleRows(data.request);
   if (kind === "model-diagnostic-rows")
     return session.modelDiagnosticRows(data.request);

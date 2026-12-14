@@ -699,6 +699,69 @@ export function sampleExclusions(
   };
 }
 
+/** A bounded, fit-time snapshot for a Map card. The observation numbers refer
+ * to the dataset as it stood at fit time; current row positions are deliberately
+ * omitted because they can change after the next Map step. */
+export function sampleRouteRows(
+  session,
+  { modelIndex, modelName, limit = 12 },
+) {
+  const entry = listedModels(session).models[modelIndex],
+    model = entry?.model,
+    audit = model?.sampleAudit,
+    codes = audit?.exclusionReason,
+    stages = audit && sampleStageSteps(audit);
+  if (
+    entry?.name !== modelName ||
+    !(codes instanceof Uint8Array) ||
+    !model.fitRowIds ||
+    model.fitRowIds.length !== codes.length ||
+    !stages ||
+    codes.length !== audit.rowsInMemory ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > 50
+  )
+    throw new Error("This fit's sample route is unavailable.");
+  const rows = stages.map(([expected, reason, stage]) => ({
+    stage,
+    reason,
+    expected,
+    total: 0,
+    fitObservations: [],
+  }));
+  const byStage = new Map(rows.map((row) => [row.stage, row]));
+  let used = 0;
+  for (let i = 0; i < codes.length; i++) {
+    const code = codes[i];
+    if (code === 0) {
+      used++;
+      continue;
+    }
+    const row = byStage.get(code);
+    if (!row) throw new Error("This fit's sample route is inconsistent.");
+    row.total++;
+    if (row.fitObservations.length < limit) row.fitObservations.push(i + 1);
+  }
+  if (
+    used !== audit.distinctUsed ||
+    rows.some((row) => row.total !== row.expected)
+  )
+    throw new Error("This fit's sample route is inconsistent.");
+  return {
+    total: codes.length,
+    used,
+    stages: rows
+      .filter(({ total }) => total > 0)
+      .map(({ stage, reason, total, fitObservations }) => ({
+        stage,
+        reason,
+        total,
+        fitObservations,
+      })),
+  };
+}
+
 /** Rows used by one fit but not the other, in the first fit's original order.
  * Keep row identities inside the worker; the interface receives only fit and
  * current observation numbers, plus the other fit's recorded exclusion. */

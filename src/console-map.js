@@ -54,6 +54,7 @@ export function mountMap({
   render,
   colour,
   openModels = () => {},
+  sampleRows = async () => null,
   pointed = () => {},
 }) {
   let map = null,
@@ -205,6 +206,7 @@ export function mountMap({
     states = new Map(),
     results = new Map(),
     fits = new Map(),
+    fitRows = new Map(),
     paths = new Map();
   try {
     map = restore(JSON.parse(localStorage.getItem(KEY)));
@@ -511,6 +513,77 @@ export function mountMap({
   const count = (value) => value.toLocaleString("en-US"),
     number = (value) =>
       value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
+  function sampleTrace(id, route, snapshot) {
+    const trace = el("div", "map-sample-trace"),
+      heading = el("h5", "", "Where the rows went"),
+      note = el(
+        "p",
+        "map-sample-trace-note",
+        "Each bar shows rows still eligible after that fit-time check. Select a stage to see the first excluded observation numbers.",
+      ),
+      list = el("ol");
+    trace.append(heading, note);
+    let remaining = route.total;
+    for (const [removed, reason, stage] of route.stages) {
+      remaining -= removed;
+      const item = el("li"),
+        button = el("button", "map-sample-stage"),
+        label = el(
+          "span",
+          "map-sample-stage-label",
+          `${count(removed)} removed · ${reason}`,
+        ),
+        left = el("strong", "", `${count(remaining)} remain`),
+        rail = el("span", "map-sample-stage-rail"),
+        survivor = el("span", "map-sample-stage-survivor"),
+        detail = el("div", "map-sample-stage-detail");
+      button.type = "button";
+      button.setAttribute("aria-expanded", "false");
+      detail.id = `map-sample-stage-${id}-${stage}`;
+      button.setAttribute("aria-controls", detail.id);
+      survivor.style.width = `${(100 * remaining) / route.total}%`;
+      rail.setAttribute("aria-hidden", "true");
+      rail.append(survivor);
+      button.append(label, left, rail);
+      detail.hidden = true;
+      const held = snapshot?.stages.find((entry) => entry.stage === stage);
+      if (held?.fitObservations.length) {
+        detail.append(
+          el(
+            "p",
+            "",
+            `Fit-time observations: ${held.fitObservations.map(count).join(", ")}${held.total > held.fitObservations.length ? ` · first ${held.fitObservations.length} of ${count(held.total)}` : ""}.`,
+          ),
+        );
+      } else
+        detail.append(
+          el(
+            "p",
+            "",
+            "Exact excluded observation numbers were unavailable when this model ran.",
+          ),
+        );
+      button.addEventListener("click", () => {
+        detail.hidden = !detail.hidden;
+        button.setAttribute("aria-expanded", String(!detail.hidden));
+      });
+      item.append(button, detail);
+      list.append(item);
+    }
+    if (!route.stages.length)
+      trace.append(
+        el("p", "map-sample-trace-all", "All source rows entered this fit."),
+      );
+    else trace.append(list);
+    trace.append(
+      el(
+        "p",
+        "map-sample-trace-caution",
+        "Observation numbers refer to the data at fit time. This trace does not borrow from later models; editing an upstream Map step retires it until rerun.",
+      ),
+    );
+    return trace;
+  }
   function showFitEvidence(id, fit) {
     const section = el("section", "map-fit-evidence"),
       heading = el("h4", "", "Fit evidence"),
@@ -548,6 +621,7 @@ export function mountMap({
         sample.append(details);
       }
       section.append(sample);
+      section.append(sampleTrace(id, route, fitRows.get(id)));
     } else
       section.append(
         el(
@@ -993,6 +1067,7 @@ export function mountMap({
       if (step) delete step.estimates;
       results.delete(key);
       fits.delete(key);
+      fitRows.delete(key);
       states.delete(key);
       const item = cards.get(key);
       if (item && step) {
@@ -1125,12 +1200,52 @@ export function mountMap({
     if (state === "running")
       item?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
+  async function captureFitRows(id, memory) {
+    if (!fits.has(id)) return;
+    const models = memory?.modelAudit?.models;
+    if (!Array.isArray(models)) return;
+    const modelIndex = models.findLastIndex(({ name }) =>
+      /^Current(?: \(unstored\))?$/.test(name),
+    );
+    if (modelIndex < 0) return;
+    const modelName = models[modelIndex].name;
+    try {
+      const snapshot = await sampleRows({ modelIndex, modelName, limit: 12 });
+      const route = sampleRoute(fits.get(id));
+      if (
+        snapshot &&
+        route &&
+        snapshot.total === route.total &&
+        snapshot.used === route.used &&
+        snapshot.stages.length === route.stages.length &&
+        snapshot.stages.every(
+          ({ stage, reason, total, fitObservations }) =>
+            route.stages.some(
+              ([expected, label, code]) =>
+                code === stage && label === reason && expected === total,
+            ) &&
+            fitObservations.every(
+              (observation) =>
+                Number.isSafeInteger(observation) &&
+                observation >= 1 &&
+                observation <= route.total,
+            ),
+        )
+      )
+        fitRows.set(id, snapshot);
+    } catch {
+      // The fit remains valid even if its optional row-level trace cannot
+      // be captured. Keep the count route and explain the missing detail.
+    }
+    if (selected === id) select(id);
+  }
   async function start(entries) {
     if (busy) return;
     closeOutput();
     states.clear();
     results.clear();
     fits.clear();
+    fitRows.clear();
     for (const step of map.steps) mark(step.id, "");
     await run(
       entries.filter((entry) => entry.lines.length),
@@ -1153,6 +1268,7 @@ export function mountMap({
     states.clear();
     results.clear();
     fits.clear();
+    fitRows.clear();
     open.clear();
     fresh = new Set(map.steps.map((step) => step.id));
     save();
@@ -1162,6 +1278,7 @@ export function mountMap({
 
   return {
     draw,
+    captureFitRows,
     /** Whether hover may move the light, as in hover() above. */
     hovering: () => !parked,
     files: () =>
@@ -1219,6 +1336,7 @@ export function mountMap({
       states.clear();
       results.clear();
       fits.clear();
+      fitRows.clear();
       open.clear();
       save();
       known = [];

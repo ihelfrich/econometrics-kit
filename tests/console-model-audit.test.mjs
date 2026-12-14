@@ -1508,6 +1508,47 @@ quietly xtreg y x if _n >= 70, fe`);
   );
 });
 
+test("Map sample route snapshot agrees with exclusions and survives later data changes", () => {
+  const session = createConsoleSession();
+  const result = session.run(`clear
+set obs 8
+generate x = _n
+generate y = 2*x
+replace y = . in 5
+quietly regress y x if _n >= 4`);
+  assert.equal(result.rc, 0);
+  const request = { modelIndex: 0, modelName: "Current", limit: 2 };
+  const snapshot = session.sampleRouteRows(request);
+  assert.deepEqual(snapshot, {
+    total: 8,
+    used: 4,
+    stages: [
+      {
+        stage: 1,
+        reason: "outside this command's if, in, or by selection",
+        total: 3,
+        fitObservations: [1, 2],
+      },
+      {
+        stage: 2,
+        reason: "missing outcome or predictor value",
+        total: 1,
+        fitObservations: [5],
+      },
+    ],
+  });
+  assert.throws(
+    () => session.sampleRouteRows({ ...request, modelName: "Other" }),
+    /sample route is unavailable/,
+  );
+  assert.throws(
+    () => session.sampleRouteRows({ ...request, limit: 51 }),
+    /sample route is unavailable/,
+  );
+  assert.equal(session.run("gsort -x").rc, 0);
+  assert.deepEqual(snapshot.stages[0].fitObservations, [1, 2]);
+});
+
 test("panel frequency-weight audit counts source rows separately from reported N", () => {
   const consoleSession = createConsoleSession();
   const result = consoleSession.run(`clear
