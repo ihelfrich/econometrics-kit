@@ -1,4 +1,5 @@
 import { initLabChrome } from "./labs/chrome.js";
+import { connectLabConsole } from "./labs/console-bridge-ui.js";
 import { zipSync, strToU8 } from "fflate";
 import {
   INFERENCE_DEFAULTS,
@@ -26,10 +27,12 @@ let parameters = { ...INFERENCE_DEFAULTS },
   windowStart = 0,
   active = "sample",
   worker = null,
+  simulationBusy = false,
   runId = 0,
   valid = true,
   point = 1,
   plot = null;
+let updateConsoleBridge = () => {};
 const sliderDefinitions = [
   [
     "beta",
@@ -198,6 +201,9 @@ function renderSample() {
   });
   selectPoint(point);
   renderCode();
+  $("#inference-console-summary").textContent =
+    `Sample ${sample.replication + 1} · ${sample.n} observations · ${sample.groups} groups · ${Math.round(parameters.confidence * 100)}% confidence`;
+  updateConsoleBridge();
 }
 function currentCode() {
   return $("#inference-code-kind").value === "simulation"
@@ -233,6 +239,7 @@ function applyParameters() {
     );
     parameters = next;
     valid = true;
+    updateConsoleBridge();
     simulation = null;
     selected = 0;
     windowStart = 0;
@@ -250,6 +257,7 @@ function applyParameters() {
     if (active === "repeated") setView("repeated");
   } catch (error) {
     valid = false;
+    updateConsoleBridge();
     $("#parameter-status").textContent =
       error.message + " The displayed results retain the last valid settings.";
     $("#export-inference").disabled = true;
@@ -258,6 +266,7 @@ function applyParameters() {
   }
 }
 function busy(value) {
+  simulationBusy = value;
   $("#parameter-fields").disabled = value;
   $("#reset-inference").disabled = value;
   $("#run-simulation").disabled = value || !valid;
@@ -265,6 +274,7 @@ function busy(value) {
   $("#cancel-simulation").hidden = !value;
   $("#simulation-progress").hidden = !value;
   $("#export-inference").disabled = value || !valid;
+  updateConsoleBridge();
 }
 function runSimulation() {
   if (worker || !valid) return;
@@ -555,6 +565,23 @@ $("#export-inference").addEventListener("click", () => {
   announce(
     "Experiment exported with the displayed sample and any completed simulation.",
   );
+});
+updateConsoleBridge = connectLabConsole({
+  open: $("#open-inference-console"),
+  download: $("#download-inference-console"),
+  status: $("#inference-console-status"),
+  ready: () => valid && !simulationBusy,
+  project: async () => {
+    const currentSample = sample;
+    const { inferenceConsoleProjectBytes, stageConsoleHandoff } = await import(
+      new URL("./inference-console-project-ui.js", import.meta.url).href
+    );
+    return {
+      bytes: inferenceConsoleProjectBytes(currentSample),
+      stageConsoleHandoff,
+    };
+  },
+  filename: "econometrics-kit-inference-console.zip",
 });
 window.addEventListener("pagehide", () => worker?.terminate());
 let resizeTimer;

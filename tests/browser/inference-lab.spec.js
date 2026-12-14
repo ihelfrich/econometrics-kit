@@ -153,10 +153,13 @@ test("canceling a delayed worker excludes the unfinished run and permits a clean
   });
   await page.goto("/Labs/Inference/");
   await page.locator("#run-simulation").click();
+  await expect(page.locator("#open-inference-console")).toBeDisabled();
+  await expect(page.locator("#download-inference-console")).toBeDisabled();
   await page.locator("#cancel-simulation").click();
   release();
   await expect(page.locator("#simulation-status")).toContainText("canceled");
   await expect(page.locator("#simulation-results")).not.toBeVisible();
+  await expect(page.locator("#open-inference-console")).toBeEnabled();
   await page.unroute("**/inference-worker.js");
   await page.locator("#inference-repetitions").selectOption("50");
   await page.locator("#run-simulation").click();

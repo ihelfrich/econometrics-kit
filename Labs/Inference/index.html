@@ -55,6 +55,39 @@
           >Begin with the guided inference lesson →</a
         >
       </header>
+      <section
+        class="lab-console-bridge"
+        aria-labelledby="inference-console-title"
+      >
+        <div>
+          <span class="lab-console-kicker">CONTINUE THE ANALYSIS</span>
+          <h2 id="inference-console-title">Take this sample into Console</h2>
+          <p>
+            Open the exact displayed observations and fit conventional, HC1, and
+            clustered regressions. The repeated-sample simulation stays in this
+            lab.
+          </p>
+          <p class="lab-console-summary" id="inference-console-summary"></p>
+        </div>
+        <div class="lab-console-actions">
+          <button type="button" id="open-inference-console">
+            Open in Console ↗
+          </button>
+          <button
+            type="button"
+            id="download-inference-console"
+            class="lab-console-download"
+          >
+            Download Console project
+          </button>
+          <p
+            class="lab-console-status"
+            id="inference-console-status"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </div>
+      </section>
       <aside
         class="experiment-controls"
         id="inference-parameters"
