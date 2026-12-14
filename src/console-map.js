@@ -54,7 +54,10 @@ export function mountMap({
   render,
   colour,
   openModels = () => {},
-  sampleRows = async () => null,
+  captureSample = async () => null,
+  compareSamples = async () => null,
+  forgetSample = async () => {},
+  clearSamples = async () => {},
   pointed = () => {},
 }) {
   let map = null,
@@ -706,13 +709,45 @@ export function mountMap({
             new Option(`${describe(step)} · step ${other}`, other),
           );
       }
-      const update = () => {
-        const other = fits.get(Number(chooser.value)),
+      let compareSerial = 0;
+      const update = async () => {
+        const otherId = Number(chooser.value),
+          other = fits.get(otherId),
           comparison = compareMapFits(fit, other);
+        const serial = ++compareSerial;
         report.replaceChildren();
         if (!comparison) return;
-        if (comparison.overlap) {
-          const { shared, onlyLeft, onlyRight } = comparison.overlap;
+        const leftToken = fitRows.get(id)?.token,
+          rightToken = fitRows.get(otherId)?.token;
+        let changed = null;
+        if (leftToken && rightToken) {
+          try {
+            changed = await compareSamples({ leftToken, rightToken });
+          } catch {
+            // The count summary remains useful if the worker was restarted.
+          }
+        }
+        if (serial !== compareSerial || !report.isConnected) return;
+        const overlap = changed
+          ? {
+              shared: changed.shared,
+              onlyLeft: changed.onlyLeft.total,
+              onlyRight: changed.onlyRight.total,
+            }
+          : comparison.overlap;
+        if (overlap) {
+          const { shared, onlyLeft, onlyRight } = overlap;
+          if (
+            comparison.overlap &&
+            (comparison.overlap.shared !== shared ||
+              comparison.overlap.onlyLeft !== onlyLeft ||
+              comparison.overlap.onlyRight !== onlyRight)
+          ) {
+            report.append(
+              el("p", "map-fit-warning", "The sample records disagree."),
+            );
+            return;
+          }
           report.append(
             el(
               "p",
@@ -720,6 +755,69 @@ export function mountMap({
               `${count(shared)} shared source rows · ${count(onlyLeft)} only in this fit · ${count(onlyRight)} only in the other fit.`,
             ),
           );
+          const union = shared + onlyLeft + onlyRight;
+          if (union) {
+            const bar = el("div", "map-sample-overlap-bar");
+            bar.setAttribute("role", "img");
+            bar.setAttribute(
+              "aria-label",
+              `${count(onlyLeft)} only in this fit, ${count(shared)} shared, ${count(onlyRight)} only in the other fit`,
+            );
+            for (const [part, value] of [
+              ["left", onlyLeft],
+              ["shared", shared],
+              ["right", onlyRight],
+            ]) {
+              const segment = el("span", `map-sample-overlap-${part}`);
+              segment.style.width = `${(100 * value) / union}%`;
+              bar.append(segment);
+            }
+            report.append(bar);
+          }
+          if (changed) {
+            const details = el("details", "map-sample-differences"),
+              summary = el("summary", "", "Inspect changed observations");
+            details.append(summary);
+            for (const [side, difference] of [
+              ["This fit only", changed.onlyLeft],
+              ["Other fit only", changed.onlyRight],
+            ]) {
+              const group = el("div", "map-sample-difference-group");
+              group.append(
+                el("h6", "", `${side} · ${count(difference.total)}`),
+              );
+              if (difference.total) {
+                const list = el("ol");
+                for (const row of difference.rows)
+                  list.append(
+                    el(
+                      "li",
+                      "",
+                      `Fit-time observation ${count(row.fitObservation)} · ${row.reason}`,
+                    ),
+                  );
+                group.append(list);
+                if (difference.total > difference.rows.length)
+                  group.append(
+                    el(
+                      "p",
+                      "",
+                      `Showing first ${count(difference.rows.length)} of ${count(difference.total)}.`,
+                    ),
+                  );
+              }
+              details.append(group);
+            }
+            report.append(details);
+          } else if (leftToken && rightToken) {
+            report.append(
+              el(
+                "p",
+                "map-fit-caution",
+                "Fit-time observation details are unavailable. Rerun the Map to recover them.",
+              ),
+            );
+          }
         } else {
           const here = sampleRoute(fit),
             there = sampleRoute(other);
@@ -1067,6 +1165,8 @@ export function mountMap({
       if (step) delete step.estimates;
       results.delete(key);
       fits.delete(key);
+      const token = fitRows.get(key)?.token;
+      if (token) void forgetSample({ token }).catch(() => {});
       fitRows.delete(key);
       states.delete(key);
       const item = cards.get(key);
@@ -1210,7 +1310,11 @@ export function mountMap({
     if (modelIndex < 0) return;
     const modelName = models[modelIndex].name;
     try {
-      const snapshot = await sampleRows({ modelIndex, modelName, limit: 12 });
+      const snapshot = await captureSample({
+        modelIndex,
+        modelName,
+        limit: 12,
+      });
       const route = sampleRoute(fits.get(id));
       if (
         snapshot &&
@@ -1241,17 +1345,23 @@ export function mountMap({
   }
   async function start(entries) {
     if (busy) return;
-    closeOutput();
-    states.clear();
-    results.clear();
-    fits.clear();
-    fitRows.clear();
-    for (const step of map.steps) mark(step.id, "");
-    await run(
-      entries.filter((entry) => entry.lines.length),
-      mark,
-    );
-    arrange();
+    busy = true;
+    try {
+      closeOutput();
+      await clearSamples().catch(() => {});
+      states.clear();
+      results.clear();
+      fits.clear();
+      fitRows.clear();
+      for (const step of map.steps) mark(step.id, "");
+      await run(
+        entries.filter((entry) => entry.lines.length),
+        mark,
+      );
+      arrange();
+    } finally {
+      busy = false;
+    }
   }
   window.addEventListener("resize", arrange);
 

@@ -762,6 +762,89 @@ export function sampleRouteRows(
   };
 }
 
+/** Keep row identities on the session side for a Map run. The page receives
+ * only a bounded list of observation numbers and reasons. */
+export function captureMapSample(session, request) {
+  const route = sampleRouteRows(session, request),
+    entry = listedModels(session).models[request.modelIndex],
+    model = entry?.model,
+    ids = model?.fitRowIds,
+    codes = model?.sampleAudit?.exclusionReason,
+    used = fitMaterial(model).sample;
+  if (
+    entry?.name !== request.modelName ||
+    !used ||
+    ids?.length !== route.total ||
+    codes?.length !== route.total ||
+    used.size !== route.used
+  )
+    throw new Error("This fit's sample identities are unavailable.");
+  // A bounded ledger keeps several ordinary fits inspectable without making
+  // a large dataset duplicate itself for every Map model.
+  if (route.total > 100_000) return { route, held: null };
+  const seen = new Set();
+  for (let i = 0; i < ids.length; i++) {
+    if (seen.has(ids[i]) || used.has(ids[i]) !== (codes[i] === 0))
+      throw new Error("This fit's sample identities are inconsistent.");
+    seen.add(ids[i]);
+  }
+  return {
+    route,
+    held: {
+      ids: ids.slice(),
+      codes: codes.slice(),
+      used: new Set(used),
+      reasons: new Map(
+        route.stages.map(({ stage, reason }) => [stage, reason]),
+      ),
+    },
+  };
+}
+
+/** Exact overlap and fit-time exclusions for two Map fits, even after both
+ * have ceased to be the active model. Neither fit borrows current row order. */
+export function compareCapturedMapSamples(left, right, limit = 12) {
+  if (
+    !left ||
+    !right ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > 50
+  )
+    throw new Error("These Map samples are unavailable; rerun the Map.");
+  const difference = (source, other) => {
+    const rows = [];
+    let total = 0;
+    for (let i = 0; i < source.ids.length; i++) {
+      if (source.codes[i] !== 0 || other.used.has(source.ids[i])) continue;
+      total++;
+      if (rows.length < limit)
+        rows.push({ fitObservation: i + 1, rowId: source.ids[i] });
+    }
+    const wanted = new Map(rows.map((row, k) => [row.rowId, k]));
+    for (let i = 0; i < other.ids.length; i++) {
+      const k = wanted.get(other.ids[i]);
+      if (k === undefined) continue;
+      rows[k].reason =
+        other.reasons.get(other.codes[i]) ??
+        "fit-time exclusion reason unavailable";
+    }
+    return {
+      total,
+      rows: rows.map(({ fitObservation, reason }) => ({
+        fitObservation,
+        reason: reason ?? "not present in the other fit's source data",
+      })),
+    };
+  };
+  const onlyLeft = difference(left, right),
+    onlyRight = difference(right, left),
+    shared = left.used.size - onlyLeft.total;
+  if (shared !== right.used.size - onlyRight.total || shared < 0)
+    throw new Error("These Map samples are inconsistent.");
+  return { shared, onlyLeft, onlyRight };
+}
+
 /** Rows used by one fit but not the other, in the first fit's original order.
  * Keep row identities inside the worker; the interface receives only fit and
  * current observation numbers, plus the other fit's recorded exclusion. */
