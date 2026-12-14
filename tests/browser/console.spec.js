@@ -2363,6 +2363,22 @@ test("Map sample trace keeps fit-time excluded observations after a later fit", 
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toHaveText(/Ran 4 commands in/);
   const models = page.locator('.map-step[data-kind="model"]');
+  await expect(
+    page.locator('.map-step[data-kind="data"] .map-row-flow'),
+  ).toHaveText("480 rows in memory after this step");
+  await expect(
+    page.locator('.map-step[data-kind="generate"] .map-row-flow'),
+  ).toBeHidden();
+  await expect(models.first().locator(".map-row-flow")).toContainText(
+    "468 of 480 distinct rows used at fit",
+  );
+  await expect(models.last().locator(".map-row-flow")).toContainText(
+    "480 of 480 distinct rows used at fit",
+  );
+  await expect(page.locator(".map-overview-node").nth(2)).toHaveAttribute(
+    "aria-label",
+    /468 of 480 distinct rows used at fit/,
+  );
   await models.first().locator(".map-inspect").click();
   const inspector = page.locator("#map-inspector");
   await expect(inspector.locator(".map-fit-sample")).toContainText(
@@ -2430,6 +2446,29 @@ test("Map sample trace keeps fit-time excluded observations after a later fit", 
   );
   if (page.viewportSize().width < 500)
     await expect(inspector).not.toHaveAttribute("open", "");
+});
+
+test("Map shows changed row count on a filtering step", async ({ page }) => {
+  await page.addInitScript(
+    (saved) => {
+      localStorage.setItem("stataverse:console:map:v1", JSON.stringify(saved));
+    },
+    buildMap([
+      "data",
+      { dataset: "schools" },
+      ["keep", { condition: "_n > 12" }],
+    ]),
+  );
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toHaveText(/Ran 2 commands in/);
+  await expect(
+    page.locator('.map-step[data-kind="keep"] .map-row-flow'),
+  ).toHaveText(
+    "468 rows in memory after this step (12 fewer than parent step)",
+  );
 });
 
 test("map navigation keeps its view and exposes the selected step", async ({
@@ -2583,6 +2622,7 @@ test("editing an upstream map step retires downstream fit evidence", async ({
   await openCard(data);
   await data.locator('[data-field="dataset"]').selectOption("labor");
   await expect(model.locator(".map-estimate")).toHaveCount(0);
+  await expect(model.locator(".map-row-flow")).toBeHidden();
   await expect(page.locator("#map-inspector .map-fit-evidence")).toHaveCount(0);
   await expect(page.locator('.map-step[data-state="done"]')).toHaveCount(0);
 });

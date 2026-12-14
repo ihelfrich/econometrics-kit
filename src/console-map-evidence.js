@@ -38,6 +38,41 @@ export function sampleRoute(fit) {
   };
 }
 
+// Counts shown on a card belong to that step's run. A model's fit-time audit
+// takes precedence over the row count in memory after the command.
+export function rowFlow({
+  fit,
+  observations,
+  parentObservations,
+  root = false,
+}) {
+  const route = sampleRoute(fit);
+  if (route)
+    return {
+      kind: "fit",
+      label: `${route.used.toLocaleString()} of ${route.total.toLocaleString()} distinct rows used at fit`,
+      used: route.used,
+      total: route.total,
+    };
+  if (!Number.isSafeInteger(observations) || observations < 0) return null;
+  const count = observations.toLocaleString();
+  if (root)
+    return { kind: "rows", label: `${count} rows in memory after this step` };
+  if (
+    !Number.isSafeInteger(parentObservations) ||
+    parentObservations < 0 ||
+    observations === parentObservations
+  )
+    return null;
+  const difference = Math.abs(
+    observations - parentObservations,
+  ).toLocaleString();
+  return {
+    kind: "rows",
+    label: `${count} rows in memory after this step (${difference} ${observations < parentObservations ? "fewer" : "more"} than parent step)`,
+  };
+}
+
 export function compareMapFits(left, right) {
   if (!left || !right) return null;
   const sampleA = left.sample instanceof Set ? left.sample : null,
