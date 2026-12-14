@@ -1900,10 +1900,10 @@
   --trail-accent: var(--signal-cyan);
 }
 .map-trail-step[data-kind="after"] {
-  --trail-accent: var(--accent);
+  --trail-accent: #ff8c74;
 }
 .map-trail-step[data-state="error"] {
-  --trail-accent: var(--red);
+  --trail-accent: #ff8c74;
 }
 .map-trail-step[data-state="running"] {
   --trail-accent: var(--flash);
