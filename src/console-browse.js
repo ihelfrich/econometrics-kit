@@ -210,6 +210,14 @@ export function mountBrowser({ drawer, ask, run, onOpen }) {
       "aria-label",
       `${column.name}, observation ${row.obs}: ${text || "empty"}. Change`,
     );
+    // Open on mouse down so a blurred editor cannot replace its cell and
+    // shift the destination between pointerdown and the eventual click.
+    // Touch keeps click-on-release so scrolling the table never starts an edit.
+    button.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      event.preventDefault();
+      editCell(cell, row, k);
+    });
     button.addEventListener("click", () => editCell(cell, row, k));
     return button;
   }
