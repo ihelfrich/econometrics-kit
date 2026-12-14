@@ -2301,6 +2301,9 @@ test("Map sample trace keeps fit-time excluded observations after a later fit", 
     ),
   ).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const sampleAudit = inspector.locator(".map-sample-trace");
+  await expect(sampleAudit).not.toHaveAttribute("open", "");
+  await sampleAudit.locator("summary").click();
   const stage = inspector.locator(".map-sample-stage").first();
   await expect(stage).toContainText("12 removed");
   await stage.click();
