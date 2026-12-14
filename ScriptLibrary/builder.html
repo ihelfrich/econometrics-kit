@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Prepare a analysis script with guided project paths, data import, preparation steps and analysis options."
+      content="Build an analysis script, then carry your data and supported analysis into the Econometrics Kit Console."
     />
     <title>Do-file builder · Econometrics Kit</title>
     <link rel="stylesheet" href="../assets/css/learn.css" />
@@ -36,10 +36,13 @@
           <p class="eyebrow">Econometrics Kit / Code authoring</p>
           <h1>Do-file builder</h1>
           <p>
-            Choose the files, variables and analysis. The code updates as the
-            plan takes shape; download the finished do-file to run in
-            statistical software.
+            Choose the data, transformations, and model. The script updates as
+            you work. Run a supported draft in Console or download the full
+            do-file for a desktop installation.
           </p>
+          <a class="builder-jump" href="#console-transfer"
+            >Continue in Console ↓</a
+          >
         </div>
         <div class="builder-level">
           <label for="level">Options shown</label
@@ -51,7 +54,7 @@
         </div>
       </div>
       <p id="builder-storage" class="builder-storage" role="status"></p>
-      <nav class="builder-flow" aria-label="Do-file stages">
+      <nav class="builder-flow" aria-label="Script builder stages">
         <ol>
           <li>
             <button type="button" data-stage="0" aria-current="step">
@@ -79,7 +82,8 @@
         </ol>
       </nav>
       <div class="builder-mobile-switch">
-        <a href="#builder-form">Plan</a><a href="#builder-code">Code preview</a>
+        <a href="#builder-form">Plan</a><a href="#console-transfer">Console</a
+        ><a href="#builder-code">Code</a>
       </div>
       <div class="builder-layout">
         <form id="builder-form" novalidate>
@@ -94,8 +98,8 @@
               <option value="mac">Mac</option>
               <option value="windows">Windows</option>
             </select>
-            <div class="path-instructions" id="mac-path">
-              <h3>Finding a path on Mac</h3>
+            <details class="path-instructions" id="mac-path">
+              <summary>Finding a path on Mac</summary>
               <ol>
                 <li>Open the project folder in Finder.</li>
                 <li>Choose <strong>View → Show Path Bar</strong>.</li>
@@ -107,27 +111,15 @@
               <a href="https://support.apple.com/guide/mac-help/mchlp1774/mac"
                 >Apple’s Finder instructions</a
               >
-            </div>
-            <div class="path-instructions" id="windows-path" hidden>
-              <h3>Finding a path on Windows</h3>
-              <ol>
-                <li>Find the project folder in File Explorer.</li>
-                <li>
-                  Hold Shift and right-click the folder, then choose
-                  <strong>Copy as path</strong>. In Windows 11, it may appear in
-                  the first context menu.
-                </li>
-                <li>
-                  Paste the path below. Surrounding double quotes are removed,
-                  and backslashes are converted to forward slashes for
-                  statistical software.
-                </li>
-              </ol>
+            </details>
+            <details class="path-instructions" id="windows-path" hidden>
+              <summary>Finding a path on Windows</summary>
               <p>
-                Alternatively, open the folder, click the address bar to reveal
-                its full path, then copy it.
+                In File Explorer, Shift-right-click the folder and choose
+                <strong>Copy as path</strong>, then paste it below. The builder
+                removes surrounding quotes and converts backslashes.
               </p>
-            </div>
+            </details>
             <label for="project">Full project folder path</label
             ><input
               id="project"
@@ -142,26 +134,11 @@
               plan; the website cannot check whether a folder exists on your
               computer.
             </p>
-            <details>
-              <summary>Data and output folders</summary>
-              <p>
-                A simple arrangement keeps the original data in a
-                <code>data</code> folder, do-files in a <code>code</code> folder
-                and results in an <code>output</code> folder, all inside the
-                project. Create those folders in Finder or File Explorer if you
-                use this arrangement.
-              </p>
-              <pre>
-course-project/
-  data/    survey.csv
-  code/    analysis.do
-  output/</pre>
-              <p>
-                The builder also accepts full paths when files are stored
-                elsewhere. A browser file chooser does not disclose the full
-                local path; copy it from Finder or File Explorer.
-              </p>
-            </details>
+            <p class="field-help">
+              Keep original data in a <code>data</code> folder and results in an
+              <code>output</code> folder if that suits your project. Full paths
+              work too.
+            </p>
           </section>
           <section data-panel="1" aria-labelledby="data-heading" hidden>
             <h2 id="data-heading" tabindex="-1">Data file</h2>
@@ -358,33 +335,16 @@ course-project/
               existing output files with these names</label
             >
             <div id="plan-notes"></div>
-            <h3>Running the do-file in statistical software</h3>
-            <ol>
-              <li>
-                Download the <code>.do</code> file. Open it in statistical
-                software’s Do-file Editor.
-              </li>
-              <li>
-                Check the paths and variable names. Save any data currently held
-                in statistical software before running: the import replaces the
-                data in memory.
-              </li>
-              <li>
-                Run the whole file using the editor’s
-                <strong>Do</strong> action. The local path definitions must run
-                with the commands that use them.
-              </li>
-              <li>
-                If statistical software stops, read the first error. Confirm the
-                file location with Finder or File Explorer, and use
-                <code>describe</code> to check variable names and types.
-              </li>
-            </ol>
-            <p>
-              Code is assembled entirely in this browser. These do-files target
-              installed reference runtime 16 or later; the browser practice
-              engine supports a smaller command set.
-            </p>
+            <details>
+              <summary>Run the desktop do-file</summary>
+              <p>
+                Download the <code>.do</code> file, check paths and variable
+                names, then run the whole file in your desktop editor. Save
+                anything already in memory: import replaces it. If a command
+                stops, read its first error and inspect the data with
+                <code>describe</code>.
+              </p>
+            </details>
           </section>
           <div id="plan-errors" role="status"></div>
           <div class="builder-paging">
@@ -410,6 +370,35 @@ course-project/
             wrap="off"
             aria-describedby="code-state"
           ></textarea>
+          <div class="console-transfer" id="console-transfer">
+            <div>
+              <h3>Continue in Console</h3>
+              <p>
+                Choose the data file on this device. Console opens a separate,
+                runnable draft with your data and analysis; this plan stays
+                here. The desktop script above keeps its original paths and
+                output commands.
+              </p>
+            </div>
+            <label for="console-data-file">Data file for Console</label>
+            <input
+              id="console-data-file"
+              type="file"
+              accept=".csv,.txt,.dta,.xlsx,.xls"
+            />
+            <p id="console-transfer-detail">
+              The selected file is transferred locally in this browser and is
+              not stored with the saved Builder plan.
+            </p>
+            <div class="console-transfer-actions">
+              <button id="open-console" type="button" disabled>
+                Open in Console ↗
+              </button>
+              <button id="download-console-project" type="button" disabled>
+                Download Console project
+              </button>
+            </div>
+          </div>
           <div class="code-actions">
             <button id="download-do" type="button">Download .do</button
             ><button id="copy-do" type="button">Copy code</button
