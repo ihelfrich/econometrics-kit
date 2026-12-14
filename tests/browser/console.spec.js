@@ -2219,6 +2219,48 @@ test("the map builds do-files from linked steps and runs them step by step", asy
   expect(results.violations).toEqual([]);
 });
 
+test("map navigation keeps its view and exposes the selected step", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  await expect(page.locator("#map-jump option")).toHaveCount(7);
+  await page.locator("#map-fit").click();
+  const before = await page.locator("#map-zoom-level").textContent();
+  await page.locator("#map-zoom-in").click();
+  const after = await page.locator("#map-zoom-level").textContent();
+  expect(after).not.toBe(before);
+  const model = page.locator('.map-step[data-kind="model"]').first();
+  const modelIndex = await model.evaluate((node) =>
+    [...node.parentElement.children].indexOf(node),
+  );
+  await page.locator("#map-jump").selectOption({ index: modelIndex });
+  await expect(model).toHaveClass(/is-selected/);
+  await expect(page.locator("#map-inspector")).toContainText(
+    "regress posttest treated",
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const head = model.locator(".map-head");
+  await head.scrollIntoViewIfNeeded();
+  const box = await head.boundingBox();
+  const originalX = await model.evaluate((node) => node.offsetLeft);
+  await page.mouse.move(box.x + 12, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 38, box.y + 10, { steps: 3 });
+  await page.mouse.up();
+  const movedX = await model.evaluate((node) => node.offsetLeft);
+  expect(movedX).toBeGreaterThan(originalX + 10);
+  const savedView = await page.locator("#map-zoom-level").textContent();
+  await page.reload();
+  await expect(page.locator("#console-map")).toBeVisible();
+  await expect(page.locator("#map-zoom-level")).toHaveText(savedView);
+  await expect(page.locator(".map-step")).toHaveCount(7);
+  await expect(
+    page.locator('.map-step[data-kind="model"]').first(),
+  ).toHaveJSProperty("offsetLeft", movedX);
+});
+
 test("the fox gives a tip and can be hidden; datasets load from their cards", async ({
   page,
 }) => {

@@ -466,7 +466,15 @@ test("the data editor takes a label's text, and the click after a value is not l
   await input.fill("abc");
   await input.press("Enter");
   await expect(page.locator("#browse-note")).toContainText("numeric");
-  await page.getByRole("button", { name: /^x, observation 3:/ }).click();
+  // Allow the previous input's blur timer to run between pointerdown and
+  // pointerup, as it can on a busy browser or a deliberate slow click.
+  const destination = await page
+    .getByRole("button", { name: /^x, observation 3:/ })
+    .boundingBox();
+  await page.mouse.move(destination.x + 20, destination.y + 12);
+  await page.mouse.down();
+  await page.waitForTimeout(80);
+  await page.mouse.up();
   await expect(input).toHaveCount(1);
   await expect(page.locator("#browse-note")).toHaveText("");
 });

@@ -17,7 +17,10 @@
       href="../assets/img/econometrics-kit-mark.svg"
     />
     <link rel="stylesheet" href="../assets/css/learn.css" />
-    <link rel="stylesheet" href="../assets/css/console.css?v=change-map-1" />
+    <link
+      rel="stylesheet"
+      href="../assets/css/console.css?v=map-navigation-2"
+    />
   </head>
   <body class="console-page" data-pagefind-ignore="all">
     <a class="skip-link" href="#main">Skip to the console</a>
@@ -327,16 +330,41 @@
           ></textarea>
         </div>
         <div class="console-map" id="console-map" hidden>
+          <nav class="map-navigation" aria-label="Map navigation">
+            <label class="map-jump-label" for="map-jump">Go to step</label>
+            <select id="map-jump" aria-label="Go to map step"></select>
+            <div class="map-zoom" role="group" aria-label="Map zoom">
+              <button type="button" id="map-zoom-out" aria-label="Zoom out">
+                −
+              </button>
+              <output id="map-zoom-level" aria-live="off">100%</output>
+              <button type="button" id="map-zoom-in" aria-label="Zoom in">
+                +
+              </button>
+              <button type="button" id="map-fit">Fit map</button>
+            </div>
+          </nav>
           <div class="map-names">
             <span id="map-names-title">Variables</span>
             <ul id="map-names" aria-labelledby="map-names-title"></ul>
           </div>
           <div class="map-scroll" id="map-scroll">
-            <div class="map-canvas" id="map-canvas">
-              <svg class="map-links" id="map-links" aria-hidden="true"></svg>
-              <ol class="map-steps" id="map-steps"></ol>
+            <div class="map-stage" id="map-stage">
+              <div class="map-canvas" id="map-canvas">
+                <svg class="map-links" id="map-links" aria-hidden="true"></svg>
+                <ol class="map-steps" id="map-steps"></ol>
+              </div>
             </div>
           </div>
+          <aside
+            class="map-inspector"
+            id="map-inspector"
+            aria-label="Selected map step"
+          >
+            <div class="map-inspector-empty">
+              Select a step to inspect its role, command, and results.
+            </div>
+          </aside>
         </div>
       </section>
       <section
@@ -706,7 +734,10 @@
         </details>
       </div>
     </main>
-    <script type="module" src="../assets/js/console.js?v=e119696025"></script>
+    <script
+      type="module"
+      src="../assets/js/console.js?v=map-navigation-2"
+    ></script>
     <script src="../assets/js/site.js" defer></script>
   </body>
 </html>
