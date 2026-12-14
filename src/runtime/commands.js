@@ -1087,23 +1087,29 @@ function replace(session, text, ctx) {
     beforeType = variable.type,
     raw = Array.from(before),
     rows = [];
-  session.select(parsed, ctx.by, (i, env) => {
-    const value = compiled.evaluate(i, env);
-    raw[i] = value;
-    rows.push(i);
-    if (string) variable.data[i] = value;
-    else {
-      // A float stays a float, so a later x[_n-1] sees the value as it is
-      // stored; an integer type that cannot hold the value is promoted,
-      // and sees it whole.
-      const held = coerce(variable.type, value);
-      variable.data[i] =
-        held === value || isMissing(value) || variable.type === "float"
-          ? held
-          : value;
-    }
-  });
-  variable.data = before;
+  try {
+    session.select(parsed, ctx.by, (i, env) => {
+      const value = compiled.evaluate(i, env);
+      raw[i] = value;
+      rows.push(i);
+      if (string) variable.data[i] = value;
+      else {
+        // A float stays a float, so a later x[_n-1] sees the value as it is
+        // stored; an integer type that cannot hold the value is promoted,
+        // and sees it whole.
+        const held = coerce(variable.type, value);
+        variable.data[i] =
+          held === value || isMissing(value) || variable.type === "float"
+            ? held
+            : value;
+      }
+    });
+  } finally {
+    // Expressions may fail after earlier rows have been evaluated. Keep
+    // sequential references during evaluation, then restore the original
+    // column before committing the complete set of replacements below.
+    variable.data = before;
+  }
   // Stata adds how many of the changes were to a missing value.
   const toMissing = string
     ? 0
