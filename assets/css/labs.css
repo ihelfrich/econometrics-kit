@@ -513,11 +513,11 @@
   margin: 0;
   line-height: 1.5;
 }
-.lab-console-bridge #lab-console-summary {
+.lab-console-bridge .lab-console-summary {
   color: var(--paper-deep);
   font-size: 12px;
 }
-.lab-console-kicker {
+.lab-console-bridge .lab-console-kicker {
   color: var(--signal-cyan);
   font: 700 10px/1.4 var(--mono);
   letter-spacing: 0.1em;
@@ -542,12 +542,12 @@
 .lab-console-actions button:hover:not(:disabled) {
   background: var(--warm);
 }
-.lab-console-actions #download-lab-project {
+.lab-console-actions .lab-console-download {
   border-color: var(--paper-deep);
   background: transparent;
   color: var(--white);
 }
-.lab-console-actions #download-lab-project:hover:not(:disabled) {
+.lab-console-actions .lab-console-download:hover:not(:disabled) {
   background: var(--surface-muted);
   color: var(--ink);
 }
@@ -559,13 +559,13 @@
   opacity: 0.6;
   cursor: wait;
 }
-.lab-console-actions #lab-console-status {
+.lab-console-actions .lab-console-status {
   flex-basis: 100%;
   color: var(--paper-deep);
   font-size: 12px;
   text-align: right;
 }
-.lab-console-actions #lab-console-status:empty {
+.lab-console-actions .lab-console-status:empty {
   display: none;
 }
 @media (max-width: 850px) {
@@ -581,7 +581,7 @@
   .lab-console-actions button {
     flex: 1 1 170px;
   }
-  .lab-console-actions #lab-console-status {
+  .lab-console-actions .lab-console-status {
     text-align: left;
   }
 }

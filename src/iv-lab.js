@@ -21,6 +21,7 @@ let parameters = { ...IV_DEFAULTS },
   plot = null,
   active = "stages",
   valid = true,
+  projectBusy = false,
   pending = null;
 const sliders = [
   [
@@ -101,11 +102,23 @@ function candidateValue() {
     ? input.valueAsNumber
     : null;
 }
+function updateProjectActions() {
+  const disabled = !valid || candidateValue() === null || projectBusy;
+  $("#open-iv-console").disabled = disabled;
+  $("#download-iv-project").disabled = disabled;
+}
+function renderProjectSummary() {
+  const candidate = candidateValue();
+  $("#iv-console-summary").textContent =
+    `${sample.n} synthetic observations · ${parameters.robust ? "HC1 robust" : "conventional"} inference · ${candidate === null ? "enter a valid candidate" : `candidate b = ${f(candidate)}`}. ${parameters.delta === 0 ? "Exclusion holds in this population." : "Exclusion fails in this population; the IV estimate has no valid-instrument causal interpretation."}`;
+  updateProjectActions();
+}
 function setValid(value, message = "") {
   valid = value;
   $("#iv-status").textContent = message;
   $("#export-iv").disabled = !valid || candidateValue() === null;
   $("#iv-new-sample").disabled = !valid;
+  renderProjectSummary();
 }
 function load(values) {
   if (pending) cancelAnimationFrame(pending);
@@ -165,6 +178,7 @@ function table(caption, heads, rows) {
   return `<table><caption>${h(caption)}</caption><thead><tr>${heads.map((x) => `<th scope="col">${h(x)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((x, i) => (i ? `<td>${h(x)}</td>` : `<th scope="row">${h(x)}</th>`)).join("")}</tr>`).join("")}</tbody></table>`;
 }
 function renderSummary() {
+  renderProjectSummary();
   $("#iv-assumptions").innerHTML =
     `<span class="${parameters.delta === 0 ? "" : "failed"}">Exclusion: ${parameters.delta === 0 ? "holds in this population" : "violated (δ ≠ 0)"}</span><span class="${parameters.pi !== 0 ? "" : "failed"}">Population relevance: ${parameters.pi !== 0 ? `π = ${f(parameters.pi)}` : "absent (π = 0)"}</span><span>Known β = ${f(parameters.beta)} · n = ${sample.n}</span>`;
   $("#iv-stages").innerHTML = [
@@ -330,6 +344,7 @@ function setText(set) {
 function renderAR() {
   const candidate = candidateValue();
   $("#export-iv").disabled = !valid || candidate === null;
+  renderProjectSummary();
   $("#iv-set-label").textContent =
     `${parameters.confidence * 100}% Anderson–Rubin confidence set`;
   $("#iv-set").textContent = setText(sample.ar);
@@ -353,10 +368,11 @@ function renderAR() {
         ? t.reason
         : `Candidate b = ${f(candidate)}: F = ${f(t.f)}, p ${t.p < 0.001 ? "< 0.001" : `= ${f(t.p)}`}. ${t.accepted ? "Not rejected; included in the confidence set." : "Rejected; excluded from the confidence set."}`;
   }
-  const w = 640,
+  const compactPlot = matchMedia("(max-width: 600px)").matches,
+    w = compactPlot ? 360 : 640,
     height = 250,
-    left = 62,
-    right = 20,
+    left = compactPlot ? 48 : 62,
+    right = compactPlot ? 16 : 20,
     top = 20,
     bottom = 48,
     half = Number($("#iv-window").value),
@@ -412,7 +428,7 @@ function renderAR() {
       )
       .join("");
   $("#iv-ar-plot").innerHTML =
-    `<svg viewBox="0 0 ${w} ${height}" role="img" aria-label="Anderson–Rubin p-values across candidate coefficients"><desc>Green shading marks the accepted set within the plotted window. The blue curve is the p-value; the dashed horizontal line marks ${alpha.toFixed(2)}. The solid green vertical line is the known true coefficient. The dashed vertical line marks the candidate when visible.</desc>${bands}<line class="iv-ar-axis" x1="${left}" x2="${left}" y1="${top}" y2="${height - bottom}"/><line class="iv-ar-axis" x1="${left}" x2="${w - right}" y1="${height - bottom}" y2="${height - bottom}"/>${ticks}<line class="iv-ar-critical" x1="${left}" x2="${w - right}" y1="${y(alpha)}" y2="${y(alpha)}"/><path class="iv-ar-curve" d="${path}"/>${Math.abs(parameters.beta) <= half ? `<line class="iv-ar-truth" x1="${x(parameters.beta)}" x2="${x(parameters.beta)}" y1="${top}" y2="${height - bottom}"/>` : ""}${candidate !== null && Math.abs(candidate) <= half ? `<line class="iv-ar-candidate" x1="${x(candidate)}" x2="${x(candidate)}" y1="${top}" y2="${height - bottom}"/>` : ""}<text x="${w / 2}" y="${height - 5}" text-anchor="middle">Candidate coefficient b</text><text transform="translate(14 ${height / 2}) rotate(-90)" text-anchor="middle">p-value</text></svg>`;
+    `<svg viewBox="0 0 ${w} ${height}" role="img" aria-label="Anderson–Rubin p-values across candidate coefficients"><desc>Shading marks the accepted set within the plotted window. The curved line is the p-value; the dashed horizontal line marks ${alpha.toFixed(2)}. The solid vertical line is the known true coefficient. The dashed vertical line marks the candidate when visible.</desc>${bands}<line class="iv-ar-axis" x1="${left}" x2="${left}" y1="${top}" y2="${height - bottom}"/><line class="iv-ar-axis" x1="${left}" x2="${w - right}" y1="${height - bottom}" y2="${height - bottom}"/>${ticks}<line class="iv-ar-critical" x1="${left}" x2="${w - right}" y1="${y(alpha)}" y2="${y(alpha)}"/><path class="iv-ar-curve" d="${path}"/>${Math.abs(parameters.beta) <= half ? `<line class="iv-ar-truth" x1="${x(parameters.beta)}" x2="${x(parameters.beta)}" y1="${top}" y2="${height - bottom}"/>` : ""}${candidate !== null && Math.abs(candidate) <= half ? `<line class="iv-ar-candidate" x1="${x(candidate)}" x2="${x(candidate)}" y1="${top}" y2="${height - bottom}"/>` : ""}<text x="${w / 2}" y="${height - 5}" text-anchor="middle">Candidate coefficient b</text><text transform="translate(14 ${height / 2}) rotate(-90)" text-anchor="middle">p-value</text></svg>`;
 }
 $("#iv-candidate").addEventListener("input", () => {
   renderAR();
@@ -459,6 +475,70 @@ tabs.forEach((name, index) => {
     setView(tabs[next], true);
   });
 });
+const projectStatus = $("#iv-console-status");
+$("#open-iv-console").addEventListener("click", async () => {
+  const candidate = candidateValue();
+  if (!valid || candidate === null || projectBusy) return;
+  const next = window.open("", "_blank");
+  if (!next) {
+    projectStatus.textContent =
+      "The browser blocked a new tab. Download the Console project and open it there.";
+    return;
+  }
+  projectBusy = true;
+  updateProjectActions();
+  projectStatus.textContent = "Preparing the current sample and IV script…";
+  try {
+    const chosenSample = sample;
+    const investigation = investigations?.record();
+    const { ivProjectBytes, stageConsoleHandoff } = await import(
+      new URL("./iv-project-ui.js", import.meta.url).href
+    );
+    const bytes = ivProjectBytes(chosenSample, candidate, investigation);
+    const token = await stageConsoleHandoff(bytes);
+    next.location.href = new URL(
+      `../../Console/?lab-project=${encodeURIComponent(token)}`,
+      location.href,
+    ).href;
+    projectStatus.textContent =
+      "Opened the current sample and candidate test in Console. Run the script there; this lab stays open.";
+  } catch (error) {
+    next.close();
+    projectStatus.textContent = `The project could not open in Console: ${error.message}. Download the ZIP instead.`;
+  } finally {
+    projectBusy = false;
+    updateProjectActions();
+  }
+});
+$("#download-iv-project").addEventListener("click", async () => {
+  const candidate = candidateValue();
+  if (!valid || candidate === null || projectBusy) return;
+  projectBusy = true;
+  updateProjectActions();
+  try {
+    const chosenSample = sample;
+    const investigation = investigations?.record();
+    const { ivProjectBytes } = await import(
+      new URL("./iv-project-ui.js", import.meta.url).href
+    );
+    const bytes = ivProjectBytes(chosenSample, candidate, investigation);
+    const url = URL.createObjectURL(
+      new Blob([bytes], { type: "application/zip" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "econometrics-kit-iv-console.zip";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    projectStatus.textContent =
+      "Downloaded the exact sample, candidate test, settings, and script. Open the ZIP in Console to continue later.";
+  } catch (error) {
+    projectStatus.textContent = `The Console project could not be made: ${error.message}`;
+  } finally {
+    projectBusy = false;
+    updateProjectActions();
+  }
+});
 $("#export-iv").addEventListener("click", () => {
   const candidate = candidateValue();
   if (!valid || candidate === null) return;
@@ -476,7 +556,7 @@ $("#export-iv").addEventListener("click", () => {
         null,
         2,
       ) + "\n",
-    "README.txt": `Econometrics Kit instrumental-variables experiment\n\nSynthetic data; no student or uploaded records. The interactive workspace produced the displayed calculations.\nOpen the analysis script in a full desktop setup and run it from this folder. The CSV preserves the exact draws used in the interactive workspace; the random-number generators differ, so equal seeds do not produce equal samples.\n\nPopulation: x = pi*z + v; y = 2 + beta*x + delta*z + u; u = sigma*(rho*v + sqrt(1-rho^2)*e). z, v, and e are independent standard normals.\nIV requires pi != 0 and delta = 0 in this population. The first stage does not test exclusion.\n\n${parameters.confidence * 100}% Anderson-Rubin set: ${setText(sample.ar)}\n${parameters.robust ? "HC1 with approximate F reference." : "Conventional F reference under the valid normal homoskedastic model."}\nFinite endpoints in this README are rounded; recompute with the provided data.\nThe confidence-set command in the analysis script requires version 19 or later and is commented for compatibility. The transformed-outcome test runs directly.\n`,
+    "README.txt": `Econometrics Kit instrumental-variables experiment\n\nSynthetic data; no student or uploaded records. The interactive workspace produced the displayed calculations.\nOpen the analysis script in Econometrics Kit Console or a compatible desktop setup and run it from this folder. The CSV preserves the exact draws used in the interactive workspace; the random-number generators differ, so equal seeds do not produce equal samples.\n\nPopulation: x = pi*z + v; y = 2 + beta*x + delta*z + u; u = sigma*(rho*v + sqrt(1-rho^2)*e). z, v, and e are independent standard normals.\nIV requires pi != 0 and delta = 0 in this population. The first stage does not test exclusion.\n\n${parameters.confidence * 100}% Anderson-Rubin set: ${setText(sample.ar)}\n${parameters.robust ? "HC1 with approximate F reference." : "Conventional F reference under the valid normal homoskedastic model."}\nFinite endpoints in this README are rounded; recompute with the provided data.\nThe weak-instrument confidence-set command is commented because Console does not implement it; the transformed-outcome test runs directly. In Stata, the commented confidence-set command requires version 19 or later.\n`,
   };
   const investigation = investigations?.record();
   if (investigation)
@@ -510,6 +590,9 @@ mobileControls.addEventListener("change", (event) => {
 syncForm();
 updateScenario();
 render();
+matchMedia("(max-width: 600px)").addEventListener("change", () => {
+  if (active === "uncertainty") renderAR();
+});
 
 const investigationAdapter = {
   snapshot: () => ({
@@ -530,6 +613,7 @@ const investigationAdapter = {
     $("#iv-candidate").value = state.candidate;
     $("#iv-window").value = state.window;
     setView(state.view);
+    renderProjectSummary();
   },
 };
 

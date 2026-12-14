@@ -165,6 +165,7 @@ const bundleResult = await build({
     "src/inference-worker.js",
     "src/data-lab.js",
     "src/iv-lab.js",
+    "src/iv-project-ui.js",
     "src/iv-investigation-ui.js",
     "src/method-lab.js",
     "src/console.js",

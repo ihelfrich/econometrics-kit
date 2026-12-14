@@ -3,7 +3,7 @@
   min-width: 0;
 }
 #iv-guide-storage {
-  color: #9c3225;
+  color: var(--accent-dark);
   font-weight: 600;
 }
 #iv-guide-jumps {
@@ -15,18 +15,18 @@
 }
 #iv-guide-jumps button {
   background: transparent;
-  border: 1px solid #aebfca;
+  border: 1px solid var(--line);
   border-radius: 3px;
   padding: 7px 12px;
   font: 12px var(--sans);
-  color: #23415b;
+  color: var(--ink);
   cursor: pointer;
 }
 .iv-guide-task {
   padding: 18px 22px;
   margin-bottom: 24px;
-  background: #fff;
-  border-left: 3px solid #2453cc;
+  background: var(--surface-raised);
+  border-left: 3px solid var(--signal-cyan);
 }
 .iv-guide-task-head {
   display: flex;
@@ -50,7 +50,7 @@
 .iv-guide-task summary {
   cursor: pointer;
   font-size: 12px;
-  color: #244d79;
+  color: var(--analysis);
 }
 .iv-guide-actions {
   display: flex;
@@ -65,7 +65,7 @@
 }
 .iv-guide-answer {
   margin-top: 32px;
-  border-top: 2px solid #23415b;
+  border-top: 2px solid var(--ink);
   padding-top: 12px;
 }
 #iv-guide-inputs {
@@ -100,18 +100,18 @@
   display: block;
   width: 100%;
   min-height: 88px;
-  border: 1px solid #aebfca;
+  border: 1px solid var(--line);
   border-radius: 3px;
   padding: 10px;
   margin-top: 8px;
-  background: #fff;
+  background: var(--surface-raised);
   font: 13px/1.7 var(--sans);
-  color: #203f5b;
+  color: var(--ink);
   resize: vertical;
 }
 .iv-work #iv-guide-save {
   font-size: 11px;
-  color: #536277;
+  color: var(--muted);
   margin-bottom: 0;
 }
 .iv-app .control-title h2 {
@@ -122,10 +122,10 @@
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
-  color: #23415b;
+  color: var(--ink);
 }
 .iv-app .lab-fit.secondary {
-  stroke: #98602b;
+  stroke: var(--accent);
   stroke-dasharray: 6 4;
 }
 .iv-app h2 {
@@ -136,13 +136,13 @@
   font-size: 13px;
   line-height: 1.7;
   max-width: 82ch;
-  color: #42546a;
+  color: var(--muted);
 }
 .iv-work code {
   font-size: 0.95em;
 }
 .iv-app .experiment-controls {
-  background: #fdfdfc;
+  background: var(--paper);
 }
 #iv-form > label,
 .iv-settings > label {
@@ -154,7 +154,7 @@
 .iv-equations {
   font: 13px/1.8 var(--mono);
   padding: 14px 0;
-  border-block: 1px solid #d6dee3;
+  border-block: 1px solid var(--paper-deep);
 }
 .iv-equations span {
   display: block;
@@ -166,10 +166,10 @@
   display: block;
   font-size: 11px;
   line-height: 1.5;
-  color: #536277;
+  color: var(--muted);
 }
 .iv-settings {
-  border-top: 1px solid #d6dee3;
+  border-top: 1px solid var(--paper-deep);
   padding-block: 16px;
 }
 .iv-settings summary,
@@ -177,14 +177,14 @@
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
-  color: #244d79;
+  color: var(--analysis);
 }
 #iv-new-sample {
   width: 100%;
 }
 #iv-status {
   font-size: 12px;
-  color: #9c3225;
+  color: var(--accent-dark);
 }
 .iv-assumptions {
   display: flex;
@@ -192,16 +192,16 @@
   gap: 8px 22px;
   padding-bottom: 15px;
   font-size: 12px;
-  color: #526173;
+  color: var(--muted);
 }
 .iv-assumptions .failed {
-  color: #9c3225;
+  color: var(--accent-dark);
   font-weight: 600;
 }
 .iv-stages {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-block: 2px solid #23415b;
+  border-block: 2px solid var(--ink);
   margin-bottom: 24px;
 }
 .iv-stage {
@@ -209,18 +209,18 @@
   min-width: 0;
 }
 .iv-stage + .iv-stage {
-  border-left: 1px solid #ccd6dd;
+  border-left: 1px solid var(--paper-deep);
   padding-left: 20px;
 }
 .iv-stage span {
   display: block;
   font-size: 11px;
-  color: #536277;
+  color: var(--muted);
 }
 .iv-stage strong {
   display: block;
   font: 500 clamp(22px, 2.5vw, 34px)/1.4 var(--mono);
-  color: #203f5b;
+  color: var(--ink);
   letter-spacing: -1px;
   overflow-wrap: anywhere;
 }
@@ -242,20 +242,20 @@
 }
 .iv-work label {
   font-size: 11px;
-  color: #42546a;
+  color: var(--muted);
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .iv-work select,
 .iv-work input {
-  border: 1px solid #aebfca;
+  border: 1px solid var(--line);
   border-radius: 3px;
-  background: #fff;
+  background: var(--surface-raised);
   min-height: 36px;
   font: 12px var(--sans);
   padding: 7px;
-  color: #203f5b;
+  color: var(--ink);
   min-width: 0;
   max-width: 100%;
 }
@@ -267,15 +267,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 190px;
   gap: 20px;
-  background: #fff;
-  border: 1px solid #d5dee4;
+  background: var(--surface-raised);
+  border: 1px solid var(--paper-deep);
   padding: 16px;
 }
 .iv-plot-layout > div {
   min-width: 0;
 }
 .iv-inspector {
-  border-left: 1px solid #d5dee4;
+  border-left: 1px solid var(--paper-deep);
   padding-left: 18px;
 }
 .iv-inspector h3 {
@@ -289,7 +289,7 @@
 .iv-inspector p,
 .iv-work .iv-note {
   font-size: 11px;
-  color: #536277;
+  color: var(--muted);
   line-height: 1.65;
 }
 .iv-inspector dl {
@@ -314,13 +314,13 @@
 .iv-table-wrap caption {
   text-align: left;
   font: 12px var(--sans);
-  color: #536277;
+  color: var(--muted);
   margin-bottom: 10px;
 }
 .iv-table-wrap th,
 .iv-table-wrap td {
   padding: 12px 10px;
-  border-bottom: 1px solid #d5dee4;
+  border-bottom: 1px solid var(--paper-deep);
   text-align: right;
   white-space: nowrap;
 }
@@ -330,25 +330,25 @@
 }
 .iv-table-wrap thead th {
   font: 11px var(--sans);
-  background: #eaf0f3;
+  background: var(--surface-muted);
 }
 .iv-explanation {
   padding: 18px 0;
-  border-block: 1px solid #ccd6dd;
+  border-block: 1px solid var(--paper-deep);
   margin-top: 22px;
 }
 .iv-work .iv-kicker {
   font: 10px var(--mono);
   text-transform: uppercase;
   letter-spacing: 1.1px;
-  color: #536277;
+  color: var(--muted);
   margin: 0 0 8px;
 }
 .iv-confidence-summary {
-  border-left: 3px solid #315e86;
+  border-left: 3px solid var(--analysis);
   padding: 15px 20px;
   margin: 22px 0;
-  background: #eaf0f6;
+  background: var(--analysis-soft);
 }
 .iv-confidence-summary span {
   display: block;
@@ -375,42 +375,78 @@
   margin-top: 15px;
 }
 .iv-ar-axis {
-  stroke: #8b9da9;
+  stroke: var(--line);
   stroke-width: 1;
 }
 .iv-ar-accepted {
-  fill: #e7e9eb;
+  fill: var(--analysis-soft);
 }
 .iv-ar-curve {
-  stroke: #264d99;
+  stroke: var(--analysis);
   fill: none;
   stroke-width: 2;
 }
 .iv-ar-critical {
-  stroke: #9b4f35;
+  stroke: var(--accent);
   stroke-dasharray: 5 4;
 }
 .iv-ar-candidate {
-  stroke: #244d79;
+  stroke: var(--ink);
   stroke-dasharray: 3 3;
 }
 .iv-ar-truth {
-  stroke: #315e86;
+  stroke: var(--accent);
   stroke-width: 2;
+}
+.iv-plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 0;
+  margin: 10px 0 16px;
+  list-style: none;
+  font: 11px/1.5 var(--sans);
+  color: var(--muted);
+}
+.iv-plot-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.iv-plot-legend i {
+  display: inline-block;
+  width: 18px;
+  border-top: 3px solid var(--analysis);
+}
+.iv-plot-legend .accepted i {
+  height: 12px;
+  border: 1px solid var(--analysis);
+  background: var(--analysis-soft);
+}
+.iv-plot-legend .truth i {
+  border-color: var(--accent);
+}
+.iv-plot-legend .candidate i {
+  border-color: var(--ink);
+  border-top-style: dashed;
+}
+.iv-plot-legend .threshold i {
+  border-color: var(--accent);
+  border-top-style: dashed;
 }
 #iv-ar-plot text {
   font: 11px var(--mono);
-  fill: #42546a;
+  fill: var(--muted);
 }
 .iv-test-result {
-  border-block: 1px solid #ccd6dd;
+  border-block: 1px solid var(--paper-deep);
   padding-block: 10px;
   font-size: 13px;
 }
 #iv-code {
   padding: 22px;
-  background: #172d40;
-  color: #e2edf2;
+  background: var(--ink);
+  color: var(--white);
   overflow-x: auto;
   font: 12px/1.8 var(--mono);
   border-radius: 3px;
@@ -425,7 +461,7 @@
   }
   .iv-inspector {
     border-left: 0;
-    border-top: 1px solid #d5dee4;
+    border-top: 1px solid var(--paper-deep);
     padding-left: 0;
   }
   .iv-inspector dl {

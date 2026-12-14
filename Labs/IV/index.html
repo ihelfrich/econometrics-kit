@@ -226,6 +226,31 @@
             statistical software &amp; assumptions
           </button>
         </div>
+        <section class="lab-console-bridge" aria-labelledby="iv-console-title">
+          <div>
+            <p class="lab-console-kicker">FROM EXPERIMENT TO ANALYSIS</p>
+            <h2 id="iv-console-title">Test this exact IV investigation.</h2>
+            <p id="iv-console-summary" class="lab-console-summary"></p>
+          </div>
+          <div class="lab-console-actions">
+            <button type="button" id="open-iv-console">
+              Open in Console <span aria-hidden="true">↗</span>
+            </button>
+            <button
+              type="button"
+              id="download-iv-project"
+              class="lab-console-download"
+            >
+              Download Console project
+            </button>
+            <p
+              id="iv-console-status"
+              class="lab-console-status"
+              role="status"
+              aria-live="polite"
+            ></p>
+          </div>
+        </section>
         <section
           id="iv-panel-stages"
           role="tabpanel"
@@ -337,6 +362,13 @@
             >
           </div>
           <div id="iv-ar-plot"></div>
+          <ul class="iv-plot-legend" aria-label="Anderson–Rubin plot legend">
+            <li class="accepted"><i aria-hidden="true"></i>Accepted set</li>
+            <li><i aria-hidden="true"></i>p-value</li>
+            <li class="truth"><i aria-hidden="true"></i>Known β</li>
+            <li class="candidate"><i aria-hidden="true"></i>Candidate b</li>
+            <li class="threshold"><i aria-hidden="true"></i>Threshold α</li>
+          </ul>
           <p class="iv-note">
             The plot is centered at zero; arrows mark accepted values beyond its
             edges. The confidence set above uses analytic endpoints, independent
@@ -368,13 +400,13 @@
           tabindex="0"
           hidden
         >
-          <h2>From this browser experiment to statistical software</h2>
+          <h2>Continue the investigation in Console</h2>
           <p>
-            The export contains this exact synthetic sample, the settings and a
-            do-file. Run the do-file in its folder to reproduce the first stage,
-            reduced form, OLS, 2SLS and the candidate Anderson–Rubin test. The
-            browser performs these calculations locally; the Practice command
-            box supports a smaller command set.
+            Open the current sample, settings, candidate value, and analysis
+            script in Console. Run the script there to reproduce the first
+            stage, reduced form, OLS, 2SLS, and candidate Anderson–Rubin test.
+            The lab stays open for comparison. The project ZIP keeps a portable
+            copy; the seed alone does not reproduce these draws.
           </p>
           <pre
             id="iv-code"

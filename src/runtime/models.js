@@ -1,7 +1,7 @@
 // Estimators fitted by maximum likelihood (logit, probit, poisson) and by
 // two-stage least squares (ivregress 2sls), with estat and estimates. They
-// leave the same result object regress leaves, marked dist "z", and the
-// post-estimation commands here read only that object.
+// leave the same result object regress leaves. IV with small-sample inference
+// uses dist "t"; the other estimators use "z". Post-estimation reads that object.
 import { least, greatest } from "./extremes.js";
 import { firstStage, ivDiagnostic, sweptColumns } from "./more-estimators.js";
 import {
@@ -15,7 +15,7 @@ import { regressDiagnostic } from "./diagnostics.js";
 import { meanEstat } from "./tables.js";
 import { StataError } from "./errors.js";
 import { abbreviateAmong, applyFormat } from "./format.js";
-import { chi2tail, lngamma } from "./distributions.js";
+import { chi2tail, Ftail, invttail, lngamma, ttail } from "./distributions.js";
 import { invnormal, normal } from "./functions.js";
 import { count } from "./reports.js";
 import { linkOf } from "./margins.js";
@@ -164,7 +164,10 @@ const FAMILIES = {
  * width.
  */
 function zTable(session, model, level, transform, named = true) {
-  const critical = invnormal(1 - (1 - level / 100) / 2),
+  const small = model.dist === "t",
+    critical = small
+      ? invttail(model.df_r, (1 - level / 100) / 2)
+      : invnormal(1 - (1 - level / 100) / 2),
     robust = model.vce !== "oim" && model.vce !== "unadjusted",
     head = (transform?.[1] ?? "Coefficient").padStart(10).padEnd(11),
     // The first column fits the names as Stata fits them; see tableWidth.
@@ -173,7 +176,7 @@ function zTable(session, model, level, transform, named = true) {
     lines = [
       rule,
       ...(robust ? [`${" ".repeat(w + 1)}|               Robust`] : []),
-      `${abbreviate(model.depvar, w).padStart(w)} | ${head}  ${robust ? "std" : "Std"}. err.      z    P>|z|     [${g(level)}% conf. interval]`,
+      `${abbreviate(model.depvar, w).padStart(w)} | ${head}  ${robust ? "std" : "Std"}. err.      ${small ? "t" : "z"}    P>|${small ? "t" : "z"}|     [${g(level)}% conf. interval]`,
       `${"-".repeat(w + 1)}+${"-".repeat(64)}`,
     ];
   const show = transform ? Math.exp : (v) => v;
@@ -190,7 +193,7 @@ function zTable(session, model, level, transform, named = true) {
           se = known ? root : MISSING,
           z = known ? b / se : MISSING,
           bound = (sign) => (known ? show(b + sign * critical * se) : MISSING);
-        return `${g(show(b)).padStart(11)}${g(known && transform ? Math.exp(b) * se : se).padStart(11)}${zColumn(z)}${applyFormat(known ? 2 * normal(-Math.abs(z)) : MISSING, "%8.3f")}${g(bound(-1)).padStart(13)}${g(bound(1)).padStart(12)}`;
+        return `${g(show(b)).padStart(11)}${g(known && transform ? Math.exp(b) * se : se).padStart(11)}${zColumn(z)}${applyFormat(known ? 2 * (small ? ttail(model.df_r, Math.abs(z)) : normal(-Math.abs(z))) : MISSING, "%8.3f")}${g(bound(-1)).padStart(13)}${g(bound(1)).padStart(12)}`;
       },
       w,
       // A coefficient fixed at zero is an odds ratio (or rate ratio) of one.
@@ -1340,7 +1343,7 @@ export function ivregress(session, text, ctx) {
   const [head, tail] = splitAtComma(m[7]),
     estimator = m[1],
     parsed = session.parse(
-      "[if] [in] [aweight fweight pweight iweight] [, Robust VCE(string) CLuster(string) Level(cilevel) First WMATrix(string) BASElevels ALLBASElevels noHEader COEFLegend CENTER Igmm | noCONStant SMALL]",
+      "[if] [in] [aweight fweight pweight iweight] [, Robust VCE(string) CLuster(string) Level(cilevel) First WMATrix(string) BASElevels ALLBASElevels noHEader COEFLegend CENTER Igmm SMALL | noCONStant]",
       `${head} ${weightClause}${tail == null ? "" : `,${tail}`}`,
     ),
     wtype = parsed.weight?.type ?? null,
@@ -1353,6 +1356,7 @@ export function ivregress(session, text, ctx) {
       instruments: m[5].trim(),
     },
     weighting = (parsed.options.wmatrix ?? "robust").trim(),
+    small = !!parsed.options.small,
     asked = (() => {
       // The weight matrix and GMM's own options belong to GMM, as Stata
       // says before it reads anything else.
@@ -1375,6 +1379,16 @@ export function ivregress(session, text, ctx) {
               : `option ${option} not allowed`,
             198,
           );
+      if (small && estimator !== "2sls")
+        throw new StataError(
+          `ivregress ${estimator}, small is not available yet; use 2sls for small-sample inference`,
+          198,
+        );
+      if (small && wtype)
+        throw new StataError(
+          "ivregress 2sls, small with weights is not available yet",
+          198,
+        );
       return readVce(session, parsed.options, /^un(adjusted)?$/, {
         hac: true,
       });
@@ -1744,6 +1758,26 @@ export function ivregress(session, text, ctx) {
     });
     V = multiply(multiply(bread, meat), bread);
   } else V = bread.map((row) => row.map((v) => (v * rss) / n));
+  if (small) {
+    const k = b.length;
+    if (!(n > k))
+      throw new StataError(
+        "too few observations for small-sample inference",
+        2001,
+      );
+    if (cluster && !(clusters > 1))
+      throw new StataError(
+        "at least two clusters are required for small-sample inference",
+        2001,
+      );
+    // Stata's ivregress, small applies N/(N-k), or
+    // (N-1)G/((N-k)(G-1)) with one-way clustering. The latter factor
+    // is checked against installed Stata 19, including the reported F.
+    const correction = cluster
+      ? ((n - 1) * clusters) / ((n - k) * (clusters - 1))
+      : n / (n - k);
+    V = V.map((row) => row.map((value) => value * correction));
+  }
   // Base levels and omitted columns stay in the table, fixed at zero.
   const shownColumns = [...listed.endogenous, ...listed.exogenous],
     regressors = [...endogenousColumns, ...exogenousColumns],
@@ -1752,7 +1786,8 @@ export function ivregress(session, text, ctx) {
     model = {
       command: "ivregress",
       title: `Instrumental-variables ${estimator === "2sls" ? "2SLS" : estimator.toUpperCase()} regression`,
-      dist: "z",
+      dist: small ? "t" : "z",
+      ...(small ? { df_r: cluster ? clusters - 1 : n - b.length } : {}),
       depvar: dep,
       names: namesOut,
       b: at.map((j) => (j >= 0 ? b[j] : 0)),
@@ -1767,7 +1802,7 @@ export function ivregress(session, text, ctx) {
       rss,
       mss: tss - rss,
       r2: 1 - rss / tss,
-      rmse: Math.sqrt(rss / n),
+      rmse: Math.sqrt(rss / (small ? n - b.length : n)),
       vce: cluster ? "cluster" : robust ? "robust" : "unadjusted",
       clusters,
       clusterName: cluster?.name,
@@ -1809,9 +1844,10 @@ export function ivregress(session, text, ctx) {
       },
     };
   const chi2 = waldChi2(model, !!cluster),
-    p = chi2tail(model.df_m, chi2),
+    F = small ? chi2 / model.df_m : undefined,
+    p = small ? Ftail(model.df_m, model.df_r, F) : chi2tail(model.df_m, chi2),
     side = (label, value) => `${label.padEnd(16)}=${value.padStart(11)}`;
-  Object.assign(model, { chi2, p });
+  Object.assign(model, { chi2, p, ...(small ? { F } : {}) });
   session.estimates = model;
   // e() in the order Stata 19 posts it under version 17, with the lists of
   // variables Stata keeps hidden (e(insts), e(instd)) beside it.
@@ -1861,11 +1897,11 @@ export function ivregress(session, text, ctx) {
     mss: model.mss,
     r2: model.r2,
     r2_a: 1 - ((1 - model.r2) * (n - 1)) / (n - model.rank),
-    chi2,
+    ...(small ? { F, df_r: model.df_r } : { chi2 }),
     // With a variance of less than full rank Stata posts e(p) missing;
     // otherwise it posts none.
     ...(model.deficient ? { p: MISSING } : {}),
-    ...(estimator === "2sls" ? {} : { df_r: MISSING }),
+    ...(estimator === "2sls" || small ? {} : { df_r: MISSING }),
     k_endog: endogenous.length,
     iterations: gmm ? gmm.iterations : 0,
     ...(cluster ? { N_clust: clusters } : {}),
@@ -1893,6 +1929,7 @@ export function ivregress(session, text, ctx) {
     exog: [...exogNames, ...instNames].join(" "),
     endog: endogenous.join(" "),
     title: model.title,
+    ...(small ? { small: "small" } : {}),
     ...(gmm?.centered ? { moments: "centered" } : {}),
     properties: "b V",
     ...(conventional
@@ -1926,8 +1963,11 @@ export function ivregress(session, text, ctx) {
   if (header) ctx.out("");
   const right = [
       ["Number of obs", count(n)],
-      [`Wald chi2(${model.df_m})`, applyFormat(chi2, "%9.2f").trim()],
-      ["Prob > chi2", applyFormat(p, "%6.4f").trim()],
+      [
+        small ? `F(${model.df_m}, ${model.df_r})` : `Wald chi2(${model.df_m})`,
+        applyFormat(small ? F : chi2, "%9.2f").trim(),
+      ],
+      [small ? "Prob > F" : "Prob > chi2", applyFormat(p, "%6.4f").trim()],
       // When R-squared would be negative, 2SLS shows it missing; LIML and
       // GMM leave it out.
       ...(model.r2 >= 0

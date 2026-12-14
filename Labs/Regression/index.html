@@ -228,16 +228,25 @@
           <div>
             <p class="lab-console-kicker">FROM EXPERIMENT TO ANALYSIS</p>
             <h2 id="lab-console-title">Keep going with this exact sample.</h2>
-            <p id="lab-console-summary"></p>
+            <p id="lab-console-summary" class="lab-console-summary"></p>
           </div>
           <div class="lab-console-actions">
             <button type="button" id="open-lab-console">
               Open in Console <span aria-hidden="true">↗</span>
             </button>
-            <button type="button" id="download-lab-project">
+            <button
+              type="button"
+              id="download-lab-project"
+              class="lab-console-download"
+            >
               Download Console project
             </button>
-            <p id="lab-console-status" role="status" aria-live="polite"></p>
+            <p
+              id="lab-console-status"
+              class="lab-console-status"
+              role="status"
+              aria-live="polite"
+            ></p>
           </div>
         </section>
         <div id="modified-warning" class="modified-warning" hidden>
