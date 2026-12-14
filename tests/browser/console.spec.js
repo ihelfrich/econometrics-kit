@@ -2146,7 +2146,7 @@ test("the map builds do-files from linked steps and runs them step by step", asy
   await expect(evidence.locator(".map-fit-interval")).not.toHaveCount(0);
   await expect(evidence.locator(".map-fit-compare select")).toHaveCount(1);
   await expect(evidence.locator(".map-fit-comparison")).toContainText(
-    "Rows used at fit:",
+    "480 shared source rows · 0 only in this fit · 0 only in the other fit",
   );
   await evidence.locator(".map-fit-full-audit").click();
   await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
