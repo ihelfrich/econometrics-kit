@@ -23,6 +23,7 @@ import {
 } from "./console-map-model.js";
 
 const KEY = "stataverse:console:map:v1",
+  VIEW_KEY = "econometrics-kit:console:map-view:v1",
   WIDTH = 252,
   ACROSS = 64,
   DOWN = 18,
@@ -54,7 +55,121 @@ export function mountMap({
     fresh = new Set(),
     shown = null,
     busy = false,
-    known = [];
+    known = [],
+    selected = null,
+    scale = 1,
+    laidOut = false;
+  const shell = canvas.closest(".console-map"),
+    scroll = shell.querySelector(".map-scroll"),
+    stage = shell.querySelector(".map-stage"),
+    inspector = shell.querySelector(".map-inspector"),
+    jump = shell.querySelector("#map-jump"),
+    zoomLevel = shell.querySelector("#map-zoom-level");
+  let canvasWidth = 0,
+    canvasHeight = 0,
+    storedView = null;
+  try {
+    storedView = JSON.parse(localStorage.getItem(VIEW_KEY));
+  } catch {
+    // A missing or old view uses the first visible layout.
+  }
+  const clamp = (value) => Math.min(1.8, Math.max(0.01, value));
+  function saveView() {
+    try {
+      localStorage.setItem(
+        VIEW_KEY,
+        JSON.stringify({
+          scale,
+          left: scroll.scrollLeft,
+          top: scroll.scrollTop,
+        }),
+      );
+    } catch {
+      // Navigation still works for this visit.
+    }
+  }
+  function renderView() {
+    canvas.style.transform = `scale(${scale})`;
+    stage.style.width = `${canvasWidth * scale}px`;
+    stage.style.height = `${canvasHeight * scale}px`;
+    zoomLevel.value = `${Math.round(scale * 100)}%`;
+    zoomLevel.textContent = zoomLevel.value;
+  }
+  function zoom(next, x = scroll.clientWidth / 2, y = scroll.clientHeight / 2) {
+    const old = scale;
+    scale = clamp(next);
+    const left = ((scroll.scrollLeft + x) / old) * scale - x,
+      top = ((scroll.scrollTop + y) / old) * scale - y;
+    renderView();
+    scroll.scrollLeft = left;
+    scroll.scrollTop = top;
+    saveView();
+  }
+  function fit() {
+    if (!scroll.clientWidth || !canvasWidth) return;
+    scale = clamp(
+      Math.min(
+        1,
+        (scroll.clientWidth - 28) / canvasWidth,
+        (scroll.clientHeight - 28) / canvasHeight,
+      ),
+    );
+    renderView();
+    scroll.scrollLeft = 0;
+    scroll.scrollTop = 0;
+    saveView();
+  }
+  shell
+    .querySelector("#map-zoom-in")
+    .addEventListener("click", () => zoom(scale * 1.2));
+  shell
+    .querySelector("#map-zoom-out")
+    .addEventListener("click", () => zoom(scale / 1.2));
+  shell.querySelector("#map-fit").addEventListener("click", fit);
+  scroll.addEventListener("scroll", saveView, { passive: true });
+  scroll.addEventListener(
+    "wheel",
+    (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const rect = scroll.getBoundingClientRect();
+      zoom(
+        scale * Math.exp(-event.deltaY * 0.005),
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+      );
+    },
+    { passive: false },
+  );
+  // Dragging the empty grid moves the view; cards keep their own controls.
+  scroll.addEventListener("pointerdown", (event) => {
+    if (
+      event.button ||
+      event.pointerType === "touch" ||
+      ![scroll, stage, canvas, links, steps].includes(event.target)
+    )
+      return;
+    const startX = event.clientX,
+      startY = event.clientY,
+      left = scroll.scrollLeft,
+      top = scroll.scrollTop;
+    scroll.setPointerCapture(event.pointerId);
+    scroll.classList.add("is-panning");
+    const move = (e) => {
+      scroll.scrollLeft = left - (e.clientX - startX);
+      scroll.scrollTop = top - (e.clientY - startY);
+    };
+    const end = () => {
+      scroll.removeEventListener("pointermove", move);
+      scroll.removeEventListener("pointerup", end);
+      scroll.removeEventListener("pointercancel", end);
+      scroll.classList.remove("is-panning");
+      saveView();
+    };
+    scroll.addEventListener("pointermove", move);
+    scroll.addEventListener("pointerup", end);
+    scroll.addEventListener("pointercancel", end);
+  });
   // Cards show their command; the one being edited also shows its fields.
   const open = new Set(),
     cards = new Map(),
@@ -113,11 +228,27 @@ export function mountMap({
       right = Math.max(right, spot.x + WIDTH);
       bottom = Math.max(bottom, spot.y + card.offsetHeight);
     }
-    canvas.style.width = `${right + EDGE}px`;
-    canvas.style.height = `${bottom + EDGE}px`;
+    canvasWidth = right + EDGE;
+    canvasHeight = bottom + EDGE;
+    canvas.style.width = `${canvasWidth}px`;
+    canvas.style.height = `${canvasHeight}px`;
     links.setAttribute("width", right + EDGE);
     links.setAttribute("height", bottom + EDGE);
     join();
+    renderView();
+    if (!laidOut) {
+      laidOut = true;
+      if (storedView && Number.isFinite(storedView.scale)) {
+        scale = clamp(storedView.scale);
+        renderView();
+        scroll.scrollLeft = Number(storedView.left) || 0;
+        scroll.scrollTop = Number(storedView.top) || 0;
+      } else if (matchMedia("(max-width: 600px)").matches) {
+        scale = 0.85;
+        renderView();
+        saveView();
+      } else fit();
+    }
   }
   function join() {
     for (const step of map.steps) {
@@ -172,12 +303,15 @@ export function mountMap({
   }
   /** Lights the lines a card wrote, and the card a line belongs to. */
   function point(id, on) {
-    shown = on ? id : null;
+    shown = on ? id : selected;
     for (const row of code.querySelectorAll(".mapcode-line"))
-      row.classList.toggle("is-linked", on && Number(row.dataset.step) === id);
+      row.classList.toggle(
+        "is-linked",
+        shown !== null && Number(row.dataset.step) === shown,
+      );
     for (const [key, item] of cards)
-      item.classList.toggle("is-linked", on && key === id);
-    pointed(id, on);
+      item.classList.toggle("is-linked", shown !== null && key === shown);
+    pointed(shown, shown !== null);
   }
   /**
    * After reveal() scrolls, whatever lands under a pointer that has not
@@ -197,6 +331,8 @@ export function mountMap({
     if (!item) return;
     parked = true;
     point(id, true);
+    select(id);
+    if (matchMedia("(max-width: 600px)").matches && scale < 0.75) zoom(0.85);
     item.scrollIntoView({ block: "nearest", inline: "nearest" });
     item.classList.remove("is-found");
     void item.offsetWidth;
@@ -209,6 +345,7 @@ export function mountMap({
       item = cards.get(id);
     if (!item) return;
     point(id, true);
+    select(id);
     item.scrollIntoView({ block: "center", inline: "center" });
     item.querySelector(".map-kind")?.focus();
   });
@@ -255,6 +392,71 @@ export function mountMap({
       .findIndex((entry) => entry.id === step.id);
     return `step ${position + 1}, ${KINDS[step.kind].title}`;
   }
+  function select(id) {
+    const step = stepOf(map, id);
+    if (!step) return;
+    selected = id;
+    point(id, true);
+    const chain = new Set();
+    for (let node = step; node; node = stepOf(map, node.parent))
+      chain.add(node.id);
+    for (const [key, item] of cards) {
+      item.classList.toggle("is-selected", key === id);
+      item.classList.toggle("is-in-path", chain.has(key));
+    }
+    for (const [key, path] of paths)
+      path.classList.toggle("is-selected", chain.has(key));
+    jump.value = String(id);
+    inspector.textContent = "";
+    const title = el(
+        "h3",
+        "",
+        `${describe(step)} · ${KINDS[step.kind].group ?? "Data"}`,
+      ),
+      status = states.get(id) || "Not run this visit",
+      statusLine = el(
+        "p",
+        "map-inspector-status",
+        `${status} · ${chain.size - 1} preceding step${chain.size === 2 ? "" : "s"} on this path`,
+      ),
+      command = el(
+        "pre",
+        "map-inspector-command",
+        linesOf(step).join("\n") || "Complete this step to see its command.",
+      ),
+      relations = el("div", "map-inspector-relations"),
+      parent = step.parent === null ? null : stepOf(map, step.parent),
+      children = map.steps.filter((entry) => entry.parent === id);
+    inspector.append(title, statusLine, command);
+    if (parent) {
+      const button = el("button", "", `← ${describe(parent)}`);
+      button.type = "button";
+      button.addEventListener("click", () => reveal(parent.id));
+      relations.append(button);
+    }
+    for (const child of children) {
+      const button = el("button", "", `${describe(child)} →`);
+      button.type = "button";
+      button.addEventListener("click", () => reveal(child.id));
+      relations.append(button);
+    }
+    if (relations.childElementCount) inspector.append(relations);
+    const result = results.get(id);
+    if (result?.records.length) {
+      const button = el(
+        "button",
+        "map-inspector-result",
+        result.rc ? "View error output" : "View result",
+      );
+      button.type = "button";
+      button.addEventListener("click", () => {
+        const card = cards.get(id);
+        openOutput(step, card, card.querySelector(".map-peek"));
+      });
+      inspector.append(button);
+    }
+  }
+  jump.addEventListener("change", () => reveal(Number(jump.value)));
   function refresh(step) {
     const card = cards.get(step.id),
       kind = KINDS[step.kind],
@@ -326,6 +528,7 @@ export function mountMap({
     for (const panel of steps.querySelectorAll(".map-output")) panel.remove();
     for (const button of steps.querySelectorAll(".map-peek"))
       button.setAttribute("aria-expanded", "false");
+    arrange();
   }
   function openOutput(step, card, button) {
     const already = card.querySelector(".map-output");
@@ -348,6 +551,7 @@ export function mountMap({
     panel.append(close, log);
     card.append(panel);
     button.setAttribute("aria-expanded", "true");
+    arrange();
     panel.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   function card(step) {
@@ -371,6 +575,7 @@ export function mountMap({
       };
     title.addEventListener("click", () => {
       if (item.dataset.dragged) return;
+      select(step.id);
       if (open.has(step.id)) open.delete(step.id);
       else open.add(step.id);
       shut();
@@ -384,6 +589,7 @@ export function mountMap({
     item.addEventListener("pointerenter", () => hover(step.id, true));
     item.addEventListener("pointerleave", () => hover(step.id, false));
     item.addEventListener("focusin", () => point(step.id, true));
+    item.addEventListener("click", () => select(step.id));
 
     for (const field of fieldsOf(step)) {
       const wrap = el("label", "map-field"),
@@ -504,12 +710,12 @@ export function mountMap({
   function drag(handle, step, item) {
     handle.addEventListener("pointerdown", (event) => {
       if (event.button) return;
-      const startX = event.clientX - item.offsetLeft,
-        startY = event.clientY - item.offsetTop;
+      const startX = item.offsetLeft,
+        startY = item.offsetTop;
       let moved = false;
       const move = (e) => {
-        const x = Math.max(0, e.clientX - startX),
-          y = Math.max(0, e.clientY - startY);
+        const x = Math.max(0, startX + (e.clientX - event.clientX) / scale),
+          y = Math.max(0, startY + (e.clientY - event.clientY) / scale);
         if (!moved && Math.hypot(x - item.offsetLeft, y - item.offsetTop) < 5)
           return;
         moved = true;
@@ -546,9 +752,11 @@ export function mountMap({
     paths.clear();
     // Cards go in the order they run, which is the order they are read in.
     const order = sequence(map).filter((entry) => !entry.guard);
+    jump.textContent = "";
     for (const { id } of order) {
       const step = stepOf(map, id),
         item = card(step);
+      jump.append(new Option(describe(step), String(id)));
       if (fresh.has(id)) item.classList.add("is-new");
       cards.set(id, item);
       steps.append(item);
@@ -580,6 +788,8 @@ export function mountMap({
     fresh = new Set();
     arrange();
     write(changed);
+    if (selected !== null && stepOf(map, selected)) select(selected);
+    else if (order.length) select(order[0].id);
     if (!known.length) showNames(expected());
     if (focus) {
       const target = cards
@@ -608,6 +818,7 @@ export function mountMap({
     }
     const path = paths.get(id);
     if (path) path.dataset.state = state;
+    if (selected === id) select(id);
     if (state === "running")
       item?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
@@ -632,6 +843,9 @@ export function mountMap({
     starter.value = "";
     if (!chosen) return;
     map = build(chosen.tree);
+    selected = null;
+    laidOut = false;
+    storedView = null;
     states.clear();
     results.clear();
     open.clear();
@@ -694,6 +908,9 @@ export function mountMap({
     /** Starts the map again from one of the student's files. */
     startFrom(name) {
       map = build(["data", { dataset: `file:${name}` }]);
+      selected = null;
+      laidOut = false;
+      storedView = null;
       states.clear();
       results.clear();
       open.clear();

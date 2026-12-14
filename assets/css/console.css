@@ -1649,6 +1649,16 @@
 /* ----- the map: steps as cards, joined in the order they run ----- */
 .console-map {
   --step: #5a687a;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 0 10px;
+}
+.console-map[hidden] {
+  display: none;
+}
+.map-navigation,
+.map-names {
+  grid-column: 1 / -1;
 }
 .map-tools {
   display: flex;
@@ -1675,18 +1685,28 @@
   padding: 5px 12px;
 }
 .map-scroll {
+  min-width: 0;
   overflow: auto;
   max-height: min(74vh, 720px);
-  border: 1px solid var(--pane-edge);
-  border-radius: 8px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
   background:
-    radial-gradient(circle, #cdd5e2 1px, transparent 1.2px) 0 0 / 22px 22px,
-    #fbfcfe;
+    radial-gradient(circle, #51606b 1px, transparent 1.2px) 0 0 / 24px 24px,
+    #20282d;
+  cursor: grab;
+  touch-action: pan-x pan-y;
 }
-.map-canvas {
+.map-scroll.is-panning {
+  cursor: grabbing;
+}
+.map-stage {
   position: relative;
   min-width: 100%;
   min-height: 300px;
+}
+.map-canvas {
+  position: relative;
+  transform-origin: 0 0;
 }
 .map-links {
   position: absolute;
@@ -1696,8 +1716,8 @@
 }
 .map-link {
   fill: none;
-  stroke: #8fa0b8;
-  stroke-width: 2;
+  stroke: #95aab1;
+  stroke-width: 2.5;
   stroke-linecap: round;
   marker-end: none;
 }
@@ -1717,6 +1737,10 @@
   stroke-dasharray: 600;
   animation: map-draw 0.55s ease-out backwards;
 }
+.map-link.is-selected {
+  stroke: var(--flash);
+  stroke-width: 4;
+}
 .map-steps {
   list-style: none;
   margin: 0;
@@ -1730,7 +1754,7 @@
   border-top: 4px solid var(--step);
   border-radius: 8px;
   padding: 0 10px 9px;
-  box-shadow: 0 1px 2px rgba(24, 36, 52, 0.08);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
   font-size: 13px;
   transition:
     box-shadow 0.2s,
@@ -1746,13 +1770,121 @@
 }
 .map-step[data-kind="look"],
 .map-step[data-kind="graph"] {
-  --step: #7a55c7;
+  --step: var(--analysis);
 }
 .map-step[data-kind="model"] {
   --step: #a8480f;
 }
 .map-step[data-kind="after"] {
-  --step: #85561a;
+  --step: var(--warning);
+}
+.map-step.is-selected {
+  outline: 3px solid var(--flash);
+  outline-offset: 2px;
+  z-index: 1;
+}
+.map-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.map-navigation select,
+.map-navigation button,
+.map-inspector button {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.map-navigation select {
+  max-width: min(290px, 100%);
+}
+.map-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.map-zoom output {
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.map-navigation button:hover,
+.map-inspector button:hover {
+  border-color: var(--accent);
+  background: var(--warm);
+}
+.map-navigation :focus-visible,
+.map-inspector button:focus-visible {
+  outline: 3px solid var(--flash);
+  outline-offset: 2px;
+}
+.map-inspector {
+  margin-top: 0;
+  padding: 11px 14px;
+  border-left: 5px solid var(--flash);
+  background: #f5f6f4;
+  color: var(--ink);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .console-map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .map-inspector {
+    margin-top: 8px;
+  }
+}
+.map-inspector h3 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+.map-inspector-status {
+  margin: 0 0 7px;
+  color: var(--muted);
+}
+.map-inspector-command {
+  margin: 0;
+  padding: 7px 9px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: #fff;
+  border: 1px solid var(--paper-deep);
+}
+.map-inspector-relations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.map-inspector-result {
+  margin-top: 8px;
+  background: var(--flash) !important;
+  border-color: var(--ink) !important;
+  font-weight: 650 !important;
+}
+@media (max-width: 600px) {
+  .map-jump-label {
+    display: none;
+  }
+  .map-navigation select {
+    flex: 1 1 170px;
+    min-width: 0;
+  }
+  .map-zoom {
+    margin-left: 0;
+  }
+  .map-scroll {
+    min-height: 360px;
+    max-height: 58vh;
+  }
 }
 .map-step.is-new {
   animation: map-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
