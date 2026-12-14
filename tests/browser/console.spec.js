@@ -2293,6 +2293,112 @@ test("a Map project reopens its linked steps without replacing the previous Map 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("a reopened Map shows read-only fit summaries until an edit or rerun", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (saved) => {
+      localStorage.setItem("stataverse:console:map:v1", JSON.stringify(saved));
+    },
+    buildMap([
+      "data",
+      { dataset: "schools" },
+      [
+        "generate",
+        { name: "sparse", expression: "pretest if _n > 12" },
+        [
+          "model",
+          {
+            command: "regress",
+            outcome: "posttest",
+            predictors: "treated sparse",
+            options: "vce(cluster school)",
+          },
+        ],
+        [
+          "model",
+          {
+            command: "regress",
+            outcome: "posttest",
+            predictors: "treated pretest",
+            options: "vce(cluster school)",
+          },
+        ],
+      ],
+    ]),
+  );
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toHaveText(/Ran 4 commands in/);
+  const pending = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const downloaded = await pending;
+  const archive = await fs.readFile(await downloaded.path());
+  const evidence = JSON.parse(
+    strFromU8(unzipSync(archive)["analysis-project/session/map-evidence.json"]),
+  );
+  expect(evidence.fits).toHaveLength(2);
+  expect(evidence.fits[0].fit.sampleAudit.distinctUsed).toBe(468);
+  expect(evidence.fits[1].fit.sampleAudit.distinctUsed).toBe(480);
+
+  await page.locator("#map-starter").selectOption("panel");
+  await page.locator("#console-project-file").setInputFiles({
+    name: "analysis-project.zip",
+    mimeType: "application/zip",
+    buffer: archive,
+  });
+  await expect(page.locator("#console-project-open-map")).toBeVisible();
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.stack));
+  await page.locator("#console-project-open-map").click();
+  expect(pageErrors).toEqual([]);
+  await expect(page.locator("#console-status")).toContainText(
+    "linked Map is open with read-only fit summaries",
+  );
+  const models = page.locator('.map-step[data-kind="model"]');
+  await expect(models.first().locator(".map-row-flow")).toContainText(
+    "Saved fit · 468 of 480 distinct rows used at fit",
+  );
+  await expect(models.last().locator(".map-row-flow")).toContainText(
+    "Saved fit · 480 of 480 distinct rows used at fit",
+  );
+  await expect(page.locator(".map-overview-node").nth(2)).toHaveAttribute(
+    "aria-label",
+    /Saved fit · 468 of 480 distinct rows used at fit/,
+  );
+  await expect(page.locator('.map-step[data-state="done"]')).toHaveCount(0);
+  await models.first().locator(".map-inspect").click();
+  const inspector = page.locator("#map-inspector");
+  await expect(inspector.locator(".map-fit-saved-note").first()).toContainText(
+    "read-only summary from the project ZIP, not a live estimate",
+  );
+  await expect(inspector.locator(".map-fit-comparison")).toContainText(
+    "Individual overlap is unavailable",
+  );
+  await expect(inspector.locator(".map-fit-diagnostics")).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  if (await inspector.evaluate((node) => node.matches(":modal")))
+    await inspector.locator("#map-inspector-close").click();
+  const generate = page.locator('.map-step[data-kind="generate"]');
+  await openCard(generate);
+  await generate
+    .locator('[data-field="expression"]')
+    .fill("pretest if _n > 20");
+  await expect(models.first().locator(".map-row-flow")).toBeHidden();
+  await expect(models.last().locator(".map-row-flow")).toBeHidden();
+
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toHaveText(/Ran 4 commands in/);
+  await expect(models.first().locator(".map-row-flow")).toContainText(
+    "460 of 480 distinct rows used at fit",
+  );
+  await expect(models.first().locator(".map-row-flow")).not.toContainText(
+    "Saved fit",
+  );
+});
+
 test("Map reports when browser storage cannot keep its steps", async ({
   page,
 }) => {

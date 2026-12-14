@@ -2515,6 +2515,16 @@
   border-left-color: var(--muted);
   background: #f1f4f9;
 }
+.map-row-flow[data-snapshot="true"] {
+  border-left-color: var(--warning);
+  background: var(--warm);
+}
+.map-row-flow[data-snapshot="true"] .map-row-flow-track {
+  background: color-mix(in srgb, var(--warning) 18%, white);
+}
+.map-row-flow[data-snapshot="true"] .map-row-flow-fill {
+  background: var(--warning);
+}
 .map-row-flow-track {
   display: block;
   height: 4px;
@@ -2527,6 +2537,15 @@
   display: block;
   height: 100%;
   background: var(--analysis);
+}
+.map-fit-saved-note {
+  margin: 8px 0 12px;
+  padding: 9px 11px;
+  border-left: 3px solid var(--warning);
+  background: var(--warm);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
 }
 .map-foot {
   display: flex;

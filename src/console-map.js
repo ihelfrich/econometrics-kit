@@ -24,8 +24,10 @@ import {
 import {
   compareMapFits,
   fitFromMemory,
+  portableMapFits,
   rowFlow,
   sampleRoute,
+  validPortableMapFits,
 } from "./console-map-evidence.js";
 import { mountDiagnosticPlot } from "./console-diagnostic-plot.js";
 
@@ -251,11 +253,13 @@ export function mountMap({
     states = new Map(),
     results = new Map(),
     fits = new Map(),
+    savedSnapshotIds = new Set(),
     fitRows = new Map(),
     paths = new Map();
   let previousMap = null,
     previousDurable = false,
-    mapReadFailed = false;
+    mapReadFailed = false,
+    savedSnapshotMeta = null;
   try {
     map = restore(JSON.parse(localStorage.getItem(KEY)));
   } catch {
@@ -290,9 +294,11 @@ export function mountMap({
       // Return to the previous Map remains available in this tab.
     }
   };
-  const replaceMap = (saved) => {
+  const replaceMap = (saved, evidence = null) => {
     const restored = restore(saved);
     if (!restored) return false;
+    if (evidence && !validPortableMapFits(evidence.fits, restored))
+      return false;
     keepPrevious();
     map = restored;
     selected = null;
@@ -302,7 +308,13 @@ export function mountMap({
     states.clear();
     results.clear();
     fits.clear();
+    savedSnapshotIds.clear();
     fitRows.clear();
+    savedSnapshotMeta = evidence;
+    for (const { stepId, fit } of evidence?.fits ?? []) {
+      fits.set(stepId, fit);
+      savedSnapshotIds.add(stepId);
+    }
     open.clear();
     void clearSamples().catch(() => {});
     save();
@@ -620,7 +632,9 @@ export function mountMap({
         "",
         `${describe(step)} · ${KINDS[step.kind].group ?? "Data"}`,
       ),
-      status = states.get(id) || "Not run this visit",
+      status = savedSnapshotIds.has(id)
+        ? "Saved fit snapshot · read-only"
+        : states.get(id) || "Not run this visit",
       statusLine = el(
         "p",
         "map-inspector-status",
@@ -762,14 +776,23 @@ export function mountMap({
     return trace;
   }
   function showFitEvidence(id, fit) {
+    const saved = savedSnapshotIds.has(id);
     const section = el("section", "map-fit-evidence"),
-      heading = el("h4", "", "Fit evidence"),
+      heading = el("h4", "", saved ? "Saved fit evidence" : "Fit evidence"),
       identity = el(
         "p",
         "map-fit-identity",
         `${fit.command || "Model"} · ${fit.outcome || "outcome unavailable"} · N ${fit.observations ?? "unavailable"}`,
       );
     section.append(heading, identity);
+    if (saved)
+      section.append(
+        el(
+          "p",
+          "map-fit-saved-note",
+          `Recorded with Econometrics Kit ${savedSnapshotMeta.engineVersion} on ${new Date(savedSnapshotMeta.capturedAt).toLocaleString()}. This is a read-only summary from the project ZIP, not a live estimate. Run the Map to recreate fit-time row details.`,
+        ),
+      );
     const route = sampleRoute(fit);
     if (route) {
       const sample = el("div", "map-fit-sample"),
@@ -798,6 +821,14 @@ export function mountMap({
     section.append(inference);
     for (const message of fit.warnings ?? [])
       section.append(el("p", "map-fit-warning", message));
+    if (saved && fit.warningCount > fit.warnings.length)
+      section.append(
+        el(
+          "p",
+          "map-fit-saved-note",
+          `This snapshot keeps the first ${fit.warnings.length} of ${fit.warningCount} model warnings. See the saved Results log or rerun for the rest.`,
+        ),
+      );
     if (route) section.append(sampleTrace(id, route, fitRows.get(id)));
     const fitSnapshot = fitRows.get(id);
     if (fitSnapshot?.hasDiagnostic) {
@@ -911,6 +942,14 @@ export function mountMap({
       details.append(summary, list);
       section.append(details);
     }
+    if (saved && fit.coefficientCount > fit.coefficients.length)
+      section.append(
+        el(
+          "p",
+          "map-fit-saved-note",
+          `This snapshot keeps the first ${fit.coefficients.length} of ${fit.coefficientCount} coefficient rows. See the saved Results log or rerun for the complete model.`,
+        ),
+      );
     const alternatives = [...fits].filter(([other]) => other !== id);
     if (alternatives.length) {
       const compare = el("div", "map-fit-compare"),
@@ -1108,19 +1147,23 @@ export function mountMap({
       chooser.addEventListener("change", update);
       compare.append(label, chooser, report);
       section.append(compare);
-      update();
+      // A saved snapshot has no worker tokens, so its comparison resolves
+      // synchronously. Attach the report before checking isConnected.
+      queueMicrotask(() => void update());
     }
-    const fullAudit = el(
-      "button",
-      "map-fit-full-audit",
-      "Open current and stored models ↓",
-    );
-    fullAudit.type = "button";
-    fullAudit.addEventListener("click", () => {
-      closeInspector(false);
-      openModels();
-    });
-    section.append(fullAudit);
+    if (!saved) {
+      const fullAudit = el(
+        "button",
+        "map-fit-full-audit",
+        "Open current and stored models ↓",
+      );
+      fullAudit.type = "button";
+      fullAudit.addEventListener("click", () => {
+        closeInspector(false);
+        openModels();
+      });
+      section.append(fullAudit);
+    }
     inspectorContent.append(section);
   }
   jump.addEventListener("change", () => reveal(Number(jump.value)));
@@ -1178,6 +1221,12 @@ export function mountMap({
   // What the step printed when it last ran: an error on the card itself,
   // and the whole output behind a button.
   function flowOf(step) {
+    if (savedSnapshotIds.has(step.id)) {
+      const saved = rowFlow({ fit: fits.get(step.id) });
+      return saved
+        ? { ...saved, label: `Saved fit · ${saved.label}` }
+        : { kind: "rows", label: "Saved fit · inspect the read-only summary" };
+    }
     const result = results.get(step.id);
     if (states.get(step.id) !== "done" || result?.rc !== 0) return null;
     return rowFlow({
@@ -1197,6 +1246,7 @@ export function mountMap({
     flow.textContent = "";
     if (account) {
       flow.dataset.kind = account.kind;
+      flow.dataset.snapshot = String(savedSnapshotIds.has(step.id));
       flow.append(el("span", "map-row-flow-label", account.label));
       if (account.kind === "fit") {
         const track = el("span", "map-row-flow-track");
@@ -1433,6 +1483,7 @@ export function mountMap({
       if (step) delete step.estimates;
       results.delete(key);
       fits.delete(key);
+      savedSnapshotIds.delete(key);
       const token = fitRows.get(key)?.token;
       if (token) void forgetSample({ token }).catch(() => {});
       fitRows.delete(key);
@@ -1487,6 +1538,12 @@ export function mountMap({
   function draw(focus, changed = false) {
     steps.textContent = "";
     links.textContent = "";
+    overviewLinks.replaceChildren();
+    overview
+      .querySelectorAll(".map-overview-node")
+      .forEach((node) => node.remove());
+    overviewNodes.clear();
+    overviewGeometry = null;
     cards.clear();
     paths.clear();
     // Cards go in the order they run, which is the order they are read in.
@@ -1628,6 +1685,8 @@ export function mountMap({
       states.clear();
       results.clear();
       fits.clear();
+      savedSnapshotIds.clear();
+      savedSnapshotMeta = null;
       fitRows.clear();
       for (const step of map.steps) mark(step.id, "");
       await run(
@@ -1654,6 +1713,8 @@ export function mountMap({
     states.clear();
     results.clear();
     fits.clear();
+    savedSnapshotIds.clear();
+    savedSnapshotMeta = null;
     fitRows.clear();
     open.clear();
     fresh = new Set(map.steps.map((step) => step.id));
@@ -1666,6 +1727,7 @@ export function mountMap({
     draw,
     captureFitRows,
     snapshot: () => restore(map),
+    evidence: () => portableMapFits(map, fits, states),
     load: replaceMap,
     hasPrevious: () => !!previousMap,
     previousDurable: () => previousDurable,
