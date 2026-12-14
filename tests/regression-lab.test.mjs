@@ -8,6 +8,9 @@ import {
   regressionDoFile,
   REGRESSION_PRESETS,
 } from "../src/labs/regression-model.js";
+import { regressionProjectBytes } from "../src/labs/regression-project.js";
+import { readProjectZip } from "../src/console-project.js";
+import { createConsoleSession } from "../src/console-session.js";
 const close = (a, b, tolerance = 1e-9) =>
   assert.ok(
     Math.abs(a - b) <= tolerance * Math.max(1, Math.abs(b)),
@@ -68,6 +71,47 @@ test("modifying an observation preserves the original generator and recomputes t
       "this seed does not reproduce these draws in other tools",
     ),
   );
+});
+test("the Console project reproduces the lab's current sample and model uncertainty", () => {
+  const cases = JSON.parse(
+    fs.readFileSync(
+      new URL("fixtures/regression-lab/cases.json", import.meta.url),
+    ),
+  );
+  for (const entry of cases) {
+    const analysis = analyzeRegression(entry.options, entry.perturbation);
+    const project = readProjectZip(regressionProjectBytes(analysis));
+    assert.deepEqual(
+      project.scripts.map((script) => script.name),
+      ["regression-lab.do"],
+    );
+    assert.deepEqual(
+      project.files.map((file) => file.name),
+      ["regression-lab.csv", "experiment.json"],
+    );
+    assert.match(project.scripts[0].text, /clear asdouble/);
+    assert.deepEqual(
+      JSON.parse(new TextDecoder().decode(project.files[1].data)),
+      {
+        version: 1,
+        generator: "Econometrics Kit regression lab / mulberry32 + Box–Muller",
+        parameters: analysis.parameters,
+        perturbation: analysis.perturbation,
+      },
+    );
+    const consoleSession = createConsoleSession();
+    for (const file of project.files)
+      consoleSession.addFile(file.name, file.data);
+    const result = consoleSession.run(project.scripts[0].text);
+    assert.equal(result.rc, 0, entry.id);
+    const models = result.memory.modelAudit.models;
+    assert.equal(models.length >= 2, true);
+    for (const [index, expected] of [analysis.short, analysis.b].entries()) {
+      const x = models[index].coefficients.find((term) => term.term === "x");
+      close(x.estimate, expected.b, 1e-10);
+      close(x.standardError, expected.se, 1e-10);
+    }
+  }
 });
 test("all lab models, partial regression and influence agree with independent R", () => {
   const cases = JSON.parse(

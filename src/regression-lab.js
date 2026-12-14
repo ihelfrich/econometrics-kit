@@ -8,6 +8,8 @@ import {
   regressionDoFile,
 } from "./labs/regression-model.js";
 import { scatterPlot } from "./labs/scatter.js";
+import { regressionProjectBytes } from "./labs/regression-project.js";
+import { stageConsoleHandoff } from "./console-handoff.js";
 import { escapeHTML as h, fmt, table } from "./render.js";
 import { zipSync, strToU8 } from "fflate";
 import { registerOffline } from "./offline.js";
@@ -20,6 +22,7 @@ let parameters = { ...REGRESSION_DEFAULTS },
   perturbation = null,
   activeView = "overview",
   plots = [];
+let projectBusy = false;
 const b = (model, name) => model.coefficients.find((c) => c.name === name);
 const f = (value) => fmt(value, 3);
 const announce = (message) => {
@@ -54,21 +57,34 @@ function readControls() {
   };
 }
 function compareRow(title, code, coefficient, n, df) {
-  return `<tr><th scope="row"><strong>${h(title)}</strong><code>${h(code)}</code></th><td>${f(coefficient.b)}</td><td>${f(coefficient.se)}</td><td>[${f(coefficient.lo)}, ${f(coefficient.hi)}]</td><td>${n}</td><td>${df}</td></tr>`;
+  return { title, code, coefficient, n, df };
 }
 function comparison(rows, caption) {
-  return `<div class="lab-table-wrap" tabindex="0" role="region" aria-label="${h(caption)}"><table class="model-comparison"><caption>${h(caption)}</caption><thead><tr><th scope="col">Model</th><th scope="col">x coefficient</th><th scope="col">Std. error</th><th scope="col">95% interval</th><th scope="col">N</th><th scope="col">Residual df</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const tableRows = rows
+    .map(
+      ({ title, code, coefficient, n, df }) =>
+        `<tr><th scope="row"><strong>${h(title)}</strong><code>${h(code)}</code></th><td>${f(coefficient.b)}</td><td>${f(coefficient.se)}</td><td>[${f(coefficient.lo)}, ${f(coefficient.hi)}]</td><td>${n}</td><td>${df}</td></tr>`,
+    )
+    .join("");
+  const cards = rows
+    .map(
+      ({ title, code, coefficient, n, df }) =>
+        `<article class="model-comparison-card"><h3>${h(title)}</h3><code>${h(code)}</code><dl><div><dt>x coefficient</dt><dd>${f(coefficient.b)}</dd></div><div><dt>Std. error</dt><dd>${f(coefficient.se)}</dd></div><div><dt>95% interval</dt><dd>[${f(coefficient.lo)}, ${f(coefficient.hi)}]</dd></div><div><dt>Observations</dt><dd>${n}</dd></div><div><dt>Residual df</dt><dd>${df}</dd></div></dl></article>`,
+    )
+    .join("");
+  return `<div class="lab-table-wrap comparison-wrap" tabindex="0" role="region" aria-label="${h(caption)}"><table class="model-comparison"><caption>${h(caption)}</caption><thead><tr><th scope="col">Model</th><th scope="col">x coefficient</th><th scope="col">Std. error</th><th scope="col">95% interval</th><th scope="col">N</th><th scope="col">Residual df</th></tr></thead><tbody>${tableRows}</tbody></table><div class="model-comparison-cards"><p class="model-comparison-caption">${h(caption)}</p>${cards}</div></div>`;
 }
 function renderOverview() {
   const covariance = parameters.robust ? "HC1 robust" : "Conventional";
   $("#coefficient-comparison").innerHTML = comparison(
-    compareRow(
-      "Without z",
-      "regress y x",
-      analysis.short,
-      parameters.n,
-      analysis.simple.df,
-    ) +
+    [
+      compareRow(
+        "Without z",
+        "regress y x",
+        analysis.short,
+        parameters.n,
+        analysis.simple.df,
+      ),
       compareRow(
         "With z",
         "regress y x z",
@@ -76,6 +92,7 @@ function renderOverview() {
         parameters.n,
         analysis.full.df,
       ),
+    ],
     `${covariance} standard errors · identical observations in both models`,
   );
   const difference = analysis.short.b - analysis.b.b;
@@ -193,13 +210,14 @@ function renderInfluence() {
     `<dl><div><dt>Leverage</dt><dd>${f(diagnostic.leverage)}</dd></div><div><dt>Standardized residual</dt><dd>${f(diagnostic.standardized)}</dd></div><div><dt>Cook’s distance</dt><dd>${f(diagnostic.cook)}</dd></div></dl>`;
   const deleted = leaveOneOut(analysis, selected);
   $("#deletion-comparison").innerHTML = comparison(
-    compareRow(
-      "All observations",
-      "regress y x z",
-      analysis.b,
-      analysis.full.n,
-      analysis.full.df,
-    ) +
+    [
+      compareRow(
+        "All observations",
+        "regress y x z",
+        analysis.b,
+        analysis.full.n,
+        analysis.full.df,
+      ),
       compareRow(
         `Without observation ${selected}`,
         `regress y x z if id != ${selected}`,
@@ -207,6 +225,7 @@ function renderInfluence() {
         deleted.n,
         deleted.df,
       ),
+    ],
     "Sensitivity of the adjusted x coefficient",
   );
   for (const name of ["x", "y"]) {
@@ -252,6 +271,10 @@ function update() {
     const result = analyzeRegression(next, perturbation);
     analysis = result;
     parameters = result.parameters;
+    $("#open-lab-console").disabled = projectBusy;
+    $("#download-lab-project").disabled = projectBusy;
+    $("#lab-console-summary").textContent =
+      `${parameters.n} synthetic observations · ${parameters.robust ? "HC1 robust" : "conventional"} standard errors${perturbation ? ` · observation ${perturbation.id} edited` : ""}. The lab stays open in this tab.`;
     selected = Math.min(selected, parameters.n);
     $("#lab-error").hidden = true;
     $("#modified-warning").hidden = !perturbation;
@@ -264,6 +287,8 @@ function update() {
     selectObservation(selected);
     if (activeView === "commands") renderCommands();
   } catch (error) {
+    $("#open-lab-console").disabled = true;
+    $("#download-lab-project").disabled = true;
     $("#lab-error").hidden = false;
     $("#lab-error").textContent =
       `Change not applied: ${error.message} The previous valid experiment remains displayed.`;
@@ -381,6 +406,50 @@ $("#copy-lab-code").addEventListener("click", async () => {
     );
   }
 });
+const bridgeStatus = $("#lab-console-status");
+$("#open-lab-console").addEventListener("click", async () => {
+  if (!analysis || projectBusy) return;
+  const next = window.open("", "_blank");
+  if (!next) {
+    bridgeStatus.textContent =
+      "The browser blocked a new tab. Download the project ZIP and open it in Console.";
+    return;
+  }
+  projectBusy = true;
+  $("#open-lab-console").disabled = true;
+  $("#download-lab-project").disabled = true;
+  bridgeStatus.textContent = "Preparing this exact sample and do-file…";
+  try {
+    const token = await stageConsoleHandoff(regressionProjectBytes(analysis));
+    next.location.href = new URL(
+      `../../Console/?lab-project=${encodeURIComponent(token)}`,
+      location.href,
+    ).href;
+    bridgeStatus.textContent =
+      "Opened your current sample and do-file in Console. Run the script there to recreate the models; this lab stays open.";
+  } catch (error) {
+    next.close();
+    bridgeStatus.textContent = `The project could not open in Console: ${error.message}. Download the ZIP instead.`;
+  } finally {
+    projectBusy = false;
+    $("#open-lab-console").disabled = !$("#lab-error").hidden;
+    $("#download-lab-project").disabled = !$("#lab-error").hidden;
+  }
+});
+$("#download-lab-project").addEventListener("click", () => {
+  if (!analysis || projectBusy) return;
+  try {
+    download(
+      "regression-lab-console.zip",
+      regressionProjectBytes(analysis),
+      "application/zip",
+    );
+    bridgeStatus.textContent =
+      "Downloaded the current data, do-file, and generator settings. Open the ZIP in Console to continue later.";
+  } catch (error) {
+    bridgeStatus.textContent = `The project ZIP could not be made: ${error.message}`;
+  }
+});
 $("#export-lab").addEventListener("click", () => {
   const files = {
     "regression-lab.csv": strToU8(regressionCSV(analysis)),
@@ -399,7 +468,7 @@ $("#export-lab").addEventListener("click", () => {
       ),
     ),
     "README.txt": strToU8(
-      "Econometrics Kit regression lab\n\nAll data are synthetic. Extract the ZIP, open the analysis script in your full desktop setup, and run it from this folder. The CSV contains the exact displayed observations. The random seed belongs to the browser generator and does not carry across tools.\n\nSome commands in the downloaded script require a full desktop installation (avplot, stored estimates, and influence diagnostics). The browser workspace implements a smaller subset.\n\nFull and unadjusted models use the same observations. Partial-regression slopes equal the full-model x coefficient, while default standard errors from a residual regression need not agree. Use the full model for inference. Classical Cook's distance and standardized residuals use conventional residual variance. A diagnostic does not justify automatic deletion.\n",
+      "Econometrics Kit regression lab\n\nAll data are synthetic. Extract the ZIP, open the analysis script in Econometrics Kit Console or a compatible desktop setup, and run it from this folder. The CSV contains the exact displayed observations; the script imports them as doubles. The random seed belongs to the browser generator and does not carry across tools.\n\nFull and unadjusted models use the same observations. Partial-regression slopes equal the full-model x coefficient, while default standard errors from a residual regression need not agree. Use the full model for inference. Classical Cook's distance and standardized residuals use conventional residual variance. A diagnostic does not justify automatic deletion.\n",
     ),
   };
   download(
