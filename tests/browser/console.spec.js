@@ -3140,10 +3140,11 @@ test("the first screen is the editor, Run and Results; the rest is one step away
     "Project",
     "View",
   ]);
-  // A card shows one control until its title is selected.
+  // A collapsed card exposes inspection and step insertion.
   const card = page.locator(".map-step").nth(1);
   await page.keyboard.press("Escape");
-  await expect(card.locator("button:visible, select:visible")).toHaveCount(1);
+  await expect(card.locator(".map-inspect")).toBeVisible();
+  await expect(card.locator("button:visible, select:visible")).toHaveCount(2);
   await card.locator(".map-kind").click();
   await expect(card.locator(".map-run")).toBeVisible();
   // The data in memory downloads as a Stata dataset.
