@@ -751,7 +751,7 @@
 .model-comparison thead th {
   font-size: 10px;
   font-weight: 500;
-  color: #536985;
+  color: var(--muted);
 }
 .model-comparison th:first-child {
   text-align: left;
@@ -903,7 +903,7 @@
 }
 .identity-display div span {
   font-size: 11px;
-  color: #526984;
+  color: var(--muted);
   display: block;
   margin-bottom: 9px;
 }

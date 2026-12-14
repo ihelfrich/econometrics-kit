@@ -222,10 +222,10 @@ test("the main tools and reference share a palette and a usable Console route on
   }
   for (const color of colors) expect(color).toEqual(colors[0]);
   expect(colors[0]).toMatchObject({
-    paper: "rgb(232, 233, 230)",
-    ink: "rgb(23, 25, 27)",
-    muted: "#474d51",
-    header: "rgb(23, 25, 27)",
+    paper: "rgb(226, 230, 230)",
+    ink: "rgb(25, 35, 40)",
+    muted: "#445258",
+    header: "rgb(25, 35, 40)",
   });
   for (const route of ["/Labs/", "/MethodLab/", "/CodeLibrary/"]) {
     await page.goto(route);
