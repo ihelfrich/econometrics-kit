@@ -227,10 +227,25 @@
             <p class="eyebrow">Data in memory</p>
             <h2 id="dataset-title"></h2>
           </div>
-          <button type="button" id="export-open" class="quiet-button">
-            Export work <span aria-hidden="true">↗</span>
-          </button>
+          <div class="dataset-actions">
+            <button
+              type="button"
+              id="practice-console-open"
+              class="console-button"
+            >
+              Continue in Console <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" id="export-open" class="quiet-button">
+              Export work <span aria-hidden="true">↗</span>
+            </button>
+          </div>
         </div>
+        <p
+          id="practice-console-status"
+          class="helper"
+          role="status"
+          aria-live="polite"
+        ></p>
         <div class="dataset-meta">
           <span id="dataset-count"></span><span id="dataset-unit"></span
           ><span id="dataset-origin" class="synthetic-badge"
@@ -543,6 +558,13 @@
         commands.
       </p>
       <div class="export-grid">
+        <button
+          type="button"
+          class="primary-button"
+          id="download-console-project"
+        >
+          Console project (.zip)
+        </button>
         <button type="button" class="primary-button" id="download-original">
           1. Original dataset (.csv)</button
         ><button type="button" class="primary-button" id="download-do">

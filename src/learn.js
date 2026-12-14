@@ -123,7 +123,7 @@ function executionBusy(value, replay = false) {
       disabledBeforeRun = new Map(
         [
           ...document.querySelectorAll(
-            "#run, #run-line, #insert-example, #undo, #next-step, #import-open, #export-open, #dataset-select, #remove-import, #interpretation input, #interpretation button, [data-reuse-command]" +
+            "#run, #run-line, #insert-example, #undo, #next-step, #import-open, #export-open, #practice-console-open, #download-console-project, #dataset-select, #remove-import, #interpretation input, #interpretation button, [data-reuse-command]" +
               (replay ? ", #student-notes" : ""),
           ),
         ].map((control) => [control, control.disabled]),
@@ -1150,6 +1150,81 @@ function notesText() {
     ),
   ].join("\n\n");
 }
+let consoleTransferBusy = false;
+async function consoleProject() {
+  if (pendingJob || replayIncomplete)
+    throw Error(
+      "Wait for saved data to finish restoring before transferring this session",
+    );
+  const { practiceConsoleProjectBytes } = await import(
+    new URL("./practice-console-project-ui.js", import.meta.url).href
+  );
+  return practiceConsoleProjectBytes({
+    currentData: session.data,
+    originalData: originalData(initialDataset),
+    originalFile: catalog()[initialDataset].file,
+    historyScript: doFile(),
+    editorDraft: editor.getValue(),
+    notes: notesText(),
+    imports: usedImports().map((dataset) => ({
+      file: dataset.file,
+      data: dataset.data,
+      id: dataset.id,
+      record: dataset.record,
+    })),
+  });
+}
+$("#practice-console-open").addEventListener("click", async () => {
+  if (consoleTransferBusy) return;
+  const next = window.open("", "_blank");
+  const status = $("#practice-console-status");
+  if (!next) {
+    status.textContent =
+      "The browser blocked a new tab. Download the Console project ZIP in Export work, then open it in Console.";
+    return;
+  }
+  consoleTransferBusy = true;
+  $("#practice-console-open").disabled = true;
+  status.textContent = "Preparing your current data and commands…";
+  try {
+    const bytes = await consoleProject();
+    const { stageConsoleHandoff } = await import(
+      new URL("./practice-console-project-ui.js", import.meta.url).href
+    );
+    const token = await stageConsoleHandoff(bytes);
+    next.location.href = new URL(
+      `../Console/?lab-project=${encodeURIComponent(token)}`,
+      location.href,
+    ).href;
+    status.textContent =
+      "Opened a copy of the current data in Console. Practice stays open. Re-run an estimator there to create Console results.";
+  } catch (error) {
+    next.close();
+    status.textContent = `Console transfer failed: ${error.message}. Your Practice session is unchanged.`;
+  } finally {
+    consoleTransferBusy = false;
+    $("#practice-console-open").disabled = false;
+  }
+});
+$("#download-console-project").addEventListener("click", async () => {
+  if (consoleTransferBusy) return;
+  consoleTransferBusy = true;
+  $("#download-console-project").disabled = true;
+  $("#export-status").textContent = "Preparing a Console project…";
+  try {
+    download(
+      "econometrics-kit-console-project.zip",
+      await consoleProject(),
+      "application/zip",
+    );
+  } catch (error) {
+    $("#export-status").textContent =
+      `Console project could not be made: ${error.message}. Your Practice session is unchanged.`;
+  } finally {
+    consoleTransferBusy = false;
+    $("#download-console-project").disabled = false;
+  }
+});
 $("#download-original").addEventListener("click", () =>
   download(
     catalog()[initialDataset].file,
