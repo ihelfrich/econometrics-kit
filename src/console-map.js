@@ -84,7 +84,12 @@ export function mountMap({
     inspectorClose = inspector.querySelector("#map-inspector-close"),
     phone = matchMedia("(max-width: 600px)"),
     jump = shell.querySelector("#map-jump"),
-    zoomLevel = shell.querySelector("#map-zoom-level");
+    zoomLevel = shell.querySelector("#map-zoom-level"),
+    overview = shell.querySelector("#map-overview-board"),
+    overviewLinks = shell.querySelector("#map-overview-links"),
+    overviewViewport = shell.querySelector("#map-overview-viewport"),
+    overviewSummary = shell.querySelector("#map-overview-summary"),
+    overviewNodes = new Map();
   let inspectorOpener = null;
   function closeInspector(restoreFocus = true) {
     if (!restoreFocus) inspectorOpener = null;
@@ -107,7 +112,9 @@ export function mountMap({
   syncInspector();
   let canvasWidth = 0,
     canvasHeight = 0,
-    storedView = null;
+    storedView = null,
+    overviewFrame = 0,
+    overviewGeometry = null;
   try {
     storedView = JSON.parse(localStorage.getItem(VIEW_KEY));
   } catch {
@@ -127,6 +134,22 @@ export function mountMap({
     } catch {
       // Navigation still works for this visit.
     }
+    scheduleOverviewViewport();
+  }
+  function paintOverviewViewport() {
+    overviewFrame = 0;
+    if (!overviewGeometry || !scroll.clientWidth) return;
+    const { x, y, width, height, unit } = overviewGeometry;
+    const visibleWidth = Math.min(width, (scroll.clientWidth / scale) * unit),
+      visibleHeight = Math.min(height, (scroll.clientHeight / scale) * unit);
+    overviewViewport.style.left = `${x + Math.min(width - visibleWidth, (scroll.scrollLeft / scale) * unit)}px`;
+    overviewViewport.style.top = `${y + Math.min(height - visibleHeight, (scroll.scrollTop / scale) * unit)}px`;
+    overviewViewport.style.width = `${Math.max(2, visibleWidth)}px`;
+    overviewViewport.style.height = `${Math.max(2, visibleHeight)}px`;
+  }
+  function scheduleOverviewViewport() {
+    if (!overviewFrame)
+      overviewFrame = requestAnimationFrame(paintOverviewViewport);
   }
   function renderView() {
     canvas.style.transform = `scale(${scale})`;
@@ -134,6 +157,7 @@ export function mountMap({
     stage.style.height = `${canvasHeight * scale}px`;
     zoomLevel.value = `${Math.round(scale * 100)}%`;
     zoomLevel.textContent = zoomLevel.value;
+    scheduleOverviewViewport();
   }
   function zoom(next, x = scroll.clientWidth / 2, y = scroll.clientHeight / 2) {
     const old = scale;
@@ -166,6 +190,16 @@ export function mountMap({
     .querySelector("#map-zoom-out")
     .addEventListener("click", () => zoom(scale / 1.2));
   shell.querySelector("#map-fit").addEventListener("click", fit);
+  overview.addEventListener("click", (event) => {
+    if (event.target.closest("button") || !overviewGeometry) return;
+    const { x, y, unit } = overviewGeometry,
+      box = overview.getBoundingClientRect(),
+      mapX = (event.clientX - box.left - x) / unit,
+      mapY = (event.clientY - box.top - y) / unit;
+    scroll.scrollLeft = mapX * scale - scroll.clientWidth / 2;
+    scroll.scrollTop = mapY * scale - scroll.clientHeight / 2;
+    saveView();
+  });
   scroll.addEventListener("scroll", saveView, { passive: true });
   scroll.addEventListener(
     "wheel",
@@ -336,6 +370,84 @@ export function mountMap({
         saveView();
       } else fit();
     }
+    drawOverview();
+  }
+  function overviewLabel(step, position) {
+    const state = states.get(step.id);
+    return `step ${position}, ${KINDS[step.kind].title}: ${state === "done" ? "completed" : state === "running" ? "running" : state === "error" ? "error" : "not run"}`;
+  }
+  function updateOverviewStatus() {
+    const order = sequence(map).filter((entry) => !entry.guard),
+      positions = new Map(order.map(({ id }, index) => [id, index + 1])),
+      stepsById = new Map(map.steps.map((step) => [step.id, step])),
+      done = order.filter(({ id }) => states.get(id) === "done").length,
+      errors = order.filter(({ id }) => states.get(id) === "error").length,
+      running = order.find(({ id }) => states.get(id) === "running"),
+      current = stepsById.get(running?.id ?? selected);
+    overviewSummary.textContent = `${done} of ${order.length} completed${errors ? `; ${errors} need attention` : ""}. ${running ? "Running" : "Selected"}: ${current ? describe(current) : "none"}.`;
+    for (const [id, node] of overviewNodes) {
+      const step = stepsById.get(id);
+      node.dataset.state = states.get(id) ?? "";
+      node.setAttribute("aria-label", overviewLabel(step, positions.get(id)));
+      if (selected === id) node.setAttribute("aria-current", "step");
+      else node.removeAttribute("aria-current");
+    }
+  }
+  function drawOverview() {
+    const width = overview.clientWidth,
+      height = overview.clientHeight;
+    if (!width || !height || !canvasWidth || !canvasHeight) return;
+    const unit = Math.min(
+        (width - 20) / canvasWidth,
+        (height - 16) / canvasHeight,
+      ),
+      graphWidth = canvasWidth * unit,
+      graphHeight = canvasHeight * unit,
+      x = (width - graphWidth) / 2,
+      y = (height - graphHeight) / 2,
+      center = (id) => {
+        const card = cards.get(id);
+        return {
+          x: x + (card.offsetLeft + WIDTH / 2) * unit,
+          y: y + (card.offsetTop + Math.min(card.offsetHeight / 2, 30)) * unit,
+        };
+      };
+    overviewGeometry = {
+      x,
+      y,
+      width: graphWidth,
+      height: graphHeight,
+      unit,
+    };
+    overviewLinks.replaceChildren();
+    overviewLinks.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    overview
+      .querySelectorAll(".map-overview-node")
+      .forEach((node) => node.remove());
+    overviewNodes.clear();
+    for (const step of map.steps) {
+      if (step.parent !== null) {
+        const start = center(step.parent),
+          end = center(step.id),
+          line = document.createElementNS(SVG, "path");
+        line.setAttribute("d", `M${start.x} ${start.y} L${end.x} ${end.y}`);
+        line.setAttribute("class", "map-overview-link");
+        overviewLinks.append(line);
+      }
+      const spot = center(step.id),
+        node = el("button", "map-overview-node");
+      node.type = "button";
+      node.style.left = `${spot.x}px`;
+      node.style.top = `${spot.y}px`;
+      node.addEventListener("click", (event) => {
+        event.stopPropagation();
+        reveal(step.id);
+      });
+      overview.append(node);
+      overviewNodes.set(step.id, node);
+    }
+    updateOverviewStatus();
+    scheduleOverviewViewport();
   }
   function join() {
     for (const step of map.steps) {
@@ -499,6 +611,7 @@ export function mountMap({
     for (const [key, path] of paths)
       path.classList.toggle("is-selected", chain.has(key));
     jump.value = String(id);
+    updateOverviewStatus();
     inspectorContent.textContent = "";
     const title = el(
         "h3",
@@ -1420,6 +1533,7 @@ export function mountMap({
     }
     const path = paths.get(id);
     if (path) path.dataset.state = state;
+    updateOverviewStatus();
     if (selected === id) select(id);
     if (state === "running")
       item?.scrollIntoView({ block: "nearest", inline: "nearest" });
