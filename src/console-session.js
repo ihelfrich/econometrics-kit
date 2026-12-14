@@ -17,6 +17,8 @@ import { changed } from "./runtime/data-commands.js";
 import { coefficientSpace, stripeName } from "./runtime/estimation.js";
 import { plainText } from "./runtime/files.js";
 import {
+  capturedMapDiagnosticPoint,
+  capturedMapDiagnosticRows,
   captureMapSample,
   compareCapturedMapSamples,
   modelAudit,
@@ -162,7 +164,17 @@ export function createConsoleSession() {
         token = crypto.randomUUID();
         mapSamples.set(token, held);
       }
-      return { ...route, token };
+      return {
+        ...route,
+        token,
+        hasDiagnostic: Boolean(token && held.diagnostic),
+      };
+    },
+    mapDiagnosticRows({ token, fitObservation = null }) {
+      return capturedMapDiagnosticRows(mapSamples.get(token), fitObservation);
+    },
+    mapDiagnosticPoint({ token, at }) {
+      return capturedMapDiagnosticPoint(session, mapSamples.get(token), at);
     },
     compareMapSamples({ leftToken, rightToken }) {
       return compareCapturedMapSamples(

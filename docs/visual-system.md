@@ -95,6 +95,21 @@ details last for the current Map run; the session holds no more than 24 Map
 sample snapshots, each of at most 100,000 source rows and 400,000 rows in
 total. Counts can remain available when row detail is not.
 
+For supported regression, panel, logit, probit, and Poisson fits, a Map fit
+also keeps its own observation-level fitted values and residuals during that
+run. Inspect opens a bounded plot whose axes use every fitted source row;
+the plotted points are spread through fit order and include extreme residuals.
+Touch or click a point, or use the left and right arrow keys, to read the
+fit-time observed, fitted, and residual values. A changed observation in the
+sample comparison can open its fit's plot directly, even if it was not in the
+ordinary plotted subset. View current row resolves its identity against the
+data now in memory and says when the row is gone; current values may differ.
+The SVG can be downloaded. Map diagnostics share the same session limits as
+the sample snapshots and are not included in the portable project ZIP. A
+rerun recreates them; editing an upstream step retires them. The plotted
+residual is an observation-level outcome difference, not a test of model
+validity or causal identification.
+
 For estimators with a fit-time exclusion mask, Map also draws a row-survival
 trace. Each stage shows the number removed and the number remaining. Selecting
 a stage lists up to the first 12 excluded observation numbers in fit-time

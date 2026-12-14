@@ -35,6 +35,7 @@ export function mountDiagnosticPlot(
     inspect,
     openRow,
     download,
+    initialFitObservation = null,
   },
 ) {
   const WIDTH = Math.min(
@@ -74,7 +75,7 @@ export function mountDiagnosticPlot(
   group.setAttribute("role", "group");
   group.setAttribute(
     "aria-label",
-    "Fit-time residuals versus fitted values. Left and right arrows inspect plotted observations in fit order.",
+    `${residualLabel} versus ${fittedLabel}. Left and right arrows inspect plotted observations in fit order.`,
   );
   svg.setAttribute("aria-hidden", "true");
   svg.append(
@@ -289,6 +290,9 @@ export function mountDiagnosticPlot(
     download(exported.outerHTML);
   });
   if (data.points.length) {
+    const requested = data.points.findIndex(
+      (point) => point.fitObservation === initialFitObservation,
+    );
     const largest = data.points.reduce(
       (best, point, index) =>
         Math.abs(point.residual) > Math.abs(data.points[best].residual)
@@ -296,7 +300,7 @@ export function mountDiagnosticPlot(
           : best,
       0,
     );
-    select(largest);
+    select(requested >= 0 ? requested : largest);
   }
   return group;
 }

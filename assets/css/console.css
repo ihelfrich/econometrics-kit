@@ -2052,6 +2052,24 @@
   background: var(--analysis-soft);
   line-height: 1.45;
 }
+.map-fit-diagnostics {
+  margin: 12px 0;
+  padding: 9px 0;
+  border-top: 2px solid var(--analysis);
+}
+.map-fit-diagnostics > summary {
+  color: var(--analysis);
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-fit-diagnostic-content,
+.map-fit-diagnostic-content .console-diagnostic-plot {
+  min-width: 0;
+  max-width: 100%;
+}
+.map-fit-inspect-row {
+  margin-left: 4px;
+}
 .map-fit-warning,
 .map-fit-unavailable {
   color: var(--accent-dark);
