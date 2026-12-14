@@ -1830,6 +1830,102 @@
   outline: 3px solid var(--flash);
   outline-offset: 2px;
 }
+.map-overview {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-bottom: 4px solid var(--flash);
+  background: var(--ink);
+  color: var(--white);
+}
+.map-overview-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  line-height: 1.3;
+}
+.map-overview-copy strong {
+  font-size: 14px;
+}
+#map-overview-summary {
+  font-size: 13px;
+}
+.map-overview-hint {
+  color: #c9d4d6;
+  font-size: 11px;
+}
+.map-overview-board {
+  position: relative;
+  width: 240px;
+  height: 88px;
+  overflow: hidden;
+  border: 1px solid #728187;
+  background: #111b1f;
+  cursor: crosshair;
+}
+#map-overview-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.map-overview-link {
+  fill: none;
+  stroke: #91a4a9;
+  stroke-width: 1.5;
+}
+#map-overview-viewport {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 2px solid var(--flash);
+  background: rgb(244 209 70 / 11%);
+  pointer-events: none;
+}
+.map-overview-node {
+  position: absolute;
+  z-index: 2;
+  width: 20px;
+  height: 16px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 1px solid #e2e6e6;
+  border-radius: 3px;
+  background: #8d9da2;
+  cursor: pointer;
+}
+.map-overview-node[data-state="done"] {
+  background: var(--analysis);
+}
+.map-overview-node[data-state="running"] {
+  background: var(--accent);
+}
+.map-overview-node[data-state="error"] {
+  background: var(--red);
+}
+.map-overview-node[aria-current="step"] {
+  border: 3px solid var(--flash);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.map-overview-node:focus-visible {
+  outline: 3px solid var(--flash);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .map-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .map-overview-board {
+    width: 100%;
+    height: 80px;
+  }
+}
 .map-inspector {
   position: static;
   width: auto;

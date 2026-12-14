@@ -356,6 +356,28 @@
               <button type="button" id="map-fit">Fit map</button>
             </div>
           </nav>
+          <div class="map-overview" aria-label="Map overview">
+            <div class="map-overview-copy">
+              <strong>Map overview</strong>
+              <span
+                id="map-overview-summary"
+                role="status"
+                aria-live="polite"
+              ></span>
+              <span class="map-overview-hint"
+                >Choose a step or click the overview to move around.</span
+              >
+            </div>
+            <div
+              class="map-overview-board"
+              id="map-overview-board"
+              role="group"
+              aria-label="Map steps; the yellow frame shows the visible area"
+            >
+              <svg id="map-overview-links" aria-hidden="true"></svg>
+              <div id="map-overview-viewport" aria-hidden="true"></div>
+            </div>
+          </div>
           <div class="map-names">
             <span id="map-names-title">Variables</span>
             <ul id="map-names" aria-labelledby="map-names-title"></ul>

@@ -2283,6 +2283,9 @@ test("a Map project reopens its linked steps without replacing the previous Map 
   await page.locator("#console-project-next").click();
   await expect(page.locator("#console-status")).toContainText(/Ran 7 commands/);
   await expect(page.locator('.map-step[data-state="done"]')).toHaveCount(7);
+  await expect(
+    page.locator('.map-overview-node[data-state="done"]'),
+  ).toHaveCount(7);
   await page.reload();
   await expect(page.locator("#console-status")).toHaveText("Ready.");
   await menu(page, "#map-restore-previous");
@@ -2436,15 +2439,46 @@ test("map navigation keeps its view and exposes the selected step", async ({
   await expect(page.locator("#console-status")).toHaveText("Ready.");
   await page.locator("#console-mode-map").click();
   await expect(page.locator("#map-jump option")).toHaveCount(7);
+  const overview = page.locator("#map-overview-board");
+  await expect(overview.locator(".map-overview-node")).toHaveCount(7);
   await page.locator("#map-fit").click();
   const before = await page.locator("#map-zoom-level").textContent();
+  const frameBefore = await page
+    .locator("#map-overview-viewport")
+    .evaluate((node) => parseFloat(node.style.width));
   await page.locator("#map-zoom-in").click();
   const after = await page.locator("#map-zoom-level").textContent();
   expect(after).not.toBe(before);
+  await expect
+    .poll(() =>
+      page
+        .locator("#map-overview-viewport")
+        .evaluate((node) => parseFloat(node.style.width)),
+    )
+    .toBeLessThan(frameBefore);
+  if (page.viewportSize().width < 500) {
+    const leftBefore = await page
+      .locator("#map-scroll")
+      .evaluate((node) => node.scrollLeft);
+    const box = await overview.boundingBox();
+    await overview.click({ position: { x: box.width - 8, y: box.height / 2 } });
+    await expect
+      .poll(() =>
+        page.locator("#map-scroll").evaluate((node) => node.scrollLeft),
+      )
+      .toBeGreaterThan(leftBefore);
+  }
   const model = page.locator('.map-step[data-kind="model"]').first();
   const modelIndex = await model.evaluate((node) =>
     [...node.parentElement.children].indexOf(node),
   );
+  const modelInOverview = overview
+    .locator(".map-overview-node")
+    .nth(modelIndex);
+  await modelInOverview.focus();
+  await page.keyboard.press("Enter");
+  await expect(modelInOverview).toHaveAttribute("aria-current", "step");
+  await expect(model).toHaveClass(/is-selected/);
   await page.locator("#map-jump").selectOption({ index: modelIndex });
   await expect(model).toHaveClass(/is-selected/);
   await expect(page.locator("#map-inspector")).toContainText(

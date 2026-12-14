@@ -95,6 +95,14 @@ and contains the fit-time row-survival trace, so the same exclusion list is not
 shown twice. The established ink, paper, vermilion, analytical cyan, and yellow
 roles also govern this workspace. This follows the site's Toner-like grayscale
 base: accents identify actions, analytical evidence, and the selected path.
+The compact overview above the graph reproduces the actual branching layout,
+shows the current viewport, and keeps the selected and running step visible as
+the user pans or zooms. Its step buttons work by keyboard or touch; clicking
+the empty overview pans the graph. The text summary states completed and failed
+step counts. The larger Map and inspector remain the working surfaces. This
+borrows STONKS's overview-to-detail navigation, Rill and Weave's close coupling
+of current position and inspection, and Flubber's immediate response to a
+manipulated control without importing their visual skins.
 The comparison shows exact shared and fit-specific source rows when fit-time
 identities exist. For two unstored Map fits with supported sample routes, it
 also lists up to 12 changed observations on each side and the other fit's
