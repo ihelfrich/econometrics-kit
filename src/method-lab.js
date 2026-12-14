@@ -32,10 +32,10 @@ function render({ updateURL = true } = {}) {
     choice.dataset.complete = option ? "true" : "false";
     button.querySelector("strong").textContent =
       option?.label || emptyBoardLabels.get(g.id);
-    button.setAttribute(
-      "aria-label",
-      option ? `Change ${g.title}: ${option.label}` : `Choose ${g.title}`,
-    );
+    // The visible board label is already the button's accessible name.
+    // Overriding it omitted visible words after a choice and failed axe's
+    // label-in-name check.
+    button.removeAttribute("aria-label");
   }
   $("#method-progress").textContent =
     `${METHOD_GROUPS.length - comparison.missing.length} / ${METHOD_GROUPS.length} chosen`;
