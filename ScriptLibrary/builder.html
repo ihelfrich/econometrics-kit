@@ -114,22 +114,10 @@
             </details>
             <details class="path-instructions" id="windows-path" hidden>
               <summary>Finding a path on Windows</summary>
-              <ol>
-                <li>Find the project folder in File Explorer.</li>
-                <li>
-                  Hold Shift and right-click the folder, then choose
-                  <strong>Copy as path</strong>. In Windows 11, it may appear in
-                  the first context menu.
-                </li>
-                <li>
-                  Paste the path below. Surrounding double quotes are removed,
-                  and backslashes are converted to forward slashes for
-                  statistical software.
-                </li>
-              </ol>
               <p>
-                Alternatively, open the folder, click the address bar to reveal
-                its full path, then copy it.
+                In File Explorer, Shift-right-click the folder and choose
+                <strong>Copy as path</strong>, then paste it below. The builder
+                removes surrounding quotes and converts backslashes.
               </p>
             </details>
             <label for="project">Full project folder path</label
@@ -146,26 +134,11 @@
               plan; the website cannot check whether a folder exists on your
               computer.
             </p>
-            <details>
-              <summary>Data and output folders</summary>
-              <p>
-                A simple arrangement keeps the original data in a
-                <code>data</code> folder, do-files in a <code>code</code> folder
-                and results in an <code>output</code> folder, all inside the
-                project. Create those folders in Finder or File Explorer if you
-                use this arrangement.
-              </p>
-              <pre>
-course-project/
-  data/    survey.csv
-  code/    analysis.do
-  output/</pre>
-              <p>
-                The builder also accepts full paths when files are stored
-                elsewhere. A browser file chooser does not disclose the full
-                local path; copy it from Finder or File Explorer.
-              </p>
-            </details>
+            <p class="field-help">
+              Keep original data in a <code>data</code> folder and results in an
+              <code>output</code> folder if that suits your project. Full paths
+              work too.
+            </p>
           </section>
           <section data-panel="1" aria-labelledby="data-heading" hidden>
             <h2 id="data-heading" tabindex="-1">Data file</h2>
@@ -362,33 +335,16 @@ course-project/
               existing output files with these names</label
             >
             <div id="plan-notes"></div>
-            <h3>Running the do-file in statistical software</h3>
-            <ol>
-              <li>
-                Download the <code>.do</code> file. Open it in statistical
-                software’s Do-file Editor.
-              </li>
-              <li>
-                Check the paths and variable names. Save any data currently held
-                in statistical software before running: the import replaces the
-                data in memory.
-              </li>
-              <li>
-                Run the whole file using the editor’s
-                <strong>Do</strong> action. The local path definitions must run
-                with the commands that use them.
-              </li>
-              <li>
-                If statistical software stops, read the first error. Confirm the
-                file location with Finder or File Explorer, and use
-                <code>describe</code> to check variable names and types.
-              </li>
-            </ol>
-            <p>
-              Code is assembled entirely in this browser. These do-files target
-              installed reference runtime 16 or later; the browser practice
-              engine supports a smaller command set.
-            </p>
+            <details>
+              <summary>Run the desktop do-file</summary>
+              <p>
+                Download the <code>.do</code> file, check paths and variable
+                names, then run the whole file in your desktop editor. Save
+                anything already in memory: import replaces it. If a command
+                stops, read its first error and inspect the data with
+                <code>describe</code>.
+              </p>
+            </details>
           </section>
           <div id="plan-errors" role="status"></div>
           <div class="builder-paging">

@@ -5,7 +5,6 @@ import {
   emptyBuilder,
   validateBuilder,
   buildDoFile,
-  buildConsoleDraft,
 } from "./do-builder-model.js";
 import { escapeHTML as h } from "./render.js";
 const $ = (selector) => document.querySelector(selector),
@@ -181,13 +180,29 @@ function render({ focus = false } = {}) {
     : result.errors.length > 0;
   let transferIssue = "";
   if (selectedData) {
-    try {
-      buildConsoleDraft(plan, selectedData.name);
-      if (selectedData.size > 59_000_000)
-        transferIssue = "This file exceeds the Console project limit of 60 MB.";
-    } catch (error) {
-      transferIssue = error.message;
-    }
+    const suffix = selectedData.name.split(".").at(-1).toLowerCase();
+    if (plan.edited !== null)
+      transferIssue =
+        "Use generated code before opening this plan in Console. Manual edits cannot be checked for Console support.";
+    else if (
+      !(
+        { csv: ["csv", "txt"], dta: ["dta"], excel: ["xlsx", "xls"] }[
+          plan.format
+        ] ?? []
+      ).includes(suffix)
+    )
+      transferIssue =
+        "The selected data file does not match the format in the Data step.";
+    else if (selectedData.size > 59_000_000)
+      transferIssue = "This file exceeds the Console project limit of 60 MB.";
+    else if (
+      result.errors.some(
+        (e) =>
+          [2, 3].includes(e.stage) || (e.stage === 1 && e.field !== "file"),
+      )
+    )
+      transferIssue =
+        "Complete the preparation and analysis fields before opening in Console.";
   }
   $("#open-console").disabled = $("#download-console-project").disabled =
     transferBusy || !selectedData || !!transferIssue;
@@ -319,13 +334,12 @@ $("#console-data-file").addEventListener("change", (event) => {
 });
 async function consoleProject() {
   if (!selectedData) throw new Error("Choose a data file first.");
-  const draft = buildConsoleDraft(plan, selectedData.name);
   const data = new Uint8Array(await selectedData.arrayBuffer());
   const { builderConsoleProjectBytes, stageConsoleHandoff } = await import(
     new URL("./do-builder-console-project-ui.js", import.meta.url).href
   );
   return {
-    bytes: builderConsoleProjectBytes(draft, selectedData.name, data),
+    bytes: builderConsoleProjectBytes(plan, selectedData.name, data),
     stageConsoleHandoff,
   };
 }

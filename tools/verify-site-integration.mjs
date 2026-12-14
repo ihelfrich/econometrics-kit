@@ -837,9 +837,10 @@ try {
     receipt.coreOfflinePackage.bytes += bytes.length;
     receipt.coreOfflinePackage.gzipBytes += gzipSync(bytes).length;
   }
-  // The offline IV Console project adds 35.6 KB gzip to the shared cache.
-  // Keep a measured bound on the complete package, including that project.
-  assert.ok(receipt.coreOfflinePackage.gzipBytes < 650000);
+  // Keep a measured bound on the complete package, including the IV project
+  // and the Builder's new Console entry. The latter adds under 2 KB gzip to
+  // the mounted shell while its project packager remains on demand.
+  assert.ok(receipt.coreOfflinePackage.gzipBytes < 652000);
   await fs.writeFile(
     process.env.SITE_TEST_RECEIPT || receiptPath("site-integration.json"),
     JSON.stringify(receipt, null, 2) + "\n",
