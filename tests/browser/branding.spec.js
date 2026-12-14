@@ -281,6 +281,49 @@ test("the main tools and reference share a palette and a usable Console route on
   expect(audit.violations).toEqual([]);
 });
 
+test("Foundations entry leads from a question to a working Console", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/ZeroToHero/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Ask a question.Follow the evidence.",
+    );
+    await expect(
+      page.getByRole("link", { name: "Open the Console" }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Choose a practice route" })
+        .getByRole("link"),
+    ).toHaveCount(3);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+      `Foundations at ${width}px`,
+    ).toBe(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/ZeroToHero/");
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(audit.violations).toEqual([]);
+  await page.getByRole("link", { name: "Open the Console" }).click();
+  await expect(page).toHaveURL(/\/Console\/$/);
+  await page.locator("#console-run").click();
+  await expect(page.locator("#console-status")).toContainText(
+    /Ran \d+ commands?/,
+  );
+  await expect(page.locator("#console-output")).toContainText(
+    "regress score hours attendance",
+  );
+});
+
 test("the high-contrast visual system keeps representative workflows accessible", async ({
   page,
 }) => {

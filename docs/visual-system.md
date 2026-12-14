@@ -105,6 +105,15 @@ plot, and arrow keys move between observations. A live text line reports the
 selected values. Transparent hit areas support touch; when areas overlap, the
 pointer selects the nearest visible mark.
 
+The Foundations entry uses the same ink-and-yellow shell as Home and Console.
+Its first screen offers a guided lesson and a direct Console route. A white
+workflow card shows the actual opening `study` commands, then places the
+identification question beside the model step. The cyan question panel marks
+analysis and uncertainty; vermilion remains the action color. Three route
+cards lead to guided modules, the command workspace, and an applied project.
+At narrow widths the cards stack, while the two primary actions remain visible
+without using the section chooser.
+
 Graphics in the Console keep honest scales, uncertainty, legends, and exported
 colors. A later chart pass should evaluate line styles, symbol shapes, and
 accessible descriptions for analyses with many groups. The visual shell alone
