@@ -3539,6 +3539,19 @@ foxSwitch.addEventListener("click", () => {
 });
 
 // ----- write the do-file, or build it as a map -----
+let mapStorage;
+function showMapStorage(saved) {
+  if (mapStorage === saved) return;
+  mapStorage = saved;
+  const notice = $("map-save-state");
+  notice.dataset.state = saved === null ? "new" : saved ? "saved" : "error";
+  notice.textContent =
+    saved === null
+      ? "This starting Map is in this tab. Edit it to save steps in this browser, or download a Map project ZIP."
+      : saved
+        ? "Map steps are saved in this browser. Fit-time details require a rerun after reopening."
+        : "Map steps are not being saved in this browser. Download a Map project ZIP before leaving.";
+}
 const map = mountMap({
     steps: $("map-steps"),
     links: $("map-links"),
@@ -3567,6 +3580,7 @@ const map = mountMap({
       ),
     forgetSample: (request) => ask({ kind: "map-sample-forget", request }),
     clearSamples: () => ask({ kind: "map-sample-clear" }),
+    onSaveState: showMapStorage,
     // A card lights what it printed in the Results window.
     pointed(id, on) {
       for (const block of output.querySelectorAll(".console-record[data-step]"))
@@ -3596,6 +3610,7 @@ $("console-browse").addEventListener("click", () => {
 });
 function setMode(toMap) {
   mapping = toMap;
+  $("map-save-state").hidden = !toMap;
   layout.classList.toggle("is-mapping", toMap);
   $("console-map").hidden = !toMap;
   $("console-mapcode").hidden = !toMap;
@@ -3612,8 +3627,15 @@ function setMode(toMap) {
     : "Edit script ↑";
   $("console-mode-write").setAttribute("aria-pressed", String(!toMap));
   $("console-mode-map").setAttribute("aria-pressed", String(toMap));
+  $("console-download-shortcut").textContent = toMap
+    ? "Download Map project ZIP"
+    : "Download project ZIP";
+  $("console-download").textContent = toMap
+    ? "Download Map project (.zip)"
+    : "Download project (.zip)";
   if (toMap) map.draw();
   else paint();
+  $("map-restore-previous").hidden = !map.hasPrevious();
   try {
     localStorage.setItem(MODE_KEY, toMap ? "map" : "write");
   } catch {
@@ -3623,6 +3645,12 @@ function setMode(toMap) {
 $("console-mode-write").addEventListener("click", () => setMode(false));
 $("console-mode-map").addEventListener("click", () => setMode(true));
 $("map-tidy").addEventListener("click", () => map.tidy());
+$("map-restore-previous").addEventListener("click", () => {
+  if (!map.restorePrevious()) return;
+  setMode(true);
+  status.textContent =
+    "Returned to the previous Map. Run it to recreate fit evidence for this version.";
+});
 $("map-export").addEventListener("click", () => {
   const files = map.files();
   setMode(false);
@@ -3864,6 +3892,7 @@ async function downloadProject() {
         trail,
         replay,
         memoryNow.modelAudit,
+        mapping ? map.snapshot() : null,
       );
     } catch (error) {
       if (!replay || !/60 MB reopen limit/.test(error.message)) throw error;
@@ -3879,11 +3908,12 @@ async function downloadProject() {
         trail,
         null,
         memoryNow.modelAudit,
+        mapping ? map.snapshot() : null,
       );
     }
     document.body.dataset.downloaded = String(bytes.length);
     hand(bytes, "analysis-project.zip", "application/zip");
-    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It includes entered commands, the analysis trail, ${memoryNow.modelAudit?.models?.length ? "a saved model audit, " : ""}and ${replay ? "a clean rerun you can verify after reopening" : "no clean rerun"}. ${replayNote}`;
+    status.textContent = `Downloaded analysis-project.zip with ${files.length} do-file${files.length === 1 ? "" : "s"} and all ${added.length} added file${added.length === 1 ? "" : "s"}. It includes entered commands, the analysis trail, ${mapping ? "the linked Map, " : ""}${memoryNow.modelAudit?.models?.length ? "a saved model audit, " : ""}and ${replay ? "a clean rerun you can verify after reopening" : "no clean rerun"}. ${replayNote}`;
   } catch (error) {
     status.textContent = `Project ZIP was not downloaded: ${error.message} Your files are still listed in Data; download them individually there.`;
   }
@@ -3898,6 +3928,7 @@ let openedReplay = null,
   openedReplayScripts = [],
   openedReplayHistory = "",
   openedModelAudit = null,
+  openedMap = null,
   replayCheck = null;
 function showSavedModelAudit(snapshot) {
   const details = $("console-saved-model-audit"),
@@ -4270,6 +4301,7 @@ async function openProjectBytes(bytes) {
       actionHistory,
       replay,
       savedModelAudit,
+      savedMap,
       engineVersion,
     } = readProjectZip(bytes);
     if (isRunning) await whenIdle();
@@ -4309,6 +4341,7 @@ async function openProjectBytes(bytes) {
     openedReplayScripts = scripts;
     openedReplayHistory = enteredCommands;
     openedModelAudit = savedModelAudit;
+    openedMap = savedMap;
     showSavedModelAudit(savedModelAudit);
     verifyProject.hidden = !replay;
     showTrail(actionHistory);
@@ -4319,7 +4352,7 @@ async function openProjectBytes(bytes) {
         ? `Entered commands are in ${added.names.at(-1)}; review them before rerunning.`
         : "Entered commands remain in the ZIP but exceed the editor limit."
       : "";
-    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${actionHistory ? "The saved analysis trail is available below." : ""} ${savedModelAudit ? "The saved model audit is available below as a read-only snapshot." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
+    status.textContent = `Opened ${added.names.join(", ")} from a project made with Econometrics Kit ${engineVersion ?? "an unknown version"}. ${replay ? "Choose Verify clean rerun in Project to check the recorded analysis in a separate interpreter." : "Run the do-file to recreate results."} ${savedMap ? "The linked Map can be opened separately; rerun it for fit-time details." : ""} ${actionHistory ? "The saved analysis trail is available below." : ""} ${savedModelAudit ? "The saved model audit is available below as a read-only snapshot." : ""} ${historyNote} ${[...fileNotes, ...added.notes].join(" ")}`;
     if (added.names.length) {
       const hasLabDrafts = scripts.some(
         (script) => script.name === "lab-editor-drafts.do",
@@ -4327,8 +4360,9 @@ async function openProjectBytes(bytes) {
       $("console-project-arrival-title").textContent =
         `Project imported: ${added.names[0]}`;
       $("console-project-arrival-note").textContent = replay
-        ? "This project includes saved results as a read-only snapshot. Verify a clean rerun before using them as live results."
-        : `Your project files and do-file are open, but the analysis commands have not run. Review the do-file, then run it to recreate results.${hasLabDrafts ? " Saved step edits are in lab-editor-drafts.do; review them separately. They will not run with this do-file." : ""}`;
+        ? `This project includes saved results as a read-only snapshot. Verify a clean rerun before using them as live results.${savedMap ? " Open its linked Map to review or edit the steps." : ""}`
+        : `Your project files and do-file are open, but the analysis commands have not run. Review the do-file, then run it to recreate results.${savedMap ? " Its linked Map is available to open separately." : ""}${hasLabDrafts ? " Saved step edits are in lab-editor-drafts.do; review them separately. They will not run with this do-file." : ""}`;
+      $("console-project-open-map").hidden = !savedMap;
       const next = $("console-project-next");
       next.dataset.action = replay ? "verify" : "run";
       if (hasLabDrafts) next.dataset.runName = added.names[0];
@@ -4359,13 +4393,31 @@ $("console-project-next").addEventListener("click", (event) => {
   }
   $("console-project-arrival").hidden = true;
   if (action === "verify") verifyProject.click();
-  else if (action === "run") run.click();
+  else if (action === "run" || action === "run-map") run.click();
 });
 $("console-project-review").addEventListener("click", () => {
   jumpToArea("console-editor");
 });
 $("console-project-inspect-data").addEventListener("click", () => {
   $("console-data-overview").click();
+});
+$("console-project-open-map").addEventListener("click", () => {
+  if (!openedMap || !map.load(openedMap)) {
+    status.textContent =
+      "The saved Map could not be opened. The current Map is unchanged.";
+    return;
+  }
+  setMode(true);
+  $("console-project-open-map").hidden = true;
+  const next = $("console-project-next");
+  if (next.dataset.action === "run") {
+    next.dataset.action = "run-map";
+    next.textContent = "Run saved Map";
+  }
+  $("console-project-arrival-note").textContent = openedReplay
+    ? "The linked Map is open. Verify the recorded analysis separately, or run this Map to recreate its fit-time details. The previous Map is available from More."
+    : "The linked Map is open. Run it to recreate results and fit-time details. The previous Map is available from More.";
+  status.textContent = `The project's linked Map is open. Your previous Map is available from More${map.previousDurable() ? " after reopening" : " for this visit"}. Run this Map to recreate fit-time results and diagnostics.`;
 });
 $("console-project-file").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];

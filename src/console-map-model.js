@@ -529,16 +529,25 @@ export function build(tree) {
 }
 /** Checks a map read from storage; null when it is not one. */
 export function restore(saved) {
-  if (!saved || !Array.isArray(saved.steps) || saved.steps.length > 200)
+  if (
+    !saved ||
+    !Array.isArray(saved.steps) ||
+    !saved.steps.length ||
+    saved.steps.length > 200
+  )
     return null;
   const ids = new Set(saved.steps.map((step) => step?.id));
+  if (ids.size !== saved.steps.length) return null;
   const sound = saved.steps.every(
     (step) =>
       step &&
-      Number.isInteger(step.id) &&
-      KINDS[step.kind] &&
+      Number.isSafeInteger(step.id) &&
+      step.id > 0 &&
+      typeof step.kind === "string" &&
+      Object.hasOwn(KINDS, step.kind) &&
       step.fields &&
       typeof step.fields === "object" &&
+      !Array.isArray(step.fields) &&
       (step.parent === null || (ids.has(step.parent) && step.parent < step.id)),
   );
   if (!sound || saved.steps.filter((s) => s.parent === null).length !== 1)

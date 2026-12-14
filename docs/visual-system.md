@@ -114,10 +114,21 @@ sample comparison can open its fit's plot directly, even if it was not in the
 ordinary plotted subset. View current row resolves its identity against the
 data now in memory and says when the row is gone; current values may differ.
 The SVG can be downloaded. Map diagnostics share the same session limits as
-the sample snapshots and are not included in the portable project ZIP. A
-rerun recreates them; editing an upstream step retires them. The plotted
+the sample snapshots and are not included in the portable project ZIP. When
+downloaded from Map, the ZIP now includes its linked steps and layout beside
+the generated do-files. Opening the ZIP leaves the current browser Map alone;
+Open saved Map loads those steps and keeps the previous Map available from More.
+The reopened Map has no live results until it runs. A rerun recreates its
+diagnostics; editing an upstream step retires them. The plotted
 residual is an observation-level outcome difference, not a test of model
 validity or causal identification.
+
+The Project card states separately whether Map steps are saved in this browser.
+When browser storage fails, it directs the user to download a Map project ZIP;
+a previous Map kept only in the tab is described as available for this visit.
+The ZIP preserves the Map definition and generated scripts but does not claim
+to preserve live fit objects or point-level diagnostics. If a clean rerun plan
+is included, it must be verified after opening.
 
 For estimators with a fit-time exclusion mask, Map also draws a row-survival
 trace. Each stage shows the number removed and the number remaining. Selecting

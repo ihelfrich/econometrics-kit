@@ -29,6 +29,7 @@ import {
 import { mountDiagnosticPlot } from "./console-diagnostic-plot.js";
 
 const KEY = "stataverse:console:map:v1",
+  BACKUP_KEY = "econometrics-kit:console:previous-map:v1",
   VIEW_KEY = "econometrics-kit:console:map-view:v1",
   WIDTH = 252,
   ACROSS = 64,
@@ -63,6 +64,7 @@ export function mountMap({
   downloadDiagnostic = () => {},
   forgetSample = async () => {},
   clearSamples = async () => {},
+  onSaveState = () => {},
   pointed = () => {},
 }) {
   let map = null,
@@ -216,19 +218,64 @@ export function mountMap({
     fits = new Map(),
     fitRows = new Map(),
     paths = new Map();
+  let previousMap = null,
+    previousDurable = false,
+    mapReadFailed = false;
   try {
     map = restore(JSON.parse(localStorage.getItem(KEY)));
   } catch {
     map = null;
+    mapReadFailed = true;
   }
+  try {
+    previousMap = restore(JSON.parse(localStorage.getItem(BACKUP_KEY)));
+    previousDurable = !!previousMap;
+  } catch {
+    // An old backup must not discard the current Map.
+  }
+  const loadedMap = !!map;
   map ??= build(STARTERS[0].tree);
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(map));
+      onSaveState(true);
+      return true;
     } catch {
-      // The map then lasts for this visit only.
+      onSaveState(false);
+      return false;
     }
   };
+  const keepPrevious = () => {
+    previousMap = restore(map);
+    previousDurable = false;
+    try {
+      localStorage.setItem(BACKUP_KEY, JSON.stringify(previousMap));
+      previousDurable = true;
+    } catch {
+      // Return to the previous Map remains available in this tab.
+    }
+  };
+  const replaceMap = (saved) => {
+    const restored = restore(saved);
+    if (!restored) return false;
+    keepPrevious();
+    map = restored;
+    selected = null;
+    laidOut = false;
+    storedView = null;
+    scale = 1;
+    states.clear();
+    results.clear();
+    fits.clear();
+    fitRows.clear();
+    open.clear();
+    void clearSamples().catch(() => {});
+    save();
+    known = [];
+    draw();
+    return true;
+  };
+  onSaveState(mapReadFailed ? false : loadedMap ? true : null);
 
   // ----- where each card sits -----
   function arrange() {
@@ -1466,6 +1513,14 @@ export function mountMap({
   return {
     draw,
     captureFitRows,
+    snapshot: () => restore(map),
+    load: replaceMap,
+    hasPrevious: () => !!previousMap,
+    previousDurable: () => previousDurable,
+    restorePrevious() {
+      if (!previousMap) return false;
+      return replaceMap(previousMap);
+    },
     /** Whether hover may move the light, as in hover() above. */
     hovering: () => !parked,
     files: () =>

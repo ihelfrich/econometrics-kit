@@ -255,7 +255,8 @@
 #console-status[data-state="error"]::before {
   background: var(--red);
 }
-#console-save-state[data-state="error"] {
+#console-save-state[data-state="error"],
+#map-save-state[data-state="error"] {
   color: var(--red);
   font-weight: 600;
 }
@@ -3135,7 +3136,8 @@ button.console-session-step:focus-visible,
   background-image: radial-gradient(#c9cdd1 0.7px, transparent 0.7px);
   background-size: 7px 7px;
 }
-#console-save-state {
+#console-save-state,
+#map-save-state {
   max-width: 58ch;
   margin: 2px 0 0;
   color: var(--muted);
