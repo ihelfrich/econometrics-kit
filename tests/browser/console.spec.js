@@ -2151,6 +2151,24 @@ test("the map builds do-files from linked steps and runs them step by step", asy
   await expect(evidence.locator(".map-fit-comparison")).toContainText(
     "480 shared source rows · 0 only in this fit · 0 only in the other fit",
   );
+  await expect(evidence.locator(".map-comparison-sample-note")).toContainText(
+    "same source rows",
+  );
+  await expect(
+    evidence.locator(".map-comparison-assumptions > div"),
+  ).toHaveCount(2);
+  await expect(evidence.locator(".map-comparison-term")).not.toHaveCount(0);
+  await expect(evidence.locator(".map-comparison-chart")).not.toHaveCount(0);
+  await expect(evidence.locator(".map-comparison-value").first()).toContainText(
+    "This fit:",
+  );
+  await expect(page.locator('.map-step[data-kind="model"]').last()).toHaveClass(
+    /is-compared/,
+  );
+  await expect(page.locator(".map-overview-node.is-compared")).toHaveAttribute(
+    "aria-label",
+    /comparison fit/,
+  );
   await evidence.locator(".map-fit-full-audit").click();
   await expect(page.locator("#drawer-models")).toHaveAttribute("open", "");
 
@@ -2377,6 +2395,11 @@ test("a reopened Map shows read-only fit summaries until an edit or rerun", asyn
   await expect(inspector.locator(".map-fit-comparison")).toContainText(
     "Individual overlap is unavailable",
   );
+  await expect(inspector.locator(".map-comparison-sample-note")).toContainText(
+    "counts alone cannot establish",
+  );
+  await expect(inspector.locator(".map-comparison-term")).not.toHaveCount(0);
+  await expect(models.last()).toHaveClass(/is-compared/);
   await expect(inspector.locator(".map-fit-diagnostics")).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   if (await inspector.evaluate((node) => node.matches(":modal")))

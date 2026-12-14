@@ -118,6 +118,50 @@ test("Map comparison uses fit identities and respects coefficient scales", () =>
   );
 });
 
+test("Map comparison carries each fit's intervals and like-for-like fit measures", () => {
+  const left = {
+    outcome: "y",
+    coefficientScale: "outcome units",
+    covariance: "clustered",
+    clusters: 4,
+    reference: "t(3)",
+    fit: { rSquared: 0.4, rootMse: 2 },
+    coefficients: [
+      {
+        term: "treatment",
+        status: "estimated",
+        estimate: 2,
+        interval: { lower: 0.5, upper: 3.5 },
+      },
+    ],
+  };
+  const right = {
+    ...left,
+    clusters: 5,
+    fit: { rSquared: 0.5, rootMse: null },
+    coefficients: [
+      {
+        term: "treatment",
+        status: "estimated",
+        estimate: 3,
+        interval: { lower: 4, upper: 2 },
+      },
+    ],
+  };
+  const compared = compareMapFits(left, right);
+  assert.deepEqual(compared.coefficientRows, [
+    {
+      term: "treatment",
+      left: { estimate: 2, interval: { lower: 0.5, upper: 3.5 } },
+      right: { estimate: 3, interval: null },
+    },
+  ]);
+  assert.deepEqual(compared.fitMeasures, [
+    { key: "rSquared", label: "R²", left: 0.4, right: 0.5 },
+  ]);
+  assert.equal(compared.inferenceChanged, true);
+});
+
 test("portable Map evidence is tied to exact model steps and labels truncated coefficients", () => {
   const map = build([
     "data",
