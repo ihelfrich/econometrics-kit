@@ -212,19 +212,31 @@ function ask(message, progress, stream, { kept = true } = {}) {
                     ? local.sampleExclusions(message.request)
                     : message.kind === "sample-route-rows"
                       ? local.sampleRouteRows(message.request)
-                      : message.kind === "pair-sample-rows"
-                        ? local.pairSampleRows(message.request)
-                        : message.kind === "model-diagnostic-rows"
-                          ? local.modelDiagnosticRows(message.request)
-                          : message.kind === "model-diagnostic-point"
-                            ? local.modelDiagnosticPoint(message.request)
-                            : message.kind === "export"
-                              ? local.exportData(
-                                  message.canonical ? new Date(0) : undefined,
-                                )
-                              : message.kind === "read"
-                                ? { file: local.readFile(message.name) }
-                                : local.reset(message.dataset),
+                      : message.kind === "map-sample-capture"
+                        ? local.captureMapSample(message.request)
+                        : message.kind === "map-sample-compare"
+                          ? local.compareMapSamples(message.request)
+                          : message.kind === "map-sample-forget"
+                            ? local.forgetMapSample(message.request)
+                            : message.kind === "map-sample-clear"
+                              ? local.clearMapSamples()
+                              : message.kind === "pair-sample-rows"
+                                ? local.pairSampleRows(message.request)
+                                : message.kind === "model-diagnostic-rows"
+                                  ? local.modelDiagnosticRows(message.request)
+                                  : message.kind === "model-diagnostic-point"
+                                    ? local.modelDiagnosticPoint(
+                                        message.request,
+                                      )
+                                    : message.kind === "export"
+                                      ? local.exportData(
+                                          message.canonical
+                                            ? new Date(0)
+                                            : undefined,
+                                        )
+                                      : message.kind === "read"
+                                        ? { file: local.readFile(message.name) }
+                                        : local.reset(message.dataset),
       ).then((reply) => recordRunOutcome(message, reply));
     } catch (error) {
       return Promise.reject(error);
@@ -3530,7 +3542,10 @@ const map = mountMap({
     render: recordNode,
     colour: (text) => highlight(text, COMMANDS),
     openModels: jumpToModels,
-    sampleRows: (request) => ask({ kind: "sample-route-rows", request }),
+    captureSample: (request) => ask({ kind: "map-sample-capture", request }),
+    compareSamples: (request) => ask({ kind: "map-sample-compare", request }),
+    forgetSample: (request) => ask({ kind: "map-sample-forget", request }),
+    clearSamples: () => ask({ kind: "map-sample-clear" }),
     // A card lights what it printed in the Results window.
     pointed(id, on) {
       for (const block of output.querySelectorAll(".console-record[data-step]"))

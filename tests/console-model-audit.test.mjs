@@ -3,6 +3,65 @@ import test from "node:test";
 import { createConsoleSession } from "../src/console-session.js";
 import { modelAudit } from "../src/console-model-audit.js";
 
+test("Map compares two unstored fit-time samples after data are sorted", () => {
+  const session = createConsoleSession();
+  const first = session.run(`clear
+set obs 8
+generate x = _n
+generate y = 2*x
+generate z = x
+replace z = . in 7
+quietly regress y x`);
+  assert.equal(first.rc, 0);
+  const broad = session.captureMapSample({
+    modelIndex: 0,
+    modelName: "Current",
+  });
+  assert.deepEqual([broad.total, broad.used], [8, 8]);
+  assert.ok(broad.token);
+  assert.equal(session.run("gsort -x\nquietly regress y x z if _n<=7").rc, 0);
+  const narrow = session.captureMapSample({
+    modelIndex: 0,
+    modelName: "Current",
+  });
+  assert.deepEqual([narrow.total, narrow.used], [8, 6]);
+  const comparison = session.compareMapSamples({
+    leftToken: broad.token,
+    rightToken: narrow.token,
+  });
+  assert.deepEqual(comparison, {
+    shared: 6,
+    onlyLeft: {
+      total: 2,
+      rows: [
+        {
+          fitObservation: 1,
+          reason: "outside this command's if, in, or by selection",
+        },
+        { fitObservation: 7, reason: "missing outcome or predictor value" },
+      ],
+    },
+    onlyRight: { total: 0, rows: [] },
+  });
+  assert.equal(session.run("drop in 1").rc, 0);
+  assert.deepEqual(
+    session.compareMapSamples({
+      leftToken: broad.token,
+      rightToken: narrow.token,
+    }),
+    comparison,
+  );
+  session.forgetMapSample({ token: broad.token });
+  assert.throws(
+    () =>
+      session.compareMapSamples({
+        leftToken: broad.token,
+        rightToken: narrow.token,
+      }),
+    /rerun the Map/,
+  );
+});
+
 test("OLS conditional variation matches independent weighted projections and stays with the fit", () => {
   // R reference: weighted.mean, then lm(x ~ z, weights=w) and lm(z ~ x,
   // weights=w), each on these 24 rows. aw, pw, and fw share this fitted

@@ -2278,6 +2278,22 @@ test("Map sample trace keeps fit-time excluded observations after a later fit", 
   await expect(inspector.locator(".map-fit-sample")).toContainText(
     "468 of 480 source rows used at fit",
   );
+  await expect(inspector.locator(".map-fit-comparison")).toContainText(
+    "468 shared source rows · 0 only in this fit · 12 only in the other fit",
+  );
+  await inspector.locator(".map-sample-differences summary").click();
+  await expect(inspector.locator(".map-sample-differences")).toContainText(
+    "Other fit only · 12",
+  );
+  await expect(inspector.locator(".map-sample-differences")).toContainText(
+    "Fit-time observation 1 · missing outcome or predictor value",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const stage = inspector.locator(".map-sample-stage").first();
   await expect(stage).toContainText("12 removed");
   await stage.click();

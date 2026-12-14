@@ -2121,6 +2121,46 @@
 .map-fit-comparison p {
   margin: 7px 0;
 }
+.map-sample-overlap-bar {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  margin: 10px 0;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+}
+.map-sample-overlap-left {
+  background: var(--accent);
+}
+.map-sample-overlap-shared {
+  background: var(--analysis);
+}
+.map-sample-overlap-right {
+  background: var(--signal-cyan);
+}
+.map-sample-differences {
+  margin: 10px 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.map-sample-differences summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.map-sample-difference-group h6 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+.map-sample-difference-group ol {
+  margin: 3px 0 8px;
+  padding-left: 23px;
+}
+.map-sample-difference-group li {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
 .map-fit-caution {
   color: var(--muted);
   font-size: 12px;

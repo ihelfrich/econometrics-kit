@@ -17,6 +17,8 @@ import { changed } from "./runtime/data-commands.js";
 import { coefficientSpace, stripeName } from "./runtime/estimation.js";
 import { plainText } from "./runtime/files.js";
 import {
+  captureMapSample,
+  compareCapturedMapSamples,
   modelAudit,
   modelDiagnosticPoint,
   modelDiagnosticRows,
@@ -68,6 +70,7 @@ export function createConsoleSession() {
     // it is made again.
     stamp = 0,
     view = null;
+  const mapSamples = new Map();
   // Files the student added stay available when the session is cleared.
   const added = new Map();
   // A text file is kept as text, or as its bytes with the text decoded from
@@ -112,6 +115,7 @@ export function createConsoleSession() {
   });
   const reset = (dataset = "") => {
     logs.clear();
+    mapSamples.clear();
     session = new Session();
     stamp++;
     interactive = session.frame();
@@ -135,6 +139,37 @@ export function createConsoleSession() {
   reset();
   return {
     reset,
+    clearMapSamples() {
+      mapSamples.clear();
+      return {};
+    },
+    forgetMapSample({ token }) {
+      mapSamples.delete(token);
+      return {};
+    },
+    captureMapSample(request) {
+      const { route, held } = captureMapSample(session, request);
+      let token = null;
+      const retainedRows = [...mapSamples.values()].reduce(
+        (total, sample) => total + sample.ids.length,
+        0,
+      );
+      if (
+        held &&
+        mapSamples.size < 24 &&
+        retainedRows + held.ids.length <= 400_000
+      ) {
+        token = crypto.randomUUID();
+        mapSamples.set(token, held);
+      }
+      return { ...route, token };
+    },
+    compareMapSamples({ leftToken, rightToken }) {
+      return compareCapturedMapSamples(
+        mapSamples.get(leftToken),
+        mapSamples.get(rightToken),
+      );
+    },
     sampleExclusions(request) {
       return sampleExclusions(session, request);
     },

@@ -19,6 +19,13 @@ async function answer(data) {
     return session.sampleExclusions(data.request);
   if (kind === "sample-route-rows")
     return session.sampleRouteRows(data.request);
+  if (kind === "map-sample-capture")
+    return session.captureMapSample(data.request);
+  if (kind === "map-sample-compare")
+    return session.compareMapSamples(data.request);
+  if (kind === "map-sample-forget")
+    return session.forgetMapSample(data.request);
+  if (kind === "map-sample-clear") return session.clearMapSamples();
   if (kind === "pair-sample-rows") return session.pairSampleRows(data.request);
   if (kind === "model-diagnostic-rows")
     return session.modelDiagnosticRows(data.request);
