@@ -5,7 +5,7 @@ const LEGACY_BASE = ["/STATAverse/", "/learn/stata/"].find(
   (base) => base === REGISTERED_PATH,
 );
 const LEGACY_SCOPE = Boolean(LEGACY_BASE);
-const CACHE_NAME = CACHE_PREFIX + "v52";
+const CACHE_NAME = CACHE_PREFIX + "v53";
 const CORE_ASSETS = [
   "index.html",
   "Learn/",
@@ -18,6 +18,7 @@ const CORE_ASSETS = [
   "assets/css/project-lab.css",
   "assets/css/iv.css",
   "assets/js/iv-lab.js",
+  "assets/js/iv-project-ui.js",
   "assets/js/iv-investigation-ui.js",
   "MethodLab/",
   "assets/css/method-lab.css",

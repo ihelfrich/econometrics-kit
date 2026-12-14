@@ -22,9 +22,13 @@ test("design board tracks choices and returns focus to each control", async ({
 }) => {
   await page.goto("/MethodLab/");
   await expect(page.locator("#method-progress")).toHaveText("0 / 4 chosen");
-  if (!(await page.getByRole("button", { name: "Choose Outcome" }).isVisible()))
+  if (
+    !(await page
+      .getByRole("button", { name: /Outcome Choose an outcome/ })
+      .isVisible())
+  )
     await page.locator("#method-preview > summary").click();
-  await page.getByRole("button", { name: "Choose Outcome" }).click();
+  await page.getByRole("button", { name: /Outcome Choose an outcome/ }).click();
   await expect(page.locator("#method-outcome")).toBeFocused();
   await page.locator("#method-outcome").selectOption("continuous");
   await expect(page.locator("#method-progress")).toHaveText("1 / 4 chosen");
@@ -36,7 +40,7 @@ test("design board tracks choices and returns focus to each control", async ({
     "Continuous outcome",
   );
   await page
-    .getByRole("button", { name: "Change Outcome: Continuous outcome" })
+    .getByRole("button", { name: /Outcome Continuous outcome/ })
     .click();
   await expect(page.locator("#method-outcome")).toBeFocused();
   await select(page, { outcome: "continuous" });
@@ -58,18 +62,14 @@ test("the phone board opens without losing the first control or page width", asy
   await expect(page.locator("#method-outcome")).toBeVisible();
   await board.locator("summary").click();
   await expect(board).toHaveAttribute("open");
-  await page
-    .getByRole("button", { name: "Choose Purpose and proposed design" })
-    .click();
+  await page.getByRole("button", { name: /Design Choose a purpose/ }).click();
   await expect(page.locator("#method-design")).toBeFocused();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  const audit = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-    .analyze();
+  const audit = await new AxeBuilder({ page }).analyze();
   expect(audit.violations.map((v) => v.id)).toEqual([]);
 });
 
@@ -194,9 +194,7 @@ test("the method comparison remains accessible with expanded syntax on desktop a
   await expect(page.locator("#method-card-panelCount code")).toContainText(
     "poisson y x1 x2 i.id i.time, vce(cluster cluster_id)",
   );
-  const audit = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-    .analyze();
+  const audit = await new AxeBuilder({ page }).analyze();
   expect(
     audit.violations.map((v) => ({
       id: v.id,

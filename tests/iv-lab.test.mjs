@@ -12,6 +12,9 @@ import {
   inConfidenceSet,
   ivDoFile,
 } from "../src/labs/iv-model.js";
+import { ivProjectBytes } from "../src/labs/iv-project.js";
+import { readProjectZip } from "../src/console-project.js";
+import { createConsoleSession } from "../src/console-session.js";
 const close = (a, b, tol = 1e-9) =>
   assert.ok(
     Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b)),
@@ -172,4 +175,49 @@ test("export distinguishes correct covariance, the deliberate mistake and option
   assert.match(text, /generate double ar_outcome = y - \(1.5\)\*x/);
   assert.match(text, /\* estat weakrobust, ar ci/);
   assert.match(text, /incorrect second-stage standard errors/);
+});
+test("each IV scenario transfers its exact sample and small-sample inference into Console", () => {
+  const cases = JSON.parse(
+    fs.readFileSync(new URL("fixtures/iv-lab/cases.json", import.meta.url)),
+  );
+  for (const entry of cases) {
+    const sample = ivSample(entry.options);
+    const project = readProjectZip(ivProjectBytes(sample, entry.candidate));
+    assert.deepEqual(
+      project.scripts.map((file) => file.name),
+      ["analysis.do"],
+    );
+    assert.deepEqual(
+      project.files.map((file) => file.name),
+      ["iv-sample.csv", "settings.json"],
+    );
+    assert.deepEqual(
+      JSON.parse(new TextDecoder().decode(project.files[1].data)),
+      {
+        version: 1,
+        source: "Econometrics Kit synthetic IV lab",
+        parameters: sample.parameters,
+        candidate: entry.candidate,
+        sampleRows: sample.n,
+      },
+    );
+    const session = createConsoleSession();
+    for (const file of project.files) session.addFile(file.name, file.data);
+    const result = session.run(project.scripts[0].text);
+    assert.equal(result.rc, 0, entry.id);
+    const iv = result.memory.modelAudit.models.find(
+      (model) => model.command === "ivregress",
+    );
+    const x = iv.coefficients.find((term) => term.term === "x");
+    close(x.estimate, sample.iv.b, 1e-9);
+    close(x.standardError, sample.iv.se, 1e-9);
+    const estimate = result.output.find((line) =>
+      line.command.startsWith("ivregress 2sls"),
+    );
+    assert.match(estimate.lines.join("\n"), /F\(\s*1,\s*\d+\)/);
+    assert.match(estimate.lines.join("\n"), /P>\|t\|/);
+    const restored = session.run("estimates restore correct_iv\nlincom x");
+    assert.equal(restored.rc, 0, entry.id);
+    assert.match(restored.output.at(-1).lines.join("\n"), /P>\|t\|/);
+  }
 });
