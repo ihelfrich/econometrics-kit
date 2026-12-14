@@ -44,7 +44,10 @@ test("Data lab sends the selected merge and reshape into runnable Console projec
   expect(accessibility.violations).toEqual([]);
 });
 
-test("a Data project remains downloadable offline after its project module was cached", async ({ page, context }) => {
+test("a Data project remains downloadable offline after its project module was cached", async ({
+  page,
+  context,
+}) => {
   await page.goto("/Labs/Data/");
   await page.evaluate(() => navigator.serviceWorker.ready);
   const first = page.waitForEvent("download");
@@ -55,7 +58,9 @@ test("a Data project remains downloadable offline after its project module was c
   await page.reload();
   const offline = page.waitForEvent("download");
   await page.locator("#download-data-console").click();
-  expect((await offline).suggestedFilename()).toBe("econometrics-kit-data-console.zip");
+  expect((await offline).suggestedFilename()).toBe(
+    "econometrics-kit-data-console.zip",
+  );
   await context.setOffline(false);
 });
 
