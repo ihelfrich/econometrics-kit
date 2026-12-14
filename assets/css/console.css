@@ -4897,3 +4897,116 @@ button.console-session-step:hover {
     white-space: nowrap;
   }
 }
+
+/* Workbench: keep the analysis controls visible without a second hero row. */
+.console-layout {
+  padding-top: 12px;
+  row-gap: 12px;
+}
+.console-heading {
+  min-height: 64px;
+  padding: 12px 20px;
+  align-items: center;
+  border-width: 1px;
+  box-shadow: 4px 4px 0 var(--flash);
+}
+.console-heading h1 {
+  font-size: clamp(25px, 2.2vw, 31px);
+  letter-spacing: -0.9px;
+}
+.console-heading > p {
+  font-size: 13px;
+}
+.console-session-strip {
+  gap: 0;
+  padding-top: 0;
+  border: 1px solid var(--ink);
+  background: var(--white);
+}
+.console-session-step {
+  min-height: 64px;
+  padding: 7px 12px;
+  border: 0;
+  border-left: 5px solid var(--flash);
+  border-radius: 0;
+  background: transparent;
+}
+.console-session-step + .console-session-step {
+  border-left: 1px solid var(--line);
+}
+.console-session-step:first-child,
+.console-session-step:first-child[data-state="ready"] {
+  border-top-color: transparent;
+}
+.console-session-step:nth-child(2),
+.console-session-step:nth-child(2)[data-state="ready"] {
+  border-top-color: transparent;
+  box-shadow: inset 5px 0 0 var(--signal-cyan);
+}
+.console-session-project {
+  border-top-color: transparent;
+  box-shadow: inset 5px 0 0 var(--accent);
+  background-image: none;
+}
+.console-session-step strong {
+  font-size: 13px;
+}
+.console-session-project .quiet-button {
+  min-height: 36px;
+  margin-top: 2px;
+  padding: 3px 8px;
+}
+button.console-session-step:hover {
+  transform: none;
+  box-shadow: inset 5px 0 0 var(--accent);
+}
+.console-empty-state {
+  top: 22px;
+  left: 22px;
+  width: min(calc(100% - 44px), 445px);
+  padding: 18px 20px;
+  transform: none;
+  box-shadow: 4px 4px 0 var(--flash);
+}
+.console-empty-state h3 {
+  font-size: clamp(19px, 2vw, 23px);
+}
+.console-empty-intro {
+  margin-bottom: 12px;
+}
+.console-empty-state button {
+  margin-top: 0;
+}
+@media (max-width: 900px) {
+  .console-session-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .console-session-project {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 600px) {
+  .console-heading {
+    min-height: 0;
+    padding: 11px 14px;
+    box-shadow: 3px 3px 0 var(--flash);
+  }
+  .console-heading h1 {
+    font-size: 27px;
+  }
+  .console-session-step {
+    min-height: 58px;
+    padding: 6px 9px;
+  }
+  .console-empty-state {
+    top: 13px;
+    left: 13px;
+    width: calc(100% - 26px);
+    padding: 14px 15px;
+  }
+  #console-output:empty {
+    height: 230px;
+  }
+}
