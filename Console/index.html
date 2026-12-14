@@ -72,6 +72,7 @@
         <div class="console-session-step console-session-project">
           <span class="console-session-step-number">03 / PROJECT</span>
           <p id="console-save-state" role="status" aria-live="polite"></p>
+          <p id="map-save-state" role="status" aria-live="polite" hidden></p>
           <button
             type="button"
             class="quiet-button"
@@ -113,6 +114,14 @@
             id="console-project-inspect-data"
           >
             Inspect data
+          </button>
+          <button
+            type="button"
+            class="quiet-button"
+            id="console-project-open-map"
+            hidden
+          >
+            Open saved Map
           </button>
         </div>
       </section>
@@ -217,6 +226,9 @@
                 <h3>Map</h3>
                 <button type="button" id="map-export">Open as do-files</button>
                 <button type="button" id="map-tidy">Tidy the layout</button>
+                <button type="button" id="map-restore-previous" hidden>
+                  Return to previous Map
+                </button>
               </div>
               <div class="console-menu-group">
                 <h3>Project</h3>

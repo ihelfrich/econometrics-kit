@@ -23,6 +23,10 @@ import {
   projectZip,
   readProjectZip,
 } from "../src/console-project.js";
+import {
+  build as buildMap,
+  files as mapFiles,
+} from "../src/console-map-model.js";
 
 test("an exported project reopens with original commands and referenced data", () => {
   const csv = new TextEncoder().encode(
@@ -52,6 +56,7 @@ test("an exported project reopens with original commands and referenced data", (
   assert.equal(reopened.actionHistory, null);
   assert.equal(reopened.replay, null);
   assert.equal(reopened.savedModelAudit, null);
+  assert.equal(reopened.savedMap, null);
   const broken = archive.slice();
   broken[80] ^= 1;
   assert.throws(() => readProjectZip(broken), /checksum|complete|directory/);
@@ -63,6 +68,97 @@ test("an exported project reopens with original commands and referenced data", (
       ),
     /unsafe or duplicate name/,
   );
+});
+
+test("project ZIP preserves linked Map steps and rejects a Map that disagrees with its do-files", () => {
+  const map = buildMap([
+    "data",
+    { dataset: "schools" },
+    [
+      "model",
+      {
+        command: "regress",
+        outcome: "posttest",
+        predictors: "treated pretest",
+        options: "vce(cluster school)",
+      },
+    ],
+  ]);
+  map.steps[1].x = 372;
+  map.steps[1].y = 45;
+  const scripts = mapFiles(map).map((file) => ({
+    name: file.name,
+    text: file.lines.map((line) => line.text).join("\n") + "\n",
+  }));
+  const archive = projectZip(
+    scripts,
+    [],
+    new Date("2026-12-14T12:00:00Z"),
+    "",
+    "",
+    null,
+    null,
+    null,
+    map,
+  );
+  const reopened = readProjectZip(archive);
+  assert.deepEqual(reopened.savedMap.steps, map.steps);
+  assert.ok(unzip(archive).has("analysis-project/session/map.json"));
+  assert.match(
+    new TextDecoder().decode(unzip(archive).get("analysis-project/README.txt")),
+    /ZIP keeps the linked Map steps and layout/,
+  );
+  assert.throws(
+    () =>
+      projectZip(
+        [{ name: "main.do", text: "display 1\n" }],
+        [],
+        new Date(),
+        "",
+        "",
+        null,
+        null,
+        null,
+        map,
+      ),
+    /Map and its do-files disagree/,
+  );
+  const archiveFiles = unzip(archive),
+    alteredMap = structuredClone(map);
+  alteredMap.steps[1].fields.predictors = "treated";
+  const altered = zip(
+    [...archiveFiles].map(([name, data]) => ({
+      name,
+      data:
+        name === "analysis-project/session/map.json"
+          ? JSON.stringify({
+              format: "econometrics-kit-map",
+              formatVersion: 1,
+              map: alteredMap,
+            })
+          : data,
+    })),
+  );
+  assert.throws(
+    () => readProjectZip(altered),
+    /saved Map disagrees with the project's do-files/,
+  );
+  const invalidMap = structuredClone(map);
+  invalidMap.steps[1].kind = "__proto__";
+  const invalid = zip(
+    [...archiveFiles].map(([name, data]) => ({
+      name,
+      data:
+        name === "analysis-project/session/map.json"
+          ? JSON.stringify({
+              format: "econometrics-kit-map",
+              formatVersion: 1,
+              map: invalidMap,
+            })
+          : data,
+    })),
+  );
+  assert.throws(() => readProjectZip(invalid), /invalid linked steps/);
 });
 
 test("reopening rejects commands that disagree with the archived do-files", () => {

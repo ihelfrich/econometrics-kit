@@ -2105,6 +2105,9 @@ test("the map builds do-files from linked steps and runs them step by step", asy
   await page.goto("/Console/");
   await expect(page.locator("#console-status")).toHaveText("Ready.");
   await page.locator("#console-mode-map").click();
+  await expect(page.locator("#console-download-shortcut")).toHaveText(
+    "Download Map project ZIP",
+  );
   await expect(page.locator("#console-map")).toBeVisible();
   await expect(page.locator(".console-code")).toBeHidden();
   const steps = page.locator(".map-step"),
@@ -2231,6 +2234,90 @@ test("the map builds do-files from linked steps and runs them step by step", asy
   await expect(page.locator("#fox-says")).toContainText("r(111)");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("a Map project reopens its linked steps without replacing the previous Map or claiming live fits", async ({
+  page,
+}) => {
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  const model = page.locator('.map-step[data-kind="model"]').first();
+  await openCard(model);
+  await model.locator('[data-field="predictors"]').fill("treated pretest");
+  await expect(page.locator("#mapcode-view")).toContainText(
+    "regress posttest treated pretest, vce(cluster school)",
+  );
+  const downloadEvent = page.waitForEvent("download");
+  await menu(page, "#console-download");
+  const download = await downloadEvent;
+  const archive = await fs.readFile(await download.path());
+  expect(
+    Object.hasOwn(unzipSync(archive), "analysis-project/session/map.json"),
+  ).toBe(true);
+
+  await page.locator("#map-starter").selectOption("panel");
+  await expect(page.locator("#mapcode-view")).toContainText("sysuse firms");
+  await page.locator("#console-project-file").setInputFiles({
+    name: "analysis-project.zip",
+    mimeType: "application/zip",
+    buffer: archive,
+  });
+  await expect(page.locator("#console-project-open-map")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("stataverse:console:map:v1")).steps[0]
+          .fields.dataset,
+    ),
+  ).toBe("firms");
+  await page.locator("#console-project-open-map").click();
+  await expect(page.locator("#mapcode-view")).toContainText(
+    "regress posttest treated pretest, vce(cluster school)",
+  );
+  await expect(page.locator('.map-step[data-state="done"]')).toHaveCount(0);
+  await expect(page.locator(".map-fit-evidence")).toHaveCount(0);
+  await expect(page.locator("#console-project-next")).toHaveText(
+    "Run saved Map",
+  );
+  await page.locator("#console-project-next").click();
+  await expect(page.locator("#console-status")).toContainText(/Ran 7 commands/);
+  await expect(page.locator('.map-step[data-state="done"]')).toHaveCount(7);
+  await page.reload();
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await menu(page, "#map-restore-previous");
+  await expect(page.locator("#mapcode-view")).toContainText("sysuse firms");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("Map reports when browser storage cannot keep its steps", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "stataverse:console:map:v1")
+        throw new DOMException("Storage is full", "QuotaExceededError");
+      return write.call(this, key, value);
+    };
+  });
+  await page.goto("/Console/");
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await page.locator("#console-mode-map").click();
+  await expect(page.locator("#map-save-state")).toHaveAttribute(
+    "data-state",
+    "new",
+  );
+  const model = page.locator('.map-step[data-kind="model"]').first();
+  await openCard(model);
+  await model.locator('[data-field="predictors"]').fill("treated pretest");
+  await expect(page.locator("#map-save-state")).toHaveAttribute(
+    "data-state",
+    "error",
+  );
+  await expect(page.locator("#map-save-state")).toContainText(
+    "Download a Map project ZIP before leaving",
+  );
 });
 
 test("Map sample trace keeps fit-time excluded observations after a later fit", async ({

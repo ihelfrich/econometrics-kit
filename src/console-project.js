@@ -6,6 +6,10 @@ import { LIBRARY } from "./console-datasets.js";
 import { writeDta } from "./console-dta.js";
 import { zip } from "./console-zip.js";
 import { crc32 } from "./console-zip.js";
+import {
+  files as mapFiles,
+  restore as restoreMap,
+} from "./console-map-model.js";
 import packageInfo from "../package.json" with { type: "json" };
 
 // These are the command prefixes accepted by the Console runtime. Keep the
@@ -56,6 +60,7 @@ function readme(
   hasTrail,
   hasReplay,
   hasModelAudit,
+  hasMap,
 ) {
   const main = files.some((file) => file.name === "main.do")
     ? "main.do"
@@ -104,6 +109,9 @@ function readme(
           "  session/model-audit.json      fit-time model records and comparisons",
         ]
       : []),
+    ...(hasMap
+      ? ["  session/map.json              linked Map steps and their layout"]
+      : []),
     ...(hasResults
       ? ["  session/results.log    results from the exported session"]
       : []),
@@ -122,6 +130,9 @@ function readme(
       : "",
     hasModelAudit
       ? "The model audit is a read-only snapshot of saved fit-time records. Opening\nthe ZIP does not restore live estimates. Verify and use a clean rerun to\nrecreate them."
+      : "",
+    hasMap
+      ? "The ZIP keeps the linked Map steps and layout. After importing it in\nConsole, choose Open saved Map to work with them. Run the Map to recreate\nfit-time diagnostic details. The previous browser Map remains in More."
       : "",
     "",
     "The Console implements a documented subset of commands. It is designed",
@@ -191,6 +202,7 @@ export function projectZip(
   trail = null,
   replay = null,
   modelAudit = null,
+  mapDefinition = null,
 ) {
   if (typeof typed !== "string" || typed.includes("\0"))
     throw Error("Entered command history is not valid text.");
@@ -246,6 +258,29 @@ export function projectZip(
       name: "session/model-audit.json",
       data: JSON.stringify(savedModelAudit, null, 2),
     });
+  const savedMap = mapDefinition === null ? null : restoreMap(mapDefinition);
+  if (mapDefinition !== null && !savedMap)
+    throw Error(
+      "The Map cannot be saved because its linked steps are invalid.",
+    );
+  if (savedMap) {
+    const generated = mapFiles(savedMap).map((file) => ({
+      name: file.name,
+      text: file.lines.map((line) => line.text).join("\n") + "\n",
+    }));
+    if (JSON.stringify(generated) !== JSON.stringify(files))
+      throw Error(
+        "The Map and its do-files disagree. Download the current Map again.",
+      );
+    entries.push({
+      name: "session/map.json",
+      data: JSON.stringify({
+        format: "econometrics-kit-map",
+        formatVersion: 1,
+        map: savedMap,
+      }),
+    });
+  }
   entries.push({
     name: "session/project.json",
     data: JSON.stringify(
@@ -278,6 +313,7 @@ export function projectZip(
       !!trail?.sessions?.length,
       !!replay?.manifest,
       !!savedModelAudit,
+      !!savedMap,
     ),
   });
   const archiveEntries = entries.map((entry) => ({
@@ -520,6 +556,27 @@ export function readProjectZip(bytes) {
     )
       throw Error("The saved model audit has invalid entries.");
   }
+  let savedMap = null;
+  const mapBytes = contents.get("analysis-project/session/map.json");
+  if (mapBytes) {
+    let record;
+    try {
+      record = JSON.parse(decoder.decode(mapBytes));
+    } catch {
+      throw Error("The saved Map is unreadable.");
+    }
+    savedMap =
+      record?.format === "econometrics-kit-map" && record.formatVersion === 1
+        ? restoreMap(record.map)
+        : null;
+    if (!savedMap) throw Error("The saved Map has invalid linked steps.");
+    const generated = mapFiles(savedMap).map((file) => ({
+      name: file.name,
+      text: file.lines.map((line) => line.text).join("\n") + "\n",
+    }));
+    if (JSON.stringify(generated) !== JSON.stringify(scripts))
+      throw Error("The saved Map disagrees with the project's do-files.");
+  }
   return {
     scripts,
     files,
@@ -527,6 +584,7 @@ export function readProjectZip(bytes) {
     actionHistory,
     replay,
     savedModelAudit,
+    savedMap,
     engineVersion: manifest.engineVersion,
   };
 }
