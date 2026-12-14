@@ -17,7 +17,7 @@ test("a failed replace leaves the visible Console dataset unchanged", async ({
   const line = page.locator("#console-command");
   await line.fill("list x, noobs clean");
   await line.press("Enter");
-  await expect(page.locator("#console-output .console-record").last()).toContainText(
-    /0\s+0\s+0/,
-  );
+  await expect(
+    page.locator("#console-output .console-record").last(),
+  ).toContainText(/0\s+0\s+0/);
 });
