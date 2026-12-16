@@ -90,8 +90,8 @@
           <section data-panel="0" aria-labelledby="project-heading">
             <h2 id="project-heading" tabindex="-1">Project folder</h2>
             <p>
-              The project folder is statistical software’s working directory.
-              Relative paths in the do-file start here.
+              The project folder is Stata’s working directory. Relative paths in
+              the do-file start here.
             </p>
             <label for="os">Operating system</label
             ><select id="os">
@@ -151,7 +151,7 @@
             ><select id="format">
               <option value="csv">CSV / delimited text</option>
               <option value="excel">Excel (.xlsx or .xls)</option>
-              <option value="dta">statistical software (.dta)</option></select
+              <option value="dta">Stata (.dta)</option></select
             ><label for="file">Data file path</label
             ><input
               id="file"
@@ -175,8 +175,7 @@
               <label for="sheet">Worksheet name</label
               ><input id="sheet" placeholder="First worksheet if left blank" />
               <p class="field-help">
-                statistical software uses the first worksheet when this field is
-                blank.
+                Stata uses the first worksheet when this field is blank.
               </p>
             </div>
             <div data-formats="csv">
@@ -188,8 +187,7 @@
               />
               <p class="field-help">
                 Column numbers start at 1. Keep identifiers with leading zeros
-                as text. Other columns use statistical software’s type
-                detection.
+                as text. Other columns use Stata’s type detection.
               </p>
             </div>
             <details>
@@ -283,8 +281,8 @@
               ><input id="time" spellcheck="false" placeholder="year" />
               <p class="field-help">
                 The identifier–time pair must uniquely identify observations.
-                Time must be numeric and coded in statistical software’s time
-                units; convert text dates before declaring the panel.
+                Time must be integer-valued; convert text dates to Stata date
+                values before declaring the panel.
               </p>
             </div>
             <div data-role="inference">
@@ -356,7 +354,7 @@
         <aside class="builder-code" aria-labelledby="code-heading">
           <div class="code-heading">
             <div>
-              <p class="eyebrow">Generated statistical software code</p>
+              <p class="eyebrow">Generated Stata code</p>
               <h2 id="code-heading">analysis.do</h2>
             </div>
             <button type="button" id="edit-code">Edit code</button>

@@ -236,7 +236,7 @@
   {
     "id": "instrumental-variables-2sls",
     "title": "Instrumental variables (2SLS)",
-    "summary": "Estimate a 2SLS model and test instrument strength.",
+    "summary": "Estimate a 2SLS model and assess instrument strength.",
     "tags": [
       "causal",
       "iv",
