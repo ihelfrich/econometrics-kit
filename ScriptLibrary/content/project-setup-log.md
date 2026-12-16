@@ -1,5 +1,5 @@
 ## Overview
-Initialize a clean statistical software session, create folders, and start a log.
+Initialize a clean Stata session, create folders, and start a log.
 
 ## When to use
 Use at the start of every project to keep your work reproducible.

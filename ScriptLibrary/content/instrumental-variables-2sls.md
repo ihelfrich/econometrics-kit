@@ -1,8 +1,8 @@
 ## Overview
-Estimate a 2SLS model and test instrument strength.
+Estimate a 2SLS model and assess instrument strength.
 
 ## When to use
-Address endogeneity with an instrument.
+Use when a relevant instrument plausibly satisfies conditional exogeneity and exclusion. The example uses competitor_price only for illustration; it may affect sales directly and is not automatically a valid instrument.
 
 ## Inputs
 Outcome, endogenous variable, instrument, controls.
@@ -11,9 +11,9 @@ Outcome, endogenous variable, instrument, controls.
 2SLS estimates and diagnostic tests.
 
 ## Options
-- Use ivregress 2sls in statistical software.
-- Check first-stage F-stat for weak instruments.
-- Use overid tests when multiple instruments exist.
+- Use ivregress 2sls in Stata.
+- Inspect first-stage diagnostics; weak-instrument thresholds depend on the model and covariance estimator.
+- Overidentification tests require more excluded instruments than endogenous regressors; they do not prove validity.
 
 ## Script
 ```do

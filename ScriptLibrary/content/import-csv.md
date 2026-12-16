@@ -2,7 +2,7 @@
 Load a CSV file, inspect the schema, and save a working copy.
 
 ## When to use
-Bring raw CSV data into statistical software with a clear initial audit.
+Bring raw CSV data into Stata with a clear initial audit.
 
 ## Inputs
 A CSV file with a header row.
