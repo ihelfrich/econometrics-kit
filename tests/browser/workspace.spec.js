@@ -265,3 +265,27 @@ test("an import the practice tab has not yet received is restored when its notic
   expect(await stored()).toBe("Rows are students");
   await workspace.close();
 });
+test("worksheet notes are separate from workspace backup and clear", async ({
+  page,
+}) => {
+  await page.goto("/Learn/Worksheets/");
+  await page.fill("#bias-note", "Worksheet-only note");
+  await expect(page.locator(".hero-card")).toContainText(
+    "Saved work exports do not include worksheet notes",
+  );
+  await page.goto("/Workspace/");
+  await expect(page.locator(".workspace-backup")).toContainText(
+    "Worksheet notes are not included in this export or cleared here",
+  );
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export workspace" }).click();
+  const backupText = await fs.readFile(await (await waiting).path(), "utf8");
+  expect(backupText).not.toContain("Worksheet-only note");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Clear local data" }).click();
+  await expect(page.locator("#workspace-status")).toContainText(
+    "saved work cleared",
+  );
+  await page.goto("/Learn/Worksheets/");
+  await expect(page.locator("#bias-note")).toHaveValue("Worksheet-only note");
+});
