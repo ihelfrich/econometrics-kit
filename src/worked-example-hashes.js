@@ -11,6 +11,6 @@ export const WORKED_EXAMPLE_HASHES = {
   diagnostics:
     "ae919d6820811f5cda89c58ee87117e942a96756defd29e565f4a74b81343b00",
   interactions:
-    "66004e6db57158e4f1f7bf4dd0822348d9010563fc97bd41bbcbdddbf61d68a4",
+    "436aeb5b059bbfd847350619c77a4369a8f5a97d04bf8b40c9000302a70644be",
   panel: "3da529a4ed4aa42be9c31f1c028a6c3af44537db8e649dda2aae056f1ffc2452",
 };
