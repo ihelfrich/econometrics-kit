@@ -81,6 +81,12 @@ test("navigation and responsive width", async ({ page }) => {
   ).toBe(true);
   await page.getByRole("link", { name: "Regression discontinuity" }).click();
   await expect(page).toHaveURL(/#rd$/);
+  const consoleLink = page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Console", exact: true });
+  await expect(consoleLink).toHaveAttribute("href", "../../Console/");
+  await consoleLink.click();
+  await expect(page).toHaveURL(/\/Console\/$/);
 });
 test("feedback follows edits and printing respects worked-answer choices", async ({
   page,
