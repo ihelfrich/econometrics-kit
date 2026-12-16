@@ -57,31 +57,17 @@ display "{txt}  Performance = 50 + 2*Size + 3*Competition + 0.5*Size×Competitio
 display "{txt}  Note: Variables are mean-centered for interpretation"
 
 *******************************************************************************
-* PART 2: THE WRONG WAY - Interpreting interaction coefficients directly
+* PART 2: Interaction coefficients and conditional slopes
 *******************************************************************************
 
-display _n(3) "{err}═══════════════════════════════════════════════════════════════"
-display "{err}  WRONG APPROACH: Looking only at interaction coefficient"
-display "{err}═══════════════════════════════════════════════════════════════"
-
+display _n(3) "{txt}INTERACTION COEFFICIENT AND CONDITIONAL SLOPES"
 regress performance c.firm_size_c##c.comp_c
-
-local b_size = _b[firm_size_c]
-local b_comp = _b[comp_c]
-local b_int = _b[c.firm_size_c#c.comp_c]
-
-display _n "{err}Common (WRONG) interpretation:"
-display `"{err}  "The interaction term is significant (β = "' %5.3f `b_int' "{err}, p<0.05),"
-display "{err}  therefore competitive intensity significantly moderates"
-display "{err}  the firm size-performance relationship.""
-display _n "{err}STOP! This tells you almost nothing about the actual moderation!"
-
-display _n "{txt}Problems with this approach:"
-display "{txt}  1. The coefficient " %5.3f `b_int' " is NOT the moderation effect"
-display "{txt}  2. It's the CHANGE in slope per unit change in moderator"
-display "{txt}  3. Significance doesn't tell you substantive magnitude"
-display "{txt}  4. You can't see the pattern of moderation"
-display "{txt}  5. You don't know at which values the effect matters"
+display _n "{txt}In this linear model, the product-term coefficient is the change"
+display "{txt}in the firm-size slope for a one-unit increase in competition."
+display "{txt}It tests a change in slope, not whether the slope is zero at"
+display "{txt}a particular competition level. Inspect the estimate and interval."
+display "{txt}The slope at competition m is b_size + b_interaction*m."
+display "{txt}These are fitted associations; causal claims need a design."
 
 *******************************************************************************
 * PART 3: THE RIGHT WAY - Marginal effects
@@ -114,20 +100,13 @@ display "{txt}    Effect of firm size = [see dy/dx above]"
 display "{txt}  • At HIGH competition (comp = +1 SD):"
 display "{txt}    Effect of firm size = [see dy/dx above]"
 
-display _n(2) "{txt}Step 2: Test whether marginal effects differ significantly"
-display "{txt}─────────────────────────────────────────────────────────────────"
-
-display _n `"{result}* Test: Is effect at high comp different from effect at low comp?"'
-display `"{result}margins, dydx(firm_size_c) at(comp_c = (`comp_low' `comp_high'))"'
-display `"{result}marginsplot"'
-
-quietly margins, dydx(firm_size_c) at(comp_c = (`comp_low' `comp_high'))
-
-* Contrast test
-display _n `"{result}* Formal test of difference:"'
-display `"{result}margins r.comp_c, dydx(firm_size_c) contrast(atcontrast(ar.) nowald)"'
-
-display _n "{txt}This tests: Δ(effect) = effect@high - effect@low"
+display _n(2) "{txt}Step 2: Compare the high and low conditional slopes"
+display "{txt}For this linear model their difference is the product coefficient"
+display "{txt}times the difference in competition levels. Test it directly:"
+local comp_delta = `comp_high' - `comp_low'
+lincom `comp_delta'*c.firm_size_c#c.comp_c
+display "{txt}Read the estimated difference and confidence interval above."
+display "{txt}Different significance at two levels is not itself a difference test."
 
 *******************************************************************************
 * PART 4: VISUALIZATION - The most important part!
@@ -208,36 +187,18 @@ display "{txt}  • Makes pattern very clear for readers"
 display "{txt}  • Essential for publication!"
 
 *******************************************************************************
-* PART 5: Regions of Significance (Johnson-Neyman technique)
+* PART 5: Pointwise intervals across moderator values
 *******************************************************************************
 
-display _n(3) "{txt}═══════════════════════════════════════════════════════════════"
-display "{txt}  ADVANCED: Regions of Significance"
-display "{txt}═══════════════════════════════════════════════════════════════"
-
-display _n "{txt}Instead of testing at arbitrary values (-1 SD, mean, +1 SD),"
-display "{txt}we can identify the EXACT range where the effect is significant."
-
+display _n(3) "{txt}POINTWISE CONDITIONAL SLOPES"
+display "{txt}The grid reports slopes and intervals at observed-range values."
 quietly regress performance c.firm_size_c##c.comp_c
-
-* Calculate marginal effects across full range
 summarize comp_c
 margins, dydx(firm_size_c) at(comp_c = (`r(min)'(0.1)`r(max)'))
-
-* Store for region analysis
-matrix b = r(b)
-matrix V = r(V)
-
-display _n "{txt}The Johnson-Neyman interval tells us:"
-display "{txt}  'The effect of firm size is significant when competition is"
-display "{txt}   in the range [X.XX, Y.YY]'"
-
-display _n "{txt}Implementation options:"
-display "{txt}  1. Use 'jn2' command (requires separate package)"
-display "{txt}  2. Calculate manually using stored margins"
-display "{txt}  3. Visual inspection of marginal effects plot"
-
-display _n "{txt}✓ Benefit: More informative than arbitrary cut-points!"
+display _n "{txt}These intervals are pointwise, not a simultaneous confidence band."
+display "{txt}The grid does not calculate exact Johnson-Neyman boundaries."
+display "{txt}Regions can be disconnected or absent; inspect data support and"
+display "{txt}multiple testing before interpreting a sweep across values."
 
 *******************************************************************************
 * PART 6: Three-way Interactions (X × M × W)
@@ -310,10 +271,10 @@ display _n(3) "{txt}════════════════════
 display "{txt}  COMMON PITFALLS & HOW TO AVOID THEM"
 display "{txt}═══════════════════════════════════════════════════════════════"
 
-display _n "{err}Pitfall #1: Not centering continuous variables"
-display "{txt}  Problem: Makes main effects uninterpretable"
-display "{txt}  Solution: ALWAYS center before creating interactions"
-display `"{result}      generate x_c = x - mean_x"'
+display _n "{err}Pitfall #1: Ignoring the reference value of a main term"
+display "{txt}A main coefficient is the slope when the moderator is zero."
+display "{txt}Centering can make that reference meaningful; it is not required"
+display "{txt}and does not change fitted values or the interaction coefficient."
 
 display _n "{err}Pitfall #2: Testing moderation with just interaction p-value"
 display "{txt}  Problem: Doesn't show WHERE or HOW MUCH moderation occurs"
@@ -335,30 +296,15 @@ display "{txt}  Solution: Show effects across range, or at theoretically"
 display "{txt}           relevant values (e.g., high vs low resource endowment)"
 
 *******************************************************************************
-* PART 8: Publication-Ready Reporting Template
+* PART 8: Reporting guide
 *******************************************************************************
 
-display _n(3) "{txt}═══════════════════════════════════════════════════════════════"
-display "{txt}  PUBLICATION-READY REPORTING TEMPLATE"
-display "{txt}═══════════════════════════════════════════════════════════════"
-
-display _n "{txt}IN THE TEXT (Results section):"
-display "{txt}─────────────────────────────────────────────────────────────────"
-display `"{txt}  "Hypothesis X predicted that competitive intensity would"'
-display `"{txt}   moderate the relationship between firm size and performance."'
-display `"{txt}   As shown in Model Y (Table Z), the interaction term is"'
-display `"{txt}   statistically significant (β = 0.50, p < 0.01). To interpret"'
-display `"{txt}   the substantive significance of this moderation effect, we"'
-display `"{txt}   calculated the marginal effect of firm size at low (-1 SD),"'
-display `"{txt}   mean, and high (+1 SD) levels of competitive intensity"'
-display `"{txt}   (following Busenbark et al., 2022).""'
-display ""
-display `"{txt}   "As Figure X illustrates, the positive effect of firm size"'
-display `"{txt}   on performance is stronger in highly competitive environments"'
-display `"{txt}   (β = 2.97, p < 0.001) compared to low competition environments"'
-display `"{txt}   (β = 1.52, p < 0.01). The difference between these effects is"'
-display `"{txt}   statistically significant (Δ = 1.45, p < 0.05), supporting"'
-display `"{txt}   Hypothesis X.""'
+display _n(3) "{txt}REPORTING GUIDE"
+display "{txt}Report the estimated interaction with its interval, model, sample,"
+display "{txt}and covariance choice. State the units and moderator values."
+display "{txt}Report conditional slopes with intervals and the direct contrast."
+display "{txt}Use the actual output above, not placeholder coefficients or p-values."
+display "{txt}Describe associations unless identification supports a causal claim."
 
 display _n(2) "{txt}IN THE FIGURE:"
 display "{txt}─────────────────────────────────────────────────────────────────"
@@ -369,10 +315,10 @@ display "{txt}  ✓ Legend explaining lines (if simple slopes)"
 display "{txt}  ✓ Reference line at zero (if marginal effects plot)"
 display "{txt}  ✓ Note explaining centered variables"
 
-display _n(2) "{txt}IN ROBUSTNESS CHECKS (Optional but impressive):"
+display _n(2) "{txt}POSSIBLE SENSITIVITY CHECKS (when justified):"
 display "{txt}─────────────────────────────────────────────────────────────────"
 display "{txt}  □ Test moderation at different cut-points (quartiles)"
-display "{txt}  □ Show Johnson-Neyman intervals"
+display "{txt}  □ If computed, explain pointwise Johnson-Neyman boundaries"
 display "{txt}  □ Test nonlinear moderation (quadratic interaction)"
 display "{txt}  □ Bootstrap confidence intervals"
 
@@ -383,14 +329,14 @@ display "{txt}  □ Bootstrap confidence intervals"
 display _n(3) "{txt}═════════════════════════════════════════════════════════════════"
 display "{txt}                    KEY TAKEAWAYS"
 display "{txt}═════════════════════════════════════════════════════════════════"
-display "{txt}1. Interaction coefficient ≠ interaction effect"
-display "{txt}2. ALWAYS center continuous variables before interactions"
-display "{txt}3. ALWAYS calculate marginal effects"
-display "{txt}4. ALWAYS visualize with marginsplot"
+display "{txt}1. The product coefficient describes change in a conditional slope"
+display "{txt}2. Center when a new reference value improves interpretation"
+display "{txt}3. Examine slopes at relevant, supported moderator values"
+display "{txt}4. Plot estimates and pointwise uncertainty where useful"
 display "{txt}5. Report effects at theoretically meaningful values"
-display "{txt}6. Show confidence intervals in all plots"
-display "{txt}7. For 3-way interactions, decompose into separate plots"
-display "{txt}8. Test whether marginal effects differ significantly"
+display "{txt}6. State whether confidence intervals are pointwise"
+display "{txt}7. For three-way interactions, specify the conditional contrasts"
+display "{txt}8. Test contrasts directly; do not compare significance labels"
 display _n "{txt}═════════════════════════════════════════════════════════════════"
 
 display _n "{txt}References:"

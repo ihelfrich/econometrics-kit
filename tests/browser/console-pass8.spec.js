@@ -478,3 +478,31 @@ test("the data editor takes a label's text, and the click after a value is not l
   await expect(input).toHaveCount(1);
   await expect(page.locator("#browse-note")).toHaveText("");
 });
+test("a queued older storage event cannot roll back a newer local edit", async ({
+  page,
+}) => {
+  await ready(page);
+  const source = page.locator("#console-source");
+  await source.fill("display 42\n");
+  await page.evaluate(() => {
+    const key = "stataverse:console:project:v1";
+    const stale = JSON.stringify({
+      files: [{ name: "main.do", text: "display 1\n" }],
+      active: 0,
+    });
+    if (!localStorage.getItem(key) || localStorage.getItem(key) === stale)
+      throw new Error("Expected a newer saved project");
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key,
+        newValue: stale,
+        storageArea: localStorage,
+      }),
+    );
+  });
+  await expect(source).toHaveValue("display 42\n");
+  await source.fill("display 43\n");
+  await page.reload();
+  await expect(page.locator("#console-status")).toHaveText("Ready.");
+  await expect(source).toHaveValue("display 43\n");
+});

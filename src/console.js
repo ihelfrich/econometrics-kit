@@ -388,6 +388,17 @@ function save() {
 }
 window.addEventListener("storage", (event) => {
   if (event.key !== PROJECT_KEY || !event.newValue) return;
+  // Storage events are queued. A later write may already have superseded this one.
+  try {
+    if (
+      event.storageArea !== localStorage ||
+      localStorage.getItem(PROJECT_KEY) !== event.newValue
+    )
+      return;
+  } catch {
+    showScriptStorage(false);
+    return;
+  }
   const theirs = readProject(event.newValue);
   if (!theirs) return;
   project.files[project.active].text = source.value;
