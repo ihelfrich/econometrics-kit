@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Worksheets | Econometrics Kit</title>
+    <meta
+      name="description"
+      content="Short worksheets on econometric identification and interpretation."
+    />
+    <style>
+      :root {
+        --ink: #17242b;
+        --muted: #526268;
+        --paper: #f3f2ec;
+        --line: #c8d0cc;
+        --blue: #2456c4;
+        --lime: #d9ed84;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      a {
+        color: inherit;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #e48b37;
+        outline-offset: 3px;
+      }
+      .skip {
+        position: absolute;
+        left: 1rem;
+        top: -5rem;
+        background: white;
+        padding: 0.5rem;
+        z-index: 5;
+      }
+      .skip:focus {
+        top: 1rem;
+      }
+      .top {
+        background: var(--ink);
+        color: #f7f8f1;
+        padding: 1rem clamp(1.2rem, 4vw, 4rem);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      .top a {
+        text-decoration: none;
+      }
+      .brand {
+        font-weight: 750;
+        letter-spacing: -0.03em;
+      }
+      .top nav {
+        display: flex;
+        gap: 1.4rem;
+        font-size: 0.86rem;
+      }
+      .top nav a:hover {
+        text-decoration: underline;
+      }
+      .hero {
+        padding: clamp(3rem, 7vw, 6rem) clamp(1.2rem, 6vw, 6rem) 3rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(250px, 360px);
+        gap: 3rem;
+        align-items: end;
+        border-bottom: 1px solid var(--ink);
+      }
+      .eyebrow,
+      .number,
+      .section-label {
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        font:
+          700 0.72rem/1.4 ui-monospace,
+          monospace;
+      }
+      .eyebrow {
+        color: var(--blue);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+      h1 {
+        max-width: 780px;
+        font:
+          500 clamp(3.3rem, 7vw, 7rem)/0.95 Georgia,
+          serif;
+        letter-spacing: -0.055em;
+        margin: 0.7rem 0 1.5rem;
+      }
+      .hero p {
+        max-width: 610px;
+        font-size: 1.15rem;
+        color: var(--muted);
+        margin-bottom: 0;
+      }
+      .hero-card {
+        background: var(--lime);
+        padding: 1.5rem;
+        border: 1px solid var(--ink);
+      }
+      .hero-card strong {
+        display: block;
+        font:
+          500 2rem/1.1 Georgia,
+          serif;
+        margin: 0.5rem 0;
+      }
+      .hero-card p {
+        font-size: 0.9rem;
+        color: var(--ink);
+      }
+      .layout {
+        max-width: 1500px;
+        margin: auto;
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        gap: clamp(2rem, 5vw, 5rem);
+        padding: 3rem clamp(1.2rem, 6vw, 6rem) 6rem;
+      }
+      .index {
+        align-self: start;
+        position: sticky;
+        top: 1.5rem;
+      }
+      .index ol {
+        padding: 0;
+        margin: 1rem 0 2rem;
+        list-style: none;
+        border-top: 1px solid var(--line);
+      }
+      .index li {
+        border-bottom: 1px solid var(--line);
+      }
+      .index a {
+        display: flex;
+        gap: 1rem;
+        padding: 0.8rem 0;
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+      .index a:hover {
+        color: var(--blue);
+      }
+      .index span {
+        color: var(--blue);
+        font-family: monospace;
+      }
+      .small {
+        font-size: 0.83rem;
+        color: var(--muted);
+      }
+      .sheet {
+        scroll-margin-top: 1.5rem;
+        padding: 0 0 4rem;
+        margin-bottom: 4rem;
+        border-bottom: 1px solid var(--ink);
+      }
+      .sheet-head {
+        display: grid;
+        grid-template-columns: 4rem 1fr;
+        gap: 1.2rem;
+        border-top: 4px solid var(--ink);
+        padding-top: 1.3rem;
+      }
+      .number {
+        color: var(--blue);
+        font-size: 1rem;
+      }
+      h2 {
+        font:
+          500 clamp(2.2rem, 4vw, 3.7rem)/1.02 Georgia,
+          serif;
+        letter-spacing: -0.04em;
+        margin: 0 0 0.7rem;
+      }
+      .deck {
+        color: var(--muted);
+        max-width: 720px;
+        font-size: 1.05rem;
+      }
+      .sheet-body {
+        margin-left: 5.2rem;
+        max-width: 850px;
+      }
+      .scenario {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--blue);
+        padding: 1.4rem;
+        margin: 1.5rem 0;
+      }
+      .scenario p:last-child {
+        margin-bottom: 0;
+      }
+      .formula {
+        font:
+          1rem/1.5 ui-monospace,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 1.5rem 0 0.5rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+        font-variant-numeric: tabular-nums;
+      }
+      caption {
+        text-align: left;
+        color: var(--muted);
+        font-size: 0.85rem;
+        padding-bottom: 0.5rem;
+      }
+      th,
+      td {
+        padding: 0.65rem;
+        border-bottom: 1px solid var(--line);
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        font-size: 0.82rem;
+      }
+      label {
+        display: block;
+        font-weight: 650;
+        margin: 0.7rem 0 0.35rem;
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+      }
+      input,
+      select,
+      textarea {
+        border: 1px solid #879693;
+        border-radius: 0;
+        background: #fff;
+        color: var(--ink);
+        padding: 0.7rem;
+        max-width: 100%;
+      }
+      textarea {
+        width: 100%;
+        min-height: 110px;
+        resize: vertical;
+      }
+      button {
+        border: 1px solid var(--ink);
+        background: var(--ink);
+        color: white;
+        padding: 0.7rem 1.1rem;
+        cursor: pointer;
+        font-weight: 650;
+      }
+      button:hover {
+        background: var(--blue);
+      }
+      .check-row {
+        display: flex;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        align-items: end;
+      }
+      .check-row input {
+        width: 10rem;
+      }
+      .feedback {
+        min-height: 1.5em;
+        margin: 0.5rem 0;
+        color: var(--blue);
+        font-weight: 650;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        padding: 1rem 0;
+        margin: 1rem 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+      details p {
+        margin: 1rem 0 0;
+      }
+      .visual {
+        background: #e1e8e3;
+        border: 1px solid var(--line);
+        padding: 1.2rem;
+        margin: 1.5rem 0;
+      }
+      .visual svg {
+        display: block;
+        width: 100%;
+        max-width: 540px;
+        height: auto;
+      }
+      .key {
+        display: flex;
+        gap: 1.2rem;
+        flex-wrap: wrap;
+        font-size: 0.8rem;
+      }
+      .key b {
+        display: inline-block;
+        width: 1.4rem;
+        height: 3px;
+        vertical-align: middle;
+        margin-right: 0.4rem;
+        background: var(--blue);
+      }
+      .key .comparison {
+        background: #a4522e;
+      }
+      .key .counter {
+        background: #576b60;
+      }
+      input[type="range"] {
+        width: min(100%, 360px);
+        padding: 0;
+        accent-color: var(--blue);
+      }
+      output {
+        font-weight: 700;
+      }
+      footer {
+        padding: 2rem clamp(1.2rem, 6vw, 6rem);
+        background: var(--ink);
+        color: white;
+        font-size: 0.85rem;
+      }
+      @media (max-width: 800px) {
+        .hero,
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .index {
+          position: static;
+        }
+        .index ol {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0 1rem;
+        }
+        .sheet-head {
+          grid-template-columns: 2.4rem 1fr;
+          gap: 0.6rem;
+        }
+        .sheet-body {
+          margin-left: 3rem;
+        }
+      }
+      @media (max-width: 480px) {
+        .sheet-body {
+          margin-left: 0;
+        }
+        .index ol {
+          grid-template-columns: 1fr;
+        }
+        .top nav {
+          gap: 0.8rem;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        .top,
+        .index,
+        .hero-card,
+        button,
+        input[type="range"],
+        .skip {
+          display: none;
+        }
+        .hero,
+        .layout {
+          display: block;
+          padding: 0;
+        }
+        .hero {
+          border: 0;
+        }
+        h1 {
+          font-size: 32pt;
+        }
+        .sheet {
+          break-before: page;
+        }
+        .sheet-body {
+          margin-left: 0;
+        }
+        .scenario,
+        .visual {
+          background: white;
+        }
+        footer {
+          background: white;
+          color: black;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to worksheets</a>
+    <header class="top">
+      <a class="brand" href="../../">Econometrics Kit / Worksheets</a>
+      <nav aria-label="Site navigation">
+        <a href="../">Practice</a><a href="../../Labs/">Analysis labs</a
+        ><a href="../../">Home</a>
+      </nav>
+    </header>
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Field notes / Econometrics</div>
+        <h1>Reason with<br />the model.</h1>
+        <p>
+          Five short worksheets on identification and interpretation. Work
+          through the numbers, make an argument, then compare it with a worked
+          answer.
+        </p>
+      </div>
+      <aside class="hero-card">
+        <div class="section-label">A place to start</div>
+        <strong>01 / 05</strong>
+        <p>
+          Original, synthetic examples. Use them in any order. Notes stay in
+          this browser on this device when storage is available. Saved work
+          exports do not include worksheet notes. Copy them elsewhere before
+          clearing browser data.
+        </p>
+      </aside>
+    </section>
+    <div class="layout">
+      <aside class="index">
+        <div class="section-label">Worksheet index</div>
+        <ol>
+          <li>
+            <a href="#bias"><span>01</span> Omitted variables</a>
+          </li>
+          <li>
+            <a href="#did"><span>02</span> Difference-in-differences</a>
+          </li>
+          <li>
+            <a href="#rd"><span>03</span> Regression discontinuity</a>
+          </li>
+          <li>
+            <a href="#probability"><span>04</span> Probability models</a>
+          </li>
+          <li>
+            <a href="#panel"><span>05</span> Fixed effects</a>
+          </li>
+        </ol>
+        <p class="small" id="storage-status">
+          Notes are stored only in this browser, not sent to a server. Clearing
+          browser data removes them.
+        </p>
+        <p class="small">
+          Open worked answers before printing to include them.
+        </p>
+        <noscript
+          ><p class="small">
+            Enable JavaScript for checks, the explorer and note storage. Worked
+            answers remain available.
+          </p></noscript
+        >
+      </aside>
+      <main id="main">
+        <article class="sheet" id="bias">
+          <div class="sheet-head">
+            <div class="number">01</div>
+            <div>
+              <h2>Omitted variables</h2>
+              <p class="deck">
+                Trace the direction of bias without confusing a slope with its
+                sign.
+              </p>
+            </div>
+          </div>
+          <div class="sheet-body">
+            <div class="scenario">
+              <div class="section-label">The setup</div>
+              <p>
+                A population model is Y = α + βX + γZ + u. Suppose γ is
+                positive, Cov(X,Z) is negative, Var(X) is positive, and u is
+                uncorrelated with X. A researcher regresses Y on X alone.
+              </p>
+              <p class="formula">Short slope − β = γ × Cov(X,Z) / Var(X)</p>
+            </div>
+            <h3>Make the call</h3>
+            <p>
+              Compared with β, where is the population slope from the short
+              regression?
+            </p>
+            <form
+              data-answer="lower"
+              data-hint="Multiply the signs in the bias expression. A negative bias does not necessarily make the slope negative."
+              data-success="Yes. The bias is negative, so the short slope is lower than β."
+            >
+              <label for="bias-answer">Choose one</label>
+              <div class="check-row">
+                <select id="bias-answer">
+                  <option value="">Select an answer</option>
+                  <option value="lower">Lower than β</option>
+                  <option value="higher">Higher than β</option>
+                  <option value="negative">Always negative</option></select
+                ><button type="submit">Check answer</button>
+              </div>
+              <p class="feedback" role="status"></p>
+            </form>
+            <label for="bias-note">Explain your reasoning</label
+            ><textarea
+              id="bias-note"
+              data-note
+              placeholder="Which sign comes from each term?"
+            ></textarea>
+            <p class="small">Your explanation is not automatically graded.</p>
+            <details>
+              <summary>Compare with a worked answer</summary>
+              <p>
+                Positive γ times negative covariance gives a negative numerator.
+                Var(X) is positive, so the bias is negative. The short slope is
+                below β, but its own sign depends on the size of β and the bias.
+              </p>
+            </details>
+          </div>
+        </article>
+        <article class="sheet" id="did">
+          <div class="sheet-head">
+            <div class="number">02</div>
+            <div>
+              <h2>Difference-in-differences</h2>
+              <p class="deck">
+                Separate the observed change from the comparison trend.
+              </p>
+            </div>
+          </div>
+          <div class="sheet-body">
+            <div class="scenario">
+              <div class="section-label">The setup</div>
+              <p>
+                Two districts report the share of residents using a service. One
+                begins a program between periods; the other does not. All
+                figures below are percentages.
+              </p>
+              <table>
+                <caption>
+                  Service use, percent of residents
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">District</th>
+                    <th scope="col">Before</th>
+                    <th scope="col">After</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Program</th>
+                    <td>60</td>
+                    <td>72</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Comparison</th>
+                    <td>55</td>
+                    <td>61</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <h3>Calculate</h3>
+            <p>
+              Using the original table, what is the difference-in-differences
+              estimate in percentage points?
+            </p>
+            <form
+              data-answer="6"
+              data-hint="Subtract the comparison district's change from the program district's change."
+              data-success="Correct: (72 − 60) − (61 − 55) = 6 percentage points."
+            >
+              <label for="did-answer">Estimate, in percentage points</label>
+              <div class="check-row">
+                <input id="did-answer" type="number" step="any" /><button
+                  type="submit"
+                >
+                  Check answer
+                </button>
+              </div>
+              <p class="feedback" role="status"></p>
+            </form>
+            <div class="visual">
+              <div class="section-label">Explore the comparison trend</div>
+              <p>
+                Hold the program district fixed and change the comparison
+                district's after rate. The dashed line projects its change onto
+                the program district's starting point.
+              </p>
+              <svg
+                viewBox="0 0 320 210"
+                role="img"
+                aria-label="Line chart of service-use rates before and after. Program rises from 60 to 72. The comparison and projected counterfactual lines change with the slider."
+              >
+                <path d="M50 30V180H270" fill="none" stroke="#788983" />
+                <path
+                  d="M50 120L250 84"
+                  fill="none"
+                  stroke="#2456c4"
+                  stroke-width="4"
+                />
+                <path
+                  id="comparison-line"
+                  d="M50 135L250 117"
+                  fill="none"
+                  stroke="#a4522e"
+                  stroke-width="4"
+                />
+                <path
+                  id="counter-line"
+                  d="M50 120L250 102"
+                  fill="none"
+                  stroke="#576b60"
+                  stroke-width="3"
+                  stroke-dasharray="6 5"
+                />
+                <g fill="#17242b" font-size="11" font-family="system-ui">
+                  <text x="14" y="183">40</text>
+                  <text x="14" y="123">60</text>
+                  <text x="14" y="63">80</text>
+                  <text x="40" y="199">Before</text>
+                  <text x="232" y="199">After</text>
+                </g>
+              </svg>
+              <div class="key">
+                <span><b></b>Program</span
+                ><span><b class="comparison"></b>Comparison</span
+                ><span><b class="counter"></b>Projected without program</span>
+              </div>
+              <label for="comparison-rate">Comparison after rate (%)</label
+              ><input
+                id="comparison-rate"
+                type="range"
+                min="45"
+                max="70"
+                value="61"
+              />
+              <p>
+                <output id="explore-output" for="comparison-rate"
+                  >At 61%, the projected program rate is 66% and the difference
+                  is 6 percentage points.</output
+                >
+              </p>
+              <p class="small">
+                This explorer changes the hypothetical comparison rate, not the
+                original table.
+              </p>
+            </div>
+            <label for="did-note"
+              >What assumption supports a causal interpretation?</label
+            ><textarea
+              id="did-note"
+              data-note
+              placeholder="Describe the untreated trend you need to assume."
+            ></textarea>
+            <p class="small">Your explanation is not automatically graded.</p>
+            <details>
+              <summary>Compare with a worked answer</summary>
+              <p>
+                The program district rises 12 points and the comparison rises 6,
+                so the estimate is +6 percentage points. Under parallel trends,
+                the program district's untreated rate would have been 60 + 6 =
+                66%. The calculation alone does not prove causality; the
+                untreated trend assumption and other design considerations
+                matter.
+              </p>
+            </details>
+          </div>
+        </article>
+        <article class="sheet" id="rd">
+          <div class="sheet-head">
+            <div class="number">03</div>
+            <div>
+              <h2>At the cutoff</h2>
+              <p class="deck">
+                A regression discontinuity compares observations close to a
+                threshold.
+              </p>
+            </div>
+          </div>
+          <div class="sheet-body">
+            <div class="scenario">
+              <div class="section-label">The setup</div>
+              <p>
+                A program is assigned to everyone scoring at least 70 and to no
+                one below 70. Fitted outcome limits at the cutoff are 42 just
+                below and 46 just above. The outcome is measured in points.
+              </p>
+            </div>
+            <h3>Calculate the jump</h3>
+            <form
+              data-answer="4"
+              data-hint="Subtract the fitted limit below the cutoff from the limit above it."
+              data-success="Correct. The estimated jump is +4 outcome points."
+            >
+              <label for="rd-answer"
+                >Above minus below, in outcome points</label
+              >
+              <div class="check-row">
+                <input id="rd-answer" type="number" step="any" /><button
+                  type="submit"
+                >
+                  Check answer
+                </button>
+              </div>
+              <p class="feedback" role="status"></p>
+            </form>
+            <label for="rd-note"
+              >What would make this a credible local effect?</label
+            ><textarea
+              id="rd-note"
+              data-note
+              placeholder="Think about potential outcomes and sorting at the threshold."
+            ></textarea>
+            <p class="small">Your explanation is not automatically graded.</p>
+            <details>
+              <summary>Compare with a worked answer</summary>
+              <p>
+                The jump is 46 − 42 = 4 points. It can identify a local effect
+                at the cutoff if potential outcomes are continuous there and
+                people cannot precisely manipulate the running variable.
+                Checking pre-treatment covariates for jumps is a useful
+                diagnostic, not proof of those assumptions.
+              </p>
+            </details>
+          </div>
+        </article>
+        <article class="sheet" id="probability">
+          <div class="sheet-head">
+            <div class="number">04</div>
+            <div>
+              <h2>Probability models</h2>
+              <p class="deck">
+                Keep probability points distinct from percent changes.
+              </p>
+            </div>
+          </div>
+          <div class="sheet-body">
+            <div class="scenario">
+              <div class="section-label">The setup</div>
+              <p>
+                A linear probability model has a coefficient of −0.08 on X. X is
+                measured in units; other regressors are held fixed.
+              </p>
+            </div>
+            <h3>Interpret the coefficient</h3>
+            <form
+              data-answer="points"
+              data-hint="The dependent variable is a probability. Multiply −0.08 by 100 to express the change in percentage points."
+              data-success="Yes. One more unit of X is associated with an 8-percentage-point lower fitted probability, holding the other regressors fixed."
+            >
+              <label for="prob-answer">Choose the best interpretation</label>
+              <div class="check-row">
+                <select id="prob-answer">
+                  <option value="">Select an answer</option>
+                  <option value="points">8 percentage points lower</option>
+                  <option value="percent">8 percent lower</option>
+                  <option value="units">
+                    0.08 percentage points lower
+                  </option></select
+                ><button type="submit">Check answer</button>
+              </div>
+              <p class="feedback" role="status"></p>
+            </form>
+            <label for="prob-note"
+              >How does a logit's marginal effect differ?</label
+            ><textarea
+              id="prob-note"
+              data-note
+              placeholder="Consider where the person starts on the probability curve."
+            ></textarea>
+            <p class="small">Your explanation is not automatically graded.</p>
+            <details>
+              <summary>Compare with a worked answer</summary>
+              <p>
+                In the linear probability model, a one-unit increase in X
+                changes fitted probability by −0.08, or −8 percentage points,
+                holding other regressors fixed. A logit coefficient is on the
+                log-odds scale; its marginal effect on probability generally
+                varies with covariates.
+              </p>
+            </details>
+          </div>
+        </article>
+        <article class="sheet" id="panel">
+          <div class="sheet-head">
+            <div class="number">05</div>
+            <div>
+              <h2>Individual fixed effects</h2>
+              <p class="deck">
+                Ask what the within-person comparison removes and what it
+                leaves.
+              </p>
+            </div>
+          </div>
+          <div class="sheet-body">
+            <div class="scenario">
+              <div class="section-label">The setup</div>
+              <p>
+                A panel follows the same people over time. A researcher includes
+                individual fixed effects when estimating the association between
+                a changing exposure and an outcome.
+              </p>
+            </div>
+            <h3>What is removed?</h3>
+            <form
+              data-answer="time-invariant"
+              data-hint="Individual fixed effects absorb additive factors that do not change over time for each person."
+              data-success="Right. Additive time-invariant individual factors are absorbed, but changing confounders can remain."
+            >
+              <label for="panel-answer">Choose one</label>
+              <div class="check-row">
+                <select id="panel-answer">
+                  <option value="">Select an answer</option>
+                  <option value="time-invariant">
+                    Additive time-invariant individual factors
+                  </option>
+                  <option value="all">All confounding</option>
+                  <option value="reverse">Reverse causality</option></select
+                ><button type="submit">Check answer</button>
+              </div>
+              <p class="feedback" role="status"></p>
+            </form>
+            <label for="panel-note">Name a threat that can remain</label
+            ><textarea
+              id="panel-note"
+              data-note
+              placeholder="What might change over time along with the exposure?"
+            ></textarea>
+            <p class="small">Your explanation is not automatically graded.</p>
+            <details>
+              <summary>Compare with a worked answer</summary>
+              <p>
+                Individual fixed effects absorb additive characteristics that
+                are constant within a person. Time-varying confounders, reverse
+                causality and other sources of endogeneity can still bias the
+                estimate.
+              </p>
+            </details>
+          </div>
+        </article>
+      </main>
+    </div>
+    <footer>
+      Econometrics Kit / Worksheets &nbsp;nbsp; Synthetic examples for practice
+    </footer>
+    <script>
+      document.querySelectorAll("form[data-answer]").forEach((form) => {
+        ["input", "change"].forEach((type) =>
+          form.addEventListener(type, () => {
+            form.querySelector(".feedback").textContent = "";
+          }),
+        );
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const field = form.querySelector("input, select");
+          const value = field.value.trim();
+          const feedback = form.querySelector(".feedback");
+          if (!value) {
+            feedback.textContent = "Choose or enter an answer first.";
+            return;
+          }
+          const correct =
+            field.type === "number"
+              ? Number.isFinite(Number(value)) &&
+                Number(value) === Number(form.dataset.answer)
+              : value === form.dataset.answer;
+          feedback.textContent = correct
+            ? form.dataset.success
+            : "Not quite. " + form.dataset.hint;
+        });
+      });
+      const status = document.getElementById("storage-status");
+      document.querySelectorAll("[data-note]").forEach((note) => {
+        const key = "ek-worksheet-v1-" + note.id;
+        try {
+          note.value = localStorage.getItem(key) || "";
+        } catch (error) {
+          status.textContent =
+            "Browser storage is unavailable. Notes will not be saved after you leave this page.";
+        }
+        note.addEventListener("input", () => {
+          try {
+            localStorage.setItem(key, note.value);
+          } catch (error) {
+            status.textContent =
+              "Browser storage is unavailable. Notes will not be saved after you leave this page.";
+          }
+        });
+      });
+      const slider = document.getElementById("comparison-rate");
+      function updateExplorer() {
+        const rate = Number(slider.value);
+        const projected = rate + 5;
+        const y = (n) => 180 - 3 * (n - 40);
+        document
+          .getElementById("comparison-line")
+          .setAttribute("d", `M50 135L250 ${y(rate)}`);
+        document
+          .getElementById("counter-line")
+          .setAttribute("d", `M50 120L250 ${y(projected)}`);
+        document.getElementById("explore-output").textContent =
+          `At ${rate}%, the projected program rate is ${projected}% and the difference is ${72 - projected} percentage points.`;
+      }
+      slider.addEventListener("input", updateExplorer);
+      updateExplorer();
+    </script>
+  </body>
+</html>
