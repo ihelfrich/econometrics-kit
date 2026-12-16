@@ -90,7 +90,7 @@ test("phone navigation opens every section directly and keeps the current route 
     await summary.press("Enter");
     await expect(menu, route).toHaveAttribute("open", "");
     await expect(menu.locator(".app-nav-menu-links a")).toHaveCount(
-      route === "/" || route === "/Console/" ? 8 : 7,
+      route === "/" ? 9 : route === "/Console/" ? 8 : 7,
     );
     if (route === "/")
       await expect(menu.locator("[aria-current]")).toHaveCount(0);
