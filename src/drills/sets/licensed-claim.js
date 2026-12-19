@@ -98,8 +98,9 @@ const PREDICTION = [
   {
     units: "patients",
     y: "readmission within 30 days",
-    went: "were readmitted",
-    wentNot: "were not",
+    one: "patient",
+    went: "was readmitted",
+    wentNot: "was not",
     feature: "the number of emergency visits in the past year",
     lever: "Reducing a patient's emergency visits",
     years: ["2021", "2023", "2024"],
@@ -108,6 +109,7 @@ const PREDICTION = [
   {
     units: "loan applicants",
     y: "default within two years",
+    one: "applicant",
     went: "defaulted",
     wentNot: "did not",
     feature: "the number of recent credit inquiries",
@@ -118,6 +120,7 @@ const PREDICTION = [
   {
     units: "first-year students",
     y: "leaving before the second year",
+    one: "student",
     went: "left",
     wentNot: "did not",
     feature: "absences in the first month",
@@ -147,7 +150,7 @@ const prediction = {
       3: `${UNDER} Accuracy on records the model never saw is direct evidence about forecasting; it needs no causal reading of the coefficients.`,
     };
     return {
-      prompt: `A model is fitted to records of ${s.units} from ${from} to ${to} to predict ${s.y}. On ${test}'s ${s.units}, held out from fitting, it ranks the ${s.units} who ${s.went} above those who ${s.wentNot} ${prose(100 * auc, 0)}% of the time (an AUC of ${fixed(auc, 2)}). Its largest coefficient is on ${s.feature}.\n\n${STEM}`,
+      prompt: `A model is fitted to records of ${s.units} from ${from} to ${to} to predict ${s.y}. On ${test}'s ${s.units}, held out from fitting, it ranks a randomly chosen ${s.one} who ${s.went} above a randomly chosen one who ${s.wentNot} ${prose(100 * auc, 0)}% of the time (an AUC of ${fixed(auc, 2)}). Its largest coefficient is on ${s.feature}.\n\n${STEM}`,
       kind: "choice",
       ...choiceFields(shuffleChoices(options, 0, rng, feedback), {
         correct: "Right: a prediction, for cases like the held-out ones.",
