@@ -6,6 +6,7 @@ import { problemErrors } from "../src/console-problems/schema.js";
 import {
   answerPart,
   checkPart,
+  predictionOutcome,
   referenceFor,
   solutionThrough,
 } from "../src/console-problems/evaluate.js";
@@ -156,4 +157,157 @@ test("a do-file that stops inside the part reports where", () => {
   });
   assert.equal(verdict.passed, false);
   assert.ok(verdict.stopped && verdict.stopped.rc > 0);
+});
+
+// Predictions: a part may ask the student to commit to a guess before
+// checking. The value it is compared with comes from the reference session,
+// and a choice prediction's "correct" must be what the data really show.
+const predicted = PROBLEMS.flatMap((problem) =>
+  problem.parts
+    .map((part, index) => ({ problem, part, index }))
+    .filter(({ part }) => part.predict),
+);
+
+test("at least five parts ask for a prediction", () => {
+  assert.ok(predicted.length >= 5, `only ${predicted.length}`);
+  assert.ok(predicted.some(({ part }) => part.predict.kind === "number"));
+  assert.ok(predicted.some(({ part }) => part.predict.kind === "choice"));
+});
+
+for (const { problem, part, index } of predicted)
+  test(`the prediction in "${problem.id}" part ${part.id} is computable and honest`, () => {
+    const predict = part.predict;
+    const reference = referenceFor(problem, index);
+    if (predict.kind === "number") {
+      assert.ok(
+        Number.isFinite(reference.predict),
+        `${predict.expr} gives no number`,
+      );
+      const exact = reference.predict.toFixed(predict.decimals);
+      const hit = predictionOutcome(problem, index, exact);
+      assert.equal(hit.matched, true);
+      assert.match(hit.message, /^You predicted .+; your data give .+\./);
+      assert.ok(hit.message.includes(exact), hit.message);
+      assert.equal(hit.reveal, predict.reveal);
+      const far = predictionOutcome(
+        problem,
+        index,
+        String(reference.predict * 3 + 10),
+      );
+      assert.equal(far.matched, false);
+    } else {
+      if (predict.expr !== undefined)
+        assert.equal(
+          reference.predict,
+          predict.correct,
+          `${predict.expr} gives answer ${reference.predict}, but correct is ${predict.correct}`,
+        );
+      predict.answers.forEach((answer, k) => {
+        const outcome = predictionOutcome(problem, index, String(k));
+        assert.equal(outcome.matched, k === predict.correct, answer);
+        assert.equal(outcome.actual, predict.answers[predict.correct]);
+        assert.ok(outcome.message.includes(answer), outcome.message);
+      });
+    }
+    const skipped = predictionOutcome(problem, index, null);
+    assert.equal(skipped.matched, false);
+    assert.equal(skipped.skipped, true);
+    assert.match(skipped.message, /^You skipped the prediction/);
+  });
+
+test("a part without a prediction has no outcome", () => {
+  const problem = PROBLEMS[0];
+  assert.equal(problem.parts[0].predict, undefined);
+  assert.equal(predictionOutcome(problem, 0, "1"), null);
+});
+
+test("the schema rejects malformed predictions", () => {
+  const { problem, index } = predicted[0];
+  const withPredict = (predict) => ({
+    ...problem,
+    parts: problem.parts.map((part, i) =>
+      i === index ? { ...part, predict } : part,
+    ),
+  });
+  const reveal = "What the comparison teaches, in a full sentence.";
+  const bad = [
+    { kind: "choice", prompt: "?", answers: ["only one"], correct: 0, reveal },
+    { kind: "choice", prompt: "?", answers: ["a", "b"], correct: 2, reveal },
+    { kind: "choice", prompt: "?", answers: ["a", "a"], correct: 0, reveal },
+    {
+      kind: "choice",
+      prompt: "?",
+      answers: ["a", "b"],
+      correct: 0,
+      reveal: "short",
+    },
+    { kind: "number", prompt: "?", decimals: 2, reveal },
+    { kind: "number", prompt: "?", expr: "e(N)", decimals: -1, reveal },
+    { kind: "guess", prompt: "?", reveal },
+  ];
+  for (const predict of bad)
+    assert.ok(
+      problemErrors(withPredict(predict)).some((e) => /predict/.test(e)),
+      JSON.stringify(predict),
+    );
+  assert.deepEqual(
+    problemErrors(
+      withPredict({
+        kind: "number",
+        prompt: "How many?",
+        expr: "e(N)",
+        decimals: 0,
+        reveal,
+      }),
+    ),
+    [],
+  );
+});
+
+test("stored progress from before predictions still loads", async () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+  };
+  try {
+    const { PROGRESS_KEY, partRecord, partDone, readProgress, updateProblem } =
+      await import("../src/problems-progress.js");
+    store.set(
+      PROGRESS_KEY,
+      JSON.stringify({
+        "some-problem": { started: true, parts: { a: { checked: true } } },
+      }),
+    );
+    const entry = readProgress()["some-problem"];
+    assert.deepEqual(partRecord(entry, "a"), {
+      checked: true,
+      answered: false,
+      prediction: null,
+    });
+    assert.equal(partDone({ id: "a" }, entry), true);
+    const after = updateProblem("some-problem", (e) => {
+      e.parts.b = {
+        ...partRecord(e, "b"),
+        prediction: { response: "1", skipped: false },
+      };
+    });
+    assert.deepEqual(partRecord(after, "b").prediction, {
+      response: "1",
+      skipped: false,
+    });
+    assert.equal(partRecord(after, "a").checked, true);
+    // A later check keeps the prediction.
+    const checked = updateProblem("some-problem", (e) => {
+      e.parts.b = { ...partRecord(e, "b"), checked: true };
+    });
+    assert.equal(partRecord(checked, "b").prediction.response, "1");
+    assert.equal(
+      partRecord({ parts: { c: { prediction: { response: {} } } } }, "c")
+        .prediction,
+      null,
+    );
+  } finally {
+    delete globalThis.localStorage;
+  }
 });

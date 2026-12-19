@@ -5187,6 +5187,58 @@ button.console-session-step:hover {
   border: 1px solid var(--pane-edge);
   border-radius: 5px;
 }
+.console-problem .problem-predict {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--flash);
+  background: #fff;
+}
+.console-problem .problem-predict fieldset {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.console-problem .problem-predict-intro {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.console-problem .problem-predict-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.console-problem .problem-predict-row input {
+  margin-bottom: 0;
+}
+.console-problem .problem-predict .problem-actions {
+  margin-top: 10px;
+}
+.console-problem .problem-unit {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.console-problem .problem-prediction-note {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.console-problem .problem-prediction-result:not(:empty) {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--flash);
+  background: #fff;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.console-problem .problem-prediction-result p {
+  margin: 0 0 6px;
+}
+.console-problem .problem-prediction-compare {
+  font-weight: 600;
+}
 .console-problem .problem-help {
   margin-top: 18px;
 }

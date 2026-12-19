@@ -130,6 +130,10 @@ export function referenceFor(problem, partIndex) {
             m.expr === undefined ? m.value : ask.number(m.expr),
           )
         : [],
+    predict:
+      typeof part.predict?.expr === "string"
+        ? ask.number(part.predict.expr)
+        : null,
   };
   references.set(key, reference);
   return reference;
@@ -245,4 +249,67 @@ export function answerPart(problem, partIndex, input) {
         : question.guidance ||
           "Check which row and column of the output the question asks for, and the sample the model used.",
   };
+}
+
+const showNumber = (value, decimals) => {
+  const text = value.toFixed(decimals);
+  return /^-0\.?0*$/.test(text) ? text.slice(1) : text;
+};
+
+/**
+ * Set a committed prediction beside what the data give. `response` is the
+ * index of the answer chosen, or the number typed, or null when the student
+ * skipped the prediction. The actual value comes from the reference session,
+ * which the student's own session matches once the part's checks pass.
+ * Returns { actual, matched, message, reveal, skipped }.
+ */
+export function predictionOutcome(problem, partIndex, response) {
+  const predict = problem.parts[partIndex]?.predict;
+  if (!predict) return null;
+  const reference = referenceFor(problem, partIndex);
+  const skipped =
+    response === null || response === undefined || response === "";
+  if (predict.kind === "choice") {
+    const index =
+      typeof predict.expr === "string" ? reference.predict : predict.correct;
+    const actual = predict.answers[index] ?? predict.answers[predict.correct];
+    const chosen = skipped ? null : Number(response);
+    const matched = !skipped && chosen === index;
+    const message = skipped
+      ? `You skipped the prediction; your data give: ${actual}.`
+      : matched
+        ? `You predicted: ${predict.answers[chosen]}. Your data agree.`
+        : `You predicted: ${predict.answers[chosen] ?? "an answer not on the list"}; your data give: ${actual}.`;
+    return { actual, matched, message, reveal: predict.reveal, skipped };
+  }
+  const value = reference.predict;
+  if (value === null)
+    return {
+      actual: null,
+      matched: false,
+      message: "The value to compare with could not be computed.",
+      reveal: predict.reveal,
+      skipped,
+    };
+  const unit = predict.unit
+    ? `${predict.unit === "%" ? "" : " "}${predict.unit}`
+    : "";
+  const actual = `${showNumber(value, predict.decimals)}${unit}`;
+  const guess = skipped ? null : Number(String(response).trim());
+  if (!skipped && !Number.isFinite(guess))
+    return {
+      actual,
+      matched: false,
+      message: `Your data give ${actual}.`,
+      reveal: predict.reveal,
+      skipped: true,
+    };
+  const tolerance =
+    predict.tolerance ??
+    Math.max(Math.abs(value) * 0.1, 0.5 * 10 ** -predict.decimals);
+  const matched = !skipped && Math.abs(guess - value) <= tolerance + 1e-12;
+  const message = skipped
+    ? `You skipped the prediction; your data give ${actual}.`
+    : `You predicted ${String(response).trim()}${unit}; your data give ${actual}.${matched ? " That is close." : ""}`;
+  return { actual, matched, message, reveal: predict.reveal, skipped };
 }

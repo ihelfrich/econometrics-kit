@@ -287,6 +287,17 @@ regress posttest treated ____, vce(cluster school)
           feedback:
             "The clustered variance is about 4.2 times the conventional one. The 480 pupils carry roughly the information of 480 divided by 4.2, or about 114 independent pupils.",
         },
+        predict: {
+          kind: "number",
+          prompt:
+            "Before you cluster: the conventional standard error treats the 480 pupils as independent. Guess how many times larger the standard error clustered by school will be (1 means no change).",
+          expr: "_se[treated] / scalar(se_naive)",
+          decimals: 1,
+          tolerance: 0.3,
+          unit: "times",
+          reveal:
+            "The clustered standard error is about twice the conventional one, because twenty pupils in one school share their teachers, their neighbourhood and here their treatment, and so carry less independent information than twenty pupils from twenty schools would. The ratio of the variances, about 4.2, makes the 480 pupils worth about 114 independent ones. A small guess is the common one, because the number of rows looks like the sample size; the number of schools that were assigned is the better guide.",
+        },
         hints: [
           "vce(cluster school) goes after the comma. The coefficient does not change, only its standard error.",
           "display (_se[treated] / scalar(se_naive))^2 uses the scalar from part c.",
@@ -988,6 +999,16 @@ estat ____
           ],
           feedback:
             "Growing up near a college raises the log wage by 0.074 and raises schooling by 1.06 years, so each induced year goes with about 0.070 more log wage.",
+        },
+        predict: {
+          kind: "choice",
+          prompt:
+            "The simulation behind these data has workers with more ability staying in school longer and earning more. Will the Wald estimate of the return to schooling come out below or above the OLS slope you saved as b_ols?",
+          answers: ["Below the OLS slope", "Above the OLS slope"],
+          correct: 0,
+          expr: "cond(scalar(wald) < scalar(b_ols), 0, 1)",
+          reveal:
+            "If ability raises both schooling and wages, OLS credits schooling with part of ability's return and is biased upward, so an instrument unrelated to ability should give a smaller number, as it does here. In many real studies of schooling the IV estimate comes out above OLS instead, which is usually read as measurement error in schooling or as larger returns for the workers the instrument moves. The comparison tells you something only once you know which of those stories fits the setting.",
         },
         hints: [
           "The reduced form is a regression of the outcome on the instrument.",
