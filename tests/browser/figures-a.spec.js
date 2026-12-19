@@ -200,3 +200,106 @@ test("the FWL panels open after the prediction and keep the two slopes equal", a
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("the OVB figure predicts the sign, checks γ·δ to the last digit and shows two worlds", async ({
+  page,
+  isMobile,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto("/Learn/Figures/?figure=ovb-sliders");
+  const read = (key) => page.locator(`.figure-readouts [data-bind="${key}"]`);
+  await expect(read("short")).toHaveText("1.70");
+  await expect(read("product")).toHaveText("0.820305");
+  await expect(read("difference")).toHaveText("0.820305");
+  const form = page.locator(".figure-predict");
+  await form.getByLabel("Below 1.").check();
+  await form.getByRole("button", { name: "Commit my prediction" }).click();
+  const result = form.locator(".figure-predict-result");
+  await expect(result).toContainText(
+    "You predicted below 1; the figure shows the short slope falling to −0.30",
+  );
+  await expect(result).toContainText("Your prediction holds.");
+  await expect(read("bias")).toHaveText("2.00 × −0.50 = −1.00");
+
+  // World B leaves the same records.
+  await page.getByLabel("World B: x does nothing").check();
+  await expect(read("beta")).toHaveText("0");
+  await expect(read("short")).toHaveText("−0.30");
+  expect(await read("product").textContent()).toBe(
+    await read("difference").textContent(),
+  );
+  await expect(page.getByLabel("Effect of z on y, γ")).toBeDisabled();
+  await page.getByLabel("World A: x raises y by 1").check();
+  await expect(read("beta")).toHaveText("1");
+
+  // Keyboard: γ to zero, then world B, where z′ is x rescaled.
+  const gamma = page.getByLabel("Effect of z on y, γ");
+  await gamma.focus();
+  for (let i = 0; i < 20; i++) await gamma.press("ArrowLeft");
+  await expect(page.locator(".figure-slider-value").first()).toHaveText("0.0");
+  await expect(page.locator(".figure-verdict")).toContainText(
+    "has no effect on y",
+  );
+  await page.getByLabel("World B: x does nothing").check();
+  await expect(read("long")).toHaveText("undefined");
+  await expect(page.locator(".figure-verdict")).toContainText(
+    "world B's z′ is x itself",
+  );
+  await page.getByLabel("World A: x raises y by 1").check();
+
+  // Pointer: drag the dot in the sign chart into the lower-right quadrant.
+  if (!isMobile) {
+    const chart = page.locator(".figure-controls .figure-plot");
+    const dot = chart.locator(".ovb-marker circle").first();
+    const box = await dot.boundingBox();
+    const area = await chart.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      area.x + area.width * 0.8,
+      area.y + area.height * 0.7,
+      {
+        steps: 6,
+      },
+    );
+    await page.mouse.up();
+    await expect(page.locator(".figure-verdict")).toContainText("lowers y");
+    await expect(page.locator(".figure-verdict")).toContainText(
+      "rises as x rises",
+    );
+  }
+  expect(await read("product").textContent()).toBe(
+    await read("difference").textContent(),
+  );
+  await noOverflow(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("with reduced motion the coverage run and the OVB move finish at once", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/Learn/Figures/?figure=ci-coverage");
+  await page.locator(".figure-predict").getByLabel("About half.").check();
+  await page.getByRole("button", { name: "Commit my prediction" }).click();
+  await expect(page.locator(".figure-predict-result")).toContainText(
+    "73.0 percent of conventional intervals",
+  );
+  await expect(page.locator(".figure-predict-result")).toContainText(
+    "The figure disagrees",
+  );
+  await expect(page.locator(".figure-progress")).not.toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+  await page.goto("/Learn/Figures/?figure=ovb-sliders");
+  await page.locator(".figure-predict").getByLabel("Above 1.").check();
+  await page.getByRole("button", { name: "Commit my prediction" }).click();
+  await expect(page.locator(".figure-predict-result")).toContainText(
+    "falling to −0.30",
+  );
+  await expect(page.getByLabel("Slope of z on x, δ")).toHaveValue("-0.5");
+  expect(errors).toEqual([]);
+});

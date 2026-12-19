@@ -83,6 +83,7 @@ test("every figure module honours the contract", () => {
     "ci-coverage",
     "fwl-panels",
     "leverage-drag",
+    "ovb-sliders",
     "sampling-se",
     "scrub-t",
   ])
@@ -282,6 +283,14 @@ import {
   fwlData,
   fwlFit,
 } from "../src/figures/fwl-panels.js";
+import {
+  OVB_NEXT,
+  OVB_SEED,
+  OVB_START,
+  ovbBase,
+  ovbFit,
+  ovbWorld,
+} from "../src/figures/ovb-sliders.js";
 
 test("critical values, p-values and densities match published tables", () => {
   close(criticalValue(0.95), 1.959964, 1e-6);
@@ -453,4 +462,44 @@ test("the FWL figure's residual slope equals the multiple-regression coefficient
     opening.long.bz * olsFit(data.xs, data.zs).slope,
     1e-12,
   );
+});
+
+test("the OVB figure's identity holds to the last digit and its two worlds share records", () => {
+  for (const seed of [OVB_SEED, 3, 41])
+    for (const gamma of [-3, -1, 0, 2])
+      for (const delta of [-1.5, -0.5, 0, 0.5, 1.5])
+        for (const world of ["A", "B"]) {
+          const fit = ovbFit(ovbWorld(ovbBase(seed), { gamma, delta }, world));
+          if (world === "B" && gamma === 0) {
+            // z′ is x rescaled, so the long regression is undefined.
+            assert.equal(fit.long, null);
+            assert.ok(Number.isNaN(fit.difference));
+          } else close(fit.product, fit.difference, 1e-12);
+        }
+  const base = ovbBase(OVB_SEED);
+  const opening = ovbFit(ovbWorld(base, OVB_START));
+  assert.equal(fmt(opening.short.slope, 2), "1.70");
+  assert.equal(fmt(opening.long.bx, 2), "0.88");
+  assert.equal(fmt(opening.gammaHat, 3), "2.052");
+  assert.equal(fmt(opening.deltaHat, 3), "0.400");
+  assert.equal(fmt(opening.product, 6), "0.820305");
+  assert.equal(fmt(opening.difference, 6), "0.820305");
+  const next = ovbFit(ovbWorld(base, OVB_NEXT));
+  assert.equal(fmt(next.short.slope, 2), "−0.30");
+  assert.ok(next.short.slope < 1);
+  // World B: the same y for every observation, no effect of x, and a bias
+  // that accounts for the whole population slope.
+  for (const setting of [OVB_START, OVB_NEXT, { gamma: -2, delta: 1.2 }]) {
+    const a = ovbWorld(base, setting, "A");
+    const b = ovbWorld(base, setting, "B");
+    assert.deepEqual(b.xs, a.xs);
+    a.ys.forEach((y, i) => close(b.ys[i], y, 1e-12));
+    assert.equal(b.beta, 0);
+    close(b.gamma * b.delta, 1 + setting.gamma * setting.delta, 1e-12);
+    close(ovbFit(b).short.slope, ovbFit(a).short.slope, 1e-12);
+  }
+  // In a large sample the short slope tends to β + γδ.
+  const large = ovbFit(ovbWorld(ovbBase(5, 200000), { gamma: 2, delta: -0.5 }));
+  close(large.short.slope, 0, 0.02);
+  close(large.long.bx, 1, 0.02);
 });
