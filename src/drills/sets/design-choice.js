@@ -121,6 +121,15 @@ const SETTINGS = [
     exclude: ["fe"],
   },
   {
+    design: "did",
+    text: "Counties adopted text-message reminders for court dates in different years between 2015 and 2020, and some never adopted them. You have each county's yearly rate of missed court dates from 2012 to 2022.",
+    supplies:
+      "staggered adoption, with counties that never adopted observed throughout",
+    exclude: ["fe"],
+    extra:
+      "With adoption staggered, compare each adopting cohort with counties not yet or never treated; a single two-way fixed-effects coefficient can weight some comparisons negatively when effects grow over time.",
+  },
+  {
     design: "iv",
     text: "You want the effect of military service on later earnings. Men were drafted according to a lottery number drawn at random, but many volunteered and some with low numbers avoided service.",
     supplies: "a random lottery number that shifts service without deciding it",
@@ -194,7 +203,7 @@ const whichDesign = {
         ),
         { correct: `Right: ${lower(NAME[s.design])}.` },
       ),
-      explanation: `The setting supplies ${s.supplies}. ${NEED[s.design]} The design rests on one assumption: ${lower(ASSUMPTION[s.design])}.`,
+      explanation: `The setting supplies ${s.supplies}. ${NEED[s.design]} The design rests on one assumption: ${lower(ASSUMPTION[s.design])}.${s.extra ? ` ${s.extra}` : ""}`,
       tool: lower(NAME[s.design]),
     };
   },
@@ -227,7 +236,7 @@ const whichAssumption = {
       ...choiceFields(shuffleChoices(options, 0, rng), {
         correct: `Right: that is the assumption behind ${lower(NAME[s.design])}.`,
       }),
-      explanation: `${ASSUMPTION[s.design]}. In this setting the design works from ${s.supplies}. The assumption is what turns that comparison into an effect, and it is the claim a skeptical reader will test first.`,
+      explanation: `${ASSUMPTION[s.design]}. In this setting the design works from ${s.supplies}. The assumption is what turns that comparison into an effect, and it is the claim a skeptical reader will test first.${s.extra ? ` ${s.extra}` : ""}`,
     };
   },
 };
