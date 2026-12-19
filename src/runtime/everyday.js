@@ -1433,9 +1433,116 @@ function numlabel(session, text, ctx) {
   }
 }
 
+// ----- fvset -----
+/**
+ * fvset base|design|clear, as fvset.ado (Stata 19, version 1.1.2) does it:
+ * a setting is the characteristic var[_fv_base] or var[_fv_design] of each
+ * numeric variable named (string variables are passed over with a note),
+ * and i.var reads _fv_base where no ib#. or ibn. chooses. The r() is that
+ * of fvset.ado's Set: the variables with a setting and their settings.
+ */
+function fvset(session, text, ctx) {
+  const [head, given] = splitAtComma(text),
+    options = given ?? "",
+    words = head.trim().split(/\s+/).filter(Boolean),
+    sub = words[0] ?? "";
+  if (options.trim() && !/^mi$/i.test(options.trim()))
+    throw new StataError(`option ${options.trim()} not allowed`, 198);
+  // base and design take any abbreviation, as bsubstr() compares them.
+  const prefix = (word, full) => word.length >= 1 && full.startsWith(word);
+  if (sub === "" || sub === "report")
+    throw new StataError(
+      "fvset report is not available in the browser yet",
+      198,
+      "Type char list to see each variable's _fv_base setting.",
+    );
+  let kind, spec;
+  if (sub === "clear") kind = "clear";
+  else if (prefix(sub, "base") || prefix(sub, "design")) {
+    kind = prefix(sub, "base") ? "base" : "design";
+    // gettoken spec 0 : 0, parse(" ,"): a comma first is no specification.
+    const rest = head.trim().slice(sub.length);
+    if (/^\s*$/.test(rest) && /,/.test(text))
+      throw new StataError(`${kind} specification required`, 198);
+    spec = words[1] ?? "";
+    words.splice(1, 1);
+    spec = kind === "base" ? baseSetting(spec) : designSetting(spec);
+  } else throw new StataError("unrecognized fvset subcommand", 199);
+  const listed = words.slice(1).join(" ");
+  if (!listed) throw new StataError("varlist required", 100);
+  const names = [...new Set(session.varlist(listed))],
+    data = session.data,
+    strings = [],
+    withSetting = [];
+  for (const name of names) {
+    if (isStringType(data.get(name).type)) {
+      strings.push(name);
+      continue;
+    }
+    if (kind === "clear") {
+      defineCharacteristic(data, name, "_fv_base", "");
+      defineCharacteristic(data, name, "_fv_design", "");
+    } else if (spec !== "")
+      defineCharacteristic(
+        data,
+        name,
+        kind === "base" ? "_fv_base" : "_fv_design",
+        spec === "default" ? "" : spec,
+      );
+    const own = data.chars?.get(name),
+      base = own?.get("_fv_base") ?? "",
+      design = own?.get("_fv_design") ?? "";
+    if (base || design) withSetting.push({ name, base, design });
+  }
+  if (strings.length && kind !== "clear" && spec !== "") {
+    ctx.out("");
+    ctx.out("Note:  The following string variables were ignored.");
+    ctx.out("       " + strings.join(" "));
+  }
+  // Set is r-class: its r() replaces any other, and is empty when no
+  // variable named has a setting.
+  const r = {};
+  if (withSetting.length) {
+    r.varlist = withSetting.map((v) => v.name).join(" ");
+    if (withSetting.some((v) => v.base))
+      r.baselist = withSetting.map((v) => v.base).join(" ");
+    if (withSetting.some((v) => v.design))
+      r.designlist = withSetting.map((v) => v.design).join(" ");
+  }
+  session.results.r = r;
+}
+/** A base_spec: a nonnegative integer, or first, last, frequent, none or default. */
+function baseSetting(word) {
+  if (word === "") return "";
+  if (/^\d+$/.test(word)) return word;
+  for (const [full, minimum] of [
+    ["first", 1],
+    ["last", 1],
+    ["frequent", 4],
+    ["none", 1],
+    ["default", 7],
+  ])
+    if (word.length >= minimum && full.startsWith(word)) return full;
+  throw new StataError("invalid base specification", 198);
+}
+/** A design_spec: asbalanced, asobserved or default. */
+function designSetting(word) {
+  if (word === "") return "";
+  if (word.length >= 5 && "asbalanced".startsWith(word))
+    throw new StataError(
+      "fvset design asbalanced is not available in the browser yet",
+      198,
+      "margins here accumulates over the observed frequencies of each level (asobserved).",
+    );
+  if (word.length >= 5 && "asobserved".startsWith(word)) return "asobserved";
+  if (word === "default") return "default";
+  throw new StataError("invalid design specification", 198);
+}
+
 export const EVERYDAY_COMMANDS = [
   { name: "notes", minimum: 4, run: notes },
   { name: "char", minimum: 4, run: char },
+  { name: "fvset", minimum: 5, run: fvset },
   { name: "numlabel", minimum: 8, run: numlabel },
   { name: "labelbook", minimum: 9, run: labelbook },
   {

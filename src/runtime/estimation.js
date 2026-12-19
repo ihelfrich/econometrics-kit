@@ -362,6 +362,19 @@ function baseSpecification(operator) {
   return { which: m[2] };
 }
 /**
+ * The base fvset declared for a variable, in its characteristic
+ * _fv_base, as a base operator would ask for it: undefined when none.
+ */
+function declaredBase(session, name) {
+  const setting = session.data.chars?.get(name)?.get("_fv_base");
+  if (!setting) return undefined;
+  if (/^\d+$/.test(setting)) return { value: Number(setting) };
+  if (setting === "none") return "none";
+  if (setting === "frequent") return { which: "freq" };
+  if (setting === "first" || setting === "last") return { which: setting };
+  return undefined;
+}
+/**
  * The base level of a factor whose levels in the sample are given: the
  * first unless the operator chose another, null for ibn. A level asked for
  * that the sample does not have is Stata's error.
@@ -512,13 +525,16 @@ export function design(
         `${word}: this factor-variable or time-series operator is not available yet`,
         198,
       );
-    const factor = m ? m[1] !== "c" : inInteraction;
+    const factor = m ? m[1] !== "c" : inInteraction,
+      variable = numeric(m ? m[2] : word, factor);
     return {
-      variable: numeric(m ? m[2] : word, factor),
+      variable,
       factor,
       // The base level ib#., ib(#n)., ib(first|last|freq). or b#. asks
-      // for, or none for ibn.
-      base: m ? baseSpecification(m[1]) : undefined,
+      // for, or none for ibn.; i. takes the one fvset declared.
+      base:
+        (m ? baseSpecification(m[1]) : undefined) ??
+        (factor ? declaredBase(session, variable.name) : undefined),
     };
   };
   // A time-series operated variable as a component: a factor keeps the
