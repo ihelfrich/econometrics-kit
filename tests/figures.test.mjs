@@ -79,7 +79,12 @@ test("every figure module honours the contract", () => {
     "weak-iv": 5,
   });
   const built = FIGURES.filter((f) => !f.stub).map((f) => f.id);
-  for (const id of ["sampling-se", "leverage-drag", "attenuation"])
+  for (const id of [
+    "sampling-se",
+    "leverage-drag",
+    "attenuation",
+    "logit-curve",
+  ])
     assert.ok(built.includes(id), `${id} is built`);
 });
 
@@ -258,6 +263,14 @@ import {
   attenuationFit,
   reliability,
 } from "../src/figures/attenuation.js";
+import {
+  LOGIT_SEED,
+  logistic,
+  logitAt,
+  logitSample,
+  marginalEffects,
+  oddsStep,
+} from "../src/figures/logit-curve.js";
 
 test("attenuation: the reliability ratio and the slope's large-sample limit", () => {
   close(reliability(0), 1);
@@ -303,4 +316,57 @@ test("attenuation: the seeded scatter gives the numbers its prose quotes", () =>
   assert.equal(fmt(at({ noiseVariance: 1, where: "y" }).residualSD, 2), "1.38");
   assert.deepEqual(attenuationDraw(ATTENUATION_SEED), draw);
   assert.notDeepEqual(attenuationDraw(ATTENUATION_SEED + 7919), draw);
+});
+
+test("logit: probability, odds, log-odds and the marginal effect agree", () => {
+  close(logistic(0), 0.5);
+  close(logistic(2) + logistic(-2), 1, 1e-12);
+  for (const x of [0, 2, 3.8, 5, 6, 10]) {
+    const at = logitAt(x);
+    close(Math.log(at.odds), at.logOdds, 1e-12);
+    close(at.odds, at.p / (1 - at.p), 1e-9);
+    // The marginal effect is the derivative of the curve.
+    const h = 1e-5;
+    close(at.me, (logitAt(x + h).p - logitAt(x - h).p) / (2 * h), 1e-8);
+  }
+  close(logitAt(5).p, 0.5);
+  close(logitAt(5).me, 0.15, 1e-12);
+  for (const x of [0, 1, 2.5, 4, 6, 8, 10])
+    assert.ok(logitAt(x).me < logitAt(5).me, `x = ${x}`);
+  assert.equal(fmt(logitAt(2).me, 3), "0.073");
+  assert.equal(fmt(logitAt(10).me, 3), "0.027");
+});
+
+test("logit: an odds ratio multiplies the odds, not the probability", () => {
+  for (const x of [0, 2, 6]) {
+    const step = oddsStep(x, 1);
+    close(step.factor, Math.exp(0.6), 1e-12);
+    close(step.oddsAfter / step.oddsBefore, step.factor, 1e-12);
+    close(step.pAfter, logitAt(x + 1).p, 1e-12);
+  }
+  const two = oddsStep(2, 1);
+  assert.equal(fmt(two.oddsBefore, 2), "0.17");
+  assert.equal(fmt(two.oddsAfter, 2), "0.30");
+  assert.equal(fmt(two.pBefore, 2), "0.14");
+  assert.equal(fmt(two.pAfter, 2), "0.23");
+  assert.equal(fmt(two.slip, 2), "0.26");
+  assert.equal(fmt(oddsStep(6, 1).slip, 2), "1.18");
+  // The classic slip from a 20% baseline: tripling the odds gives 43%, not 60%.
+  const classic = oddsStep(0, 1, Math.log(0.25), Math.log(3));
+  close(classic.pBefore, 0.2, 1e-12);
+  close(classic.pAfter, 0.75 / 1.75, 1e-12);
+  close(classic.slip, 0.6, 1e-12);
+});
+
+test("logit: the seeded sample's average marginal effect and effect at the mean", () => {
+  const xs = logitSample(LOGIT_SEED);
+  assert.equal(xs.length, 500);
+  assert.ok(xs.every((x) => x >= 0 && x <= 10));
+  const { ame, mem, xBar } = marginalEffects(xs);
+  close(ame, mean(xs.map((x) => logitAt(x).me)), 1e-12);
+  close(mem, logitAt(xBar).me, 1e-12);
+  assert.equal(fmt(ame, 3), "0.110");
+  assert.equal(fmt(mem, 3), "0.132");
+  assert.equal(fmt(xBar, 1), "3.8");
+  assert.deepEqual(logitSample(LOGIT_SEED), xs);
 });

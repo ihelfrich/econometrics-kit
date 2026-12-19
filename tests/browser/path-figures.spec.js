@@ -104,7 +104,7 @@ test("the figure gallery lists figures by stage and opens one", async ({
 }) => {
   await page.goto("/Learn/Figures/");
   await expect(page.locator(".figure-card")).toHaveCount(10);
-  await expect(page.locator('.figure-card[data-ready="true"]')).toHaveCount(3);
+  await expect(page.locator('.figure-card[data-ready="true"]')).toHaveCount(4);
   await expect(
     page.locator('.figure-card[data-figure="weak-iv"]'),
   ).toContainText("Being built");
