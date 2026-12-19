@@ -233,7 +233,7 @@ regress wait age
         solution:
           "generate byte age_flag = age < 0 | age > 110 if age < .\nreplace age = . if age_flag == 1\nsummarize age",
         explanation:
-          "The flag comes first so that the repair can be audited: any reader can count age_flag and see what was set to missing. The condition if age < . matters because Stata orders missing values above every number. Without it, age > 110 would be true for the blank age as well, and a missing age would be recorded as impossible. Setting a value to missing is a judgement about this one record. It is not a claim about what the true age was.",
+          "The flag comes first so that the repair can be audited: any reader can count age_flag and see what was set to missing. The condition if age < . matters because Stata orders missing values above every number. Without it, age > 110 would be true for the blank age as well, and a missing age would be recorded as impossible. Setting a value to missing is a judgment about this one record. It is not a claim about what the true age was.",
       },
       {
         id: "d",

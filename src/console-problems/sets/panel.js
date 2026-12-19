@@ -174,7 +174,7 @@ xtsum ____
         id: "c",
         title: "Within and between variation",
         prompt:
-          "Use xtsum on sales, employees, exporter and policy, in that order, so that policy is the last variable summarised. Compare each variable's overall, between and within standard deviations.",
+          "Use xtsum on sales, employees, exporter and policy, in that order, so that policy is the last variable summarized. Compare each variable's overall, between and within standard deviations.",
         checks: [
           {
             id: "sd_w",
@@ -190,7 +190,7 @@ xtsum ____
             kind: "value",
             expr: "r(sd_b)",
             message:
-              "r(sd_b) should come from xtsum with policy listed last, so that the last row summarised is policy.",
+              "r(sd_b) should come from xtsum with policy listed last, so that the last row summarized is policy.",
           },
         ],
         question: {
@@ -287,7 +287,7 @@ xtsum ____
         id: "e",
         title: "How much variation is between firms?",
         prompt:
-          "Summarise log sales with xtsum. Using the overall and between standard deviations, work out the share of the overall variance that is between-firm variance.",
+          "Summarize log sales with xtsum. Using the overall and between standard deviations, work out the share of the overall variance that is between-firm variance.",
         checks: [
           {
             id: "sd_b",

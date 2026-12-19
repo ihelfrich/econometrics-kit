@@ -1,13 +1,13 @@
 // Console problems: causal. See ../schema.js for the shape of a problem.
 // Four research designs, each on a simulated dataset whose assignment
 // mechanism is documented in console-datasets.js: a cluster-randomized
-// programme, an individually randomized trial, an instrumental-variables
+// program, an individually randomized trial, an instrumental-variables
 // design and a difference-in-differences design.
 export const CAUSAL_PROBLEMS = [
   {
     id: "tutoring-cluster-trial",
     set: "causal",
-    title: "A tutoring programme assigned to whole schools",
+    title: "A tutoring program assigned to whole schools",
     level: "Intermediate",
     minutes: 35,
     dataset: "schools",
@@ -19,13 +19,13 @@ export const CAUSAL_PROBLEMS = [
       "ANCOVA",
     ],
     brief: [
-      "A fictional school district offered a tutoring programme to 12 of its 24 schools and says it chose them by lottery. Twenty pupils in every school took a test before the programme and another after it. The data are simulated: no real pupils, schools or programme are described, and what you estimate here says nothing about tutoring in the world.",
-      "The question is what a lottery over schools lets you conclude about the programme's effect on the later score, and how much precision 480 pupils really buy when only 24 units were assigned. Work through the parts in order and run your do-file up to the part you are checking.",
+      "A fictional school district offered a tutoring program to 12 of its 24 schools and says it chose them by lottery. Twenty pupils in every school took a test before the program and another after it. The data are simulated: no real pupils, schools or program are described, and what you estimate here says nothing about tutoring in the world.",
+      "The question is what a lottery over schools lets you conclude about the program's effect on the later score, and how much precision 480 pupils really buy when only 24 units were assigned. Work through the parts in order and run your do-file up to the part you are checking.",
     ],
-    starter: `* A tutoring programme assigned to whole schools
+    starter: `* A tutoring program assigned to whole schools
 sysuse schools, clear
 
-* Part a: one row per school, and how many schools got the programme
+* Part a: one row per school, and how many schools got the program
 egen schooltag = ____(school)
 count if ____
 
@@ -49,7 +49,7 @@ regress posttest treated ____, vce(cluster school)
         id: "a",
         title: "Find the unit of assignment",
         prompt:
-          "Treatment was given to schools, so the number of independent assignments is the number of schools, not pupils. Create schooltag with egen's tag() function so that it marks one row per school, then count the schools that received the programme.",
+          "Treatment was given to schools, so the number of independent assignments is the number of schools, not pupils. Create schooltag with egen's tag() function so that it marks one row per school, then count the schools that received the program.",
         checks: [
           {
             id: "tag",
@@ -72,7 +72,7 @@ regress posttest treated ____, vce(cluster school)
         ],
         question: {
           kind: "number",
-          prompt: "How many schools received the programme?",
+          prompt: "How many schools received the program?",
           expr: "r(N)",
           decimals: 0,
           mistakes: [
@@ -93,13 +93,13 @@ regress posttest treated ____, vce(cluster school)
         solution:
           "sysuse schools, clear\negen schooltag = tag(school)\ncount if schooltag == 1 & treated == 1",
         explanation:
-          "Treatment is constant within a school, so the 480 pupils carry only 24 assignments. That is the fact the rest of the problem turns on. A lottery over schools makes treated independent of every school and pupil characteristic in expectation, which is what lets a simple comparison of means be read as the effect of being offered the programme. It is an intention-to-treat effect: the file records assignment, not how many pupils attended sessions or how much tutoring they got.",
+          "Treatment is constant within a school, so the 480 pupils carry only 24 assignments. That is the fact the rest of the problem turns on. A lottery over schools makes treated independent of every school and pupil characteristic in expectation, which is what lets a simple comparison of means be read as the effect of being offered the program. It is an intention-to-treat effect: the file records assignment, not how many pupils attended sessions or how much tutoring they got.",
       },
       {
         id: "b",
         title: "Check baseline balance",
         prompt:
-          "Randomization promises balance in expectation, and a check on pre-programme variables can catch a broken lottery. Regress pretest on treated, then ses on treated, each with standard errors clustered by school. Leave the ses regression as your last model.",
+          "Randomization promises balance in expectation, and a check on pre-program variables can catch a broken lottery. Regress pretest on treated, then ses on treated, each with standard errors clustered by school. Leave the ses regression as your last model.",
         checks: [
           {
             id: "dep",
@@ -165,7 +165,7 @@ regress posttest treated ____, vce(cluster school)
       },
       {
         id: "c",
-        title: "Estimate the programme effect",
+        title: "Estimate the program effect",
         prompt:
           "Regress posttest on treated with conventional standard errors, and store the standard error of treated in a scalar called se_naive. You will compare it with a clustered one in the next part.",
         checks: [
