@@ -104,17 +104,27 @@ test("the figure gallery lists figures by stage and opens one", async ({
 }) => {
   await page.goto("/Learn/Figures/");
   await expect(page.locator(".figure-card")).toHaveCount(10);
-  await expect(page.locator('.figure-card[data-ready="true"]')).toHaveCount(5);
+  for (const id of [
+    "sampling-se",
+    "leverage-drag",
+    "attenuation",
+    "logit-curve",
+    "did-rd-pictures",
+    "weak-iv",
+  ])
+    await expect(
+      page.locator(`.figure-card[data-figure="${id}"]`),
+    ).toHaveAttribute("data-ready", "true");
   await expect(
     page.locator('.figure-card[data-figure="weak-iv"]'),
-  ).toContainText("Being built");
+  ).not.toContainText("Being built");
   await expect(page.locator("#figures-stage-1")).toContainText(
     "Variation and uncertainty",
   );
   await page.locator('.figure-card[data-figure="weak-iv"] a').click();
   await expect(page).toHaveURL(/\?figure=weak-iv$/);
   await expect(page.locator("#figures-title")).toHaveText("Weak instruments");
-  await expect(page.locator(".figure-stub-note")).toContainText("being built");
+  await expect(page.locator(".kit-figure")).toBeVisible();
   await page.goto("/Learn/Figures/?figure=nothing-here");
   await expect(page.locator("#figures-intro")).toContainText(
     "There is no figure called",

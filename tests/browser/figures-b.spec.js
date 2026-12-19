@@ -199,3 +199,51 @@ test("the DiD and discontinuity pictures each ask first, then respond to their c
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("the weak-instrument figure runs its Monte Carlo after a prediction and on every slider", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/Learn/Figures/?figure=weak-iv");
+  await expect(readout(page, "tslsMedian")).toHaveText("1.00");
+  await expect(readout(page, "olsMedian")).toHaveText("1.40");
+  await expect(readout(page, "medianF")).toHaveText("49.9");
+  await expect(readout(page, "weakShare")).toHaveText("0%");
+  await expect(page.locator(".figure-controls")).toHaveAttribute("inert", "");
+  const form = page.locator(".figure-predict");
+  await form.getByLabel("Near the median OLS estimate.").check();
+  await form.getByRole("button", { name: "Commit my prediction" }).click();
+  const result = form.locator(".figure-predict-result");
+  await expect(result).toContainText(
+    "the figure shows the 2SLS median at 1.48, beside the OLS median at 1.50",
+    { timeout: 15000 },
+  );
+  await expect(result).toContainText("Your prediction holds.");
+  await expect(readout(page, "farShare")).toHaveText("48%");
+  await expect(page.locator(".figure-verdict")).toContainText(
+    "2SLS has drifted almost all the way to OLS",
+  );
+
+  // Keyboard: a larger sample, then a strong first stage again.
+  const n = page.getByLabel("Sample size n");
+  await n.focus();
+  await n.press("End");
+  await expect(page.locator(".figure-progress")).toContainText(
+    "1,000 samples of 1000 drawn",
+    { timeout: 15000 },
+  );
+  const pi = page.getByLabel("First-stage strength π");
+  await pi.focus();
+  await pi.press("End");
+  await expect(page.locator(".figure-verdict")).toContainText(
+    "the first stage is strong",
+    { timeout: 15000 },
+  );
+  await expect(readout(page, "weakShare")).toHaveText("0%");
+  await page.getByRole("button", { name: "Draw again" }).click();
+  await expect(page.locator(".figure-draw-status")).toContainText("new run 1");
+  await noOverflow(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(errors).toEqual([]);
+});

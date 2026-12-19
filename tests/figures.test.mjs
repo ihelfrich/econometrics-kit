@@ -85,6 +85,7 @@ test("every figure module honours the contract", () => {
     "attenuation",
     "logit-curve",
     "did-rd-pictures",
+    "weak-iv",
   ])
     assert.ok(built.includes(id), `${id} is built`);
 });
@@ -282,6 +283,16 @@ import {
   rdFit,
   rdOutcomes,
 } from "../src/figures/did-rd-pictures.js";
+import {
+  IV_START,
+  WEAK_IV_SEED,
+  ivReplication,
+  ivSummary,
+  medianInterval,
+  olsLimit,
+  quantile,
+  simulateIV,
+} from "../src/figures/weak-iv.js";
 
 /** Least squares by the normal equations, for checking saturated models. */
 function leastSquares(rows, ys) {
@@ -493,4 +504,93 @@ test("discontinuity: the seeded sample gives the numbers its prose quotes", () =
   assert.equal(fmt(wide.se, 2), "0.11");
   assert.equal(fmt(narrow.se, 2), "0.18");
   assert.equal(narrow.nLeft + narrow.nRight, 102);
+});
+
+test("weak instruments: one replication matches estimators computed directly", () => {
+  // Feed a fixed stream of normals and rebuild the sample by hand.
+  const values = Array.from(
+    { length: 3 * 12 },
+    (_, i) => Math.sin(1.7 * i + 0.3) * 1.4,
+  );
+  const stream = () => {
+    let k = 0;
+    return () => values[k++];
+  };
+  const params = { pi: 0.4, rho: 0.6, n: 12 };
+  const result = ivReplication(stream(), params);
+  const next = stream();
+  const z = [];
+  const x = [];
+  const y = [];
+  for (let i = 0; i < params.n; i++) {
+    const zi = next();
+    const v = next();
+    const u = params.rho * v + Math.sqrt(1 - params.rho ** 2) * next();
+    z.push(zi);
+    x.push(params.pi * zi + v);
+    y.push(x[i] + u);
+  }
+  close(result.ols, olsFit(x, y).slope, 1e-9, "OLS");
+  const zBar = mean(z);
+  const cov = (a, b) => {
+    const aBar = mean(a);
+    const bBar = mean(b);
+    return a.reduce((t, ai, i) => t + (ai - aBar) * (b[i] - bBar), 0);
+  };
+  close(result.tsls, cov(z, y) / cov(z, x), 1e-9, "IV");
+  // 2SLS by its two stages: regress y on the first-stage fitted values.
+  const first = olsFit(z, x);
+  close(olsFit(first.fitted, y).slope, result.tsls, 1e-9, "2SLS");
+  close(result.F, (first.slope / first.slopeSE) ** 2, 1e-9, "first-stage F");
+  assert.ok(zBar !== 0);
+});
+
+test("weak instruments: quantiles, the median interval and the OLS limit", () => {
+  const sorted = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  close(quantile(sorted, 0.5), 5.5);
+  close(quantile(sorted, 0.25), 3.25);
+  close(quantile(sorted, 0), 1);
+  close(quantile(sorted, 1), 10);
+  const many = Array.from({ length: 1000 }, (_, i) => i);
+  const [lo, hi] = medianInterval(many);
+  // Ranks 500 ∓ 1.96·√1000/2, rounded outward: 469 and 531, counted from
+  // one, which hold the values 468 and 530.
+  assert.deepEqual([lo, hi], [468, 530]);
+  close(olsLimit(0, 0.5), 1.5);
+  close(olsLimit(0.5, 0.5), 1.4);
+  // With a strong instrument and many observations, 2SLS centers on the
+  // truth and OLS on its limit.
+  const strong = ivSummary(simulateIV({ pi: 0.5, rho: 0.5, n: 1000 }, 300, 11));
+  close(strong.tslsMedian, 1, 0.02, "2SLS median");
+  close(strong.olsMedian, olsLimit(0.5, 0.5), 0.01, "OLS median");
+  // With π = 0, 2SLS centers on the OLS limit instead.
+  const none = ivSummary(simulateIV({ pi: 0, rho: 0.5, n: 1000 }, 1000, 11));
+  close(none.tslsMedian, 1.5, 0.12, "2SLS median with π = 0");
+  assert.ok(none.weakShare > 0.95);
+});
+
+test("weak instruments: the seeded run gives the numbers its prose quotes", () => {
+  const strong = ivSummary(simulateIV(IV_START, 1000, WEAK_IV_SEED));
+  assert.equal(strong.count, 1000);
+  assert.equal(fmt(strong.olsMedian, 2), "1.40");
+  assert.equal(fmt(strong.tslsMedian, 2), "1.00");
+  assert.equal(fmt(strong.medianF, 1), "49.9");
+  assert.equal(strong.weakShare, 0);
+  const none = ivSummary(
+    simulateIV({ ...IV_START, pi: 0 }, 1000, WEAK_IV_SEED),
+  );
+  assert.equal(fmt(none.tslsMedian, 2), "1.48");
+  assert.equal(fmt(none.olsMedian, 2), "1.50");
+  assert.ok(none.farShare > 0.45 && none.farShare < 0.5, "nearly half");
+  const tenth = ivSummary(
+    simulateIV({ ...IV_START, pi: 0.1 }, 1000, WEAK_IV_SEED),
+  );
+  assert.equal(fmt(tenth.medianF, 1), "2.1");
+  assert.equal(fmt(tenth.tslsMedian, 2), "1.12");
+  assert.equal(Math.round(tenth.farShare * 100), 24);
+  // The chunked run and the one-shot run use the same stream in the same order.
+  assert.deepEqual(
+    simulateIV(IV_START, 5, WEAK_IV_SEED),
+    simulateIV(IV_START, 1000, WEAK_IV_SEED).slice(0, 5),
+  );
 });
