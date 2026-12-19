@@ -143,3 +143,60 @@ test("the t figure reveals the quadrupled n, then scrubs by keyboard and pointer
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("the FWL panels open after the prediction and keep the two slopes equal", async ({
+  page,
+  isMobile,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto("/Learn/Figures/?figure=fwl-panels");
+  const multiple = page.locator('.figure-readouts [data-bind="multiple"]');
+  const fwl = page.locator('.figure-readouts [data-bind="fwl"]');
+  await expect(page.locator('.figure-readouts [data-bind="raw"]')).toHaveText(
+    "1.805166",
+  );
+  await expect(multiple).toHaveText("after the prediction");
+  const form = page.locator(".figure-predict");
+  await form.getByLabel("Flatter.").check();
+  await form.getByRole("button", { name: "Commit my prediction" }).click();
+  const result = form.locator(".figure-predict-result");
+  await expect(result).toContainText(
+    "You predicted flatter; the figure shows the slope flattening from 1.81 to 1.11",
+  );
+  await expect(result).toContainText("Your prediction holds.");
+  await expect(multiple).toHaveText("1.111748");
+  await expect(fwl).toHaveText("1.111748");
+
+  // The equality survives any setting.
+  const rho = page.getByLabel("Correlation of x and z, ρ");
+  await rho.focus();
+  await rho.press("End");
+  await expect(page.locator(".figure-slider-value").first()).toHaveText("0.90");
+  expect(await multiple.textContent()).toBe(await fwl.textContent());
+  expect(await multiple.textContent()).not.toBe("1.111748");
+  const gamma = page.getByLabel("Effect of z on y, γ");
+  await gamma.focus();
+  await gamma.press("Home");
+  expect(await multiple.textContent()).toBe(await fwl.textContent());
+
+  // Follow an observation by slider, then by clicking a point.
+  const follow = page.getByLabel("Follow observation");
+  await follow.focus();
+  await follow.press("ArrowRight");
+  await expect(page.locator(".figure-caption")).toContainText(
+    "observation 2 in every panel",
+  );
+  if (!isMobile) {
+    const bottom = page.locator(".figure-plot").nth(2);
+    const target = bottom.locator(".plot-data circle").nth(10);
+    const cx = await target.getAttribute("cx");
+    await target.click({ force: true });
+    await expect(bottom.locator(".plot-overlay circle")).toHaveAttribute(
+      "cx",
+      cx,
+    );
+  }
+  await noOverflow(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(errors).toEqual([]);
+});

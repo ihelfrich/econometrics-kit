@@ -79,7 +79,13 @@ test("every figure module honours the contract", () => {
     "weak-iv": 5,
   });
   const built = FIGURES.filter((f) => !f.stub).map((f) => f.id);
-  for (const id of ["ci-coverage", "leverage-drag", "sampling-se", "scrub-t"])
+  for (const id of [
+    "ci-coverage",
+    "fwl-panels",
+    "leverage-drag",
+    "sampling-se",
+    "scrub-t",
+  ])
     assert.ok(built.includes(id), `${id} is built`);
 });
 
@@ -269,6 +275,13 @@ import {
   simulateStudy,
 } from "../src/figures/ci-coverage.js";
 import { OPENING, workedT } from "../src/figures/scrub-t.js";
+import {
+  FWL_SEED,
+  FWL_START,
+  fwlBase,
+  fwlData,
+  fwlFit,
+} from "../src/figures/fwl-panels.js";
 
 test("critical values, p-values and densities match published tables", () => {
   close(criticalValue(0.95), 1.959964, 1e-6);
@@ -418,4 +431,26 @@ test("the worked t example gives the numbers its prose and prediction quote", ()
         const v = workedT({ estimate, sd: 10, n, level });
         assert.equal(v.excludesZero, v.p < 1 - level / 100);
       }
+});
+
+test("the FWL figure's residual slope equals the multiple-regression coefficient", () => {
+  for (const seed of [FWL_SEED, 7, 99])
+    for (const rho of [-0.9, -0.3, 0, 0.6, 0.9])
+      for (const gamma of [-3, 0, 2]) {
+        const fit = fwlFit(fwlData(fwlBase(seed), { rho, gamma }));
+        close(fit.fwl, fit.multiple, 1e-10, `seed ${seed} ρ ${rho} γ ${gamma}`);
+      }
+  const opening = fwlFit(fwlData(fwlBase(FWL_SEED), FWL_START));
+  assert.equal(fmt(opening.raw.slope, 2), "1.81");
+  assert.equal(fmt(opening.fwl, 2), "1.11");
+  assert.equal(fmt(opening.multiple, 6), fmt(opening.fwl, 6));
+  assert.equal(fmt(opening.corrXZ, 2), "0.42");
+  assert.ok(Math.abs(opening.multiple) < Math.abs(opening.raw.slope));
+  // The gap between raw and adjusted is γ̂ · δ̂ from the long regression.
+  const data = fwlData(fwlBase(FWL_SEED), FWL_START);
+  close(
+    opening.raw.slope - opening.multiple,
+    opening.long.bz * olsFit(data.xs, data.zs).slope,
+    1e-12,
+  );
 });
