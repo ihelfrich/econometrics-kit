@@ -2864,6 +2864,15 @@ export function predict(session, text, ctx) {
         `option ${extra[0]} is only available after regress`,
         198,
       );
+    // After a prefix (svy, bootstrap, jackknife) regres_p.ado refuses all
+    // of these through _prefix_nonoption, naming robust estimation when
+    // e(vcetype) is Robust and the prefix otherwise.
+    const prefix = session.results.e?.prefix;
+    if (prefix)
+      throw new StataError(
+        `option ${extra[0] === "dfbeta" ? "dfbeta()" : extra[0]} not allowed after ${session.results.e?.vcetype === "Robust" ? "robust" : prefix} estimation`,
+        198,
+      );
     // A robust fit has none of these. After vce(hc2) or vce(hc3) Stata's
     // regress names hat, which leverage, DFITS, Welsch's distance, COVRATIO
     // and DFBETA all take from it (DFBETA first asks for an unweighted fit).
