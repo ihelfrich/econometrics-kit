@@ -546,3 +546,53 @@ generate double u = runiform()`);
   assert.ok(column(only.session, "a")[0] > 8e307);
   assert.equal(column(only.session, "u")[0], new Generator(777).uniform());
 });
+
+test("rgamma(), rchi2() and rbeta() draw from their distributions, reproducibly", () => {
+  // Not Stata's draws (docs/numerical-contract.md): the moments of 200,000
+  // draws, the same draws after the same seed, and missing outside the
+  // domains.
+  const draw = () => {
+    const s = new Session();
+    const result = s.run(`clear
+set obs 200000
+set seed 2026
+generate double g = rgamma(2, 3)
+generate double h = rgamma(0.5, 1)
+generate double c = rchi2(3)
+generate double b = rbeta(2, 3)
+generate m1 = rgamma(0, 1) in 1
+generate m2 = rbeta(2, -1) in 1
+generate m3 = rchi2(.) in 1`);
+    assert.equal(result.rc, 0, result.output.at(-1)?.lines?.join("\n"));
+    return s;
+  };
+  const s = draw(),
+    moments = (name) => {
+      const v = s.data.get(name).data,
+        mean = v.reduce((t, x) => t + x, 0) / v.length,
+        variance = v.reduce((t, x) => t + (x - mean) ** 2, 0) / (v.length - 1);
+      return [mean, variance];
+    },
+    near = (actual, expected, tolerance, what) =>
+      assert.ok(
+        Math.abs(actual - expected) < tolerance,
+        `${what}: ${actual} vs ${expected}`,
+      );
+  for (const [name, mean, variance] of [
+    ["g", 6, 18],
+    ["h", 0.5, 0.5],
+    ["c", 3, 6],
+    ["b", 0.4, 0.04],
+  ]) {
+    const [m, v] = moments(name);
+    near(m, mean, 0.03 * Math.max(1, Math.sqrt(variance)), `${name} mean`);
+    near(v, variance, 0.05 * variance, `${name} variance`);
+  }
+  assert.ok(s.data.get("b").data.every((x) => x > 0 && x < 1));
+  for (const name of ["m1", "m2", "m3"])
+    assert.ok(s.data.get(name).data[0] > 8.9e307, name);
+  assert.deepEqual(
+    [...draw().data.get("b").data.slice(0, 50)],
+    [...s.data.get("b").data.slice(0, 50)],
+  );
+});

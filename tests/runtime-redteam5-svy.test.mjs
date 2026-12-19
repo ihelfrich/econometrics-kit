@@ -430,3 +430,39 @@ test("options Stata takes are taken, not refused", () => {
     .output.at(-1).lines;
   assert.equal(vce[1], "Correlation matrix of coefficients of regress model");
 });
+
+test("predict's regression diagnostics are refused after a prefix, as regres_p.ado refuses them", () => {
+  // regres_p.ado: after svy, bootstrap or jackknife, cooksd, hat,
+  // rstudent, stdf and the rest go to _prefix_nonoption: "option cooksd
+  // not allowed after svy estimation", r(198). Residuals are allowed.
+  for (const [fit, prefix] of [
+    ["svyset id\nquietly svy: regress y x", "svy"],
+    ["quietly bootstrap, reps(3) seed(1) nodots: regress y x", "bootstrap"],
+    ["quietly jackknife, nodots: regress y x", "jackknife"],
+  ]) {
+    const s = new Session();
+    assert.equal(
+      s.run(`clear
+set obs 30
+generate id = ceil(_n/5)
+set seed 1
+generate x = rnormal()
+generate y = x + rnormal()
+${fit}`).rc,
+      0,
+    );
+    for (const option of ["cooksd", "hat", "rstudent", "stdf", "welsch"]) {
+      const result = s.run(`predict v, ${option}`);
+      assert.equal(result.rc, 198, `${prefix} ${option}`);
+      assert.equal(
+        result.output.at(-1).lines[0],
+        `option ${option} not allowed after ${prefix} estimation`,
+      );
+    }
+    assert.equal(
+      s.run("predict d, dfbeta(x)").output.at(-1).lines[0],
+      `option dfbeta() not allowed after ${prefix} estimation`,
+    );
+    assert.equal(s.run("predict e, residuals").rc, 0);
+  }
+});

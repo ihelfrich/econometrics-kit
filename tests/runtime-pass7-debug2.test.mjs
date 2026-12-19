@@ -190,3 +190,26 @@ global e = strtoname("é")`);
   assert.equal(s.globals.get("d"), "_1234567890123456789012345678901");
   assert.equal(s.globals.get("e"), "é");
 });
+
+test("_b[] and _se[] are numbers inside a matrix expression", () => {
+  const s = new Session();
+  const result = s.run(`clear
+set obs 30
+set seed 1
+generate x = rnormal()
+generate y = x + rnormal()
+quietly regress y x
+matrix g = (1/_b[x], 2 \\ _se[x], 2*_b[_cons])
+matrix h = _b[x]`);
+  assert.equal(result.rc, 0, result.output.at(-1)?.lines?.join("\n"));
+  const g = s.matrices.get("g").values,
+    b = s.scalar("_b[x]"),
+    se = s.scalar("_se[x]"),
+    cons = s.scalar("_b[_cons]");
+  assert.deepEqual(g, [
+    [1 / b, 2],
+    [se, 2 * cons],
+  ]);
+  assert.deepEqual(s.matrices.get("h").values, [[b]]);
+  assert.equal(s.run("matrix k = (_b[nosuch])").rc, 111);
+});

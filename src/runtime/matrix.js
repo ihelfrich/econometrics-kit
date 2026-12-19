@@ -604,6 +604,14 @@ export function matrixExpression(session, source) {
       at += m[0].length;
       return scalarMatrix(session.scalar(m[0]));
     }
+    // A coefficient or its standard error, _b[x], _se[x] or [eq]_b[x], is
+    // a number, as in any expression.
+    if (
+      (m = /^(?:\[[^\[\]]*\]\s*)?(?:_b|_se|_coef)\s*\[[^\[\]]*\]/.exec(rest))
+    ) {
+      at += m[0].length;
+      return scalarMatrix(session.scalar(m[0]));
+    }
     if ((m = /^([er])\(\s*(\w+)\s*\)/.exec(rest))) {
       at += m[0].length;
       const kind = session.results[m[1]] ?? {};

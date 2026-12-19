@@ -408,3 +408,23 @@ test("tsfill fills the gaps of each panel, or all with full", () => {
   s.run("tsfill, full");
   assert.equal(s.data.n, 15);
 });
+
+test("xtreg, fe stores e(df_m) as xtreg_fe.ado does: df_a + df_b, or df_b with a cluster vce", () => {
+  // xtreg_fe.ado (Stata 19, version 2.4.0): with the conventional vce it
+  // posts e(df_b) = the regressors' df and e(df_m) = e(df_a) + e(df_b);
+  // with vce(cluster) or robust both are the regressors' df. F has
+  // e(df_b) and e(df_r) as its degrees of freedom either way. re and be
+  // keep e(df_m) at the regressors' df.
+  const s = createConsoleSession();
+  const run = (options) => {
+    const r = s.run(
+      `sysuse firms, clear\nxtset firm year\nquietly xtreg profit rd employees, ${options}\ndisplay e(df_m) " " e(df_b) " " e(df_a) " " e(df_r) " " e(N_g)`,
+    );
+    assert.equal(r.rc, 0);
+    return r.output.at(-1).lines.join("").trim();
+  };
+  assert.equal(run("fe"), "61 2 59 538 60");
+  assert.equal(run("fe vce(cluster firm)"), "2 2 59 59 60");
+  assert.match(run("re"), /^2 \. \. \. 60$/);
+  assert.equal(run("be"), "2 . . 57 60");
+});

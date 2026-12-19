@@ -501,3 +501,56 @@ test("reshape long reads labels saved by reshape wide, as Stata 19 does", () => 
   assert.match(described.at(-2), /^t\s+byte\s+%10\.0g\s+tl\s+Time$/);
   assert.match(described.at(-1), /^x\s+float\s+%9\.0g\s+xl\s+Score$/);
 });
+
+test("xtdescribe leaves r() from its summarize of T_i, for the if sample", () => {
+  // xtdescribe.ado (Stata 19, version 1.3.4) is not r-class: the r() it
+  // leaves is that of its last r-class command, summarize `T_i', detail,
+  // over the panels of the if/in sample. The panel sizes here are 3, 2, 3,
+  // 1 and 3; if id <= 4 keeps 3, 2, 3 and 1.
+  const s = new Session();
+  assert.equal(
+    s.run(
+      [
+        "clear",
+        "set obs 15",
+        "generate id = ceil(_n/3)",
+        "generate wave = mod(_n-1,3)+1",
+        "drop if id == 2 & wave == 3",
+        "drop if id == 4 & wave > 1",
+        "xtset id wave",
+        "xtdescribe if id <= 4",
+      ].join("\n"),
+    ).rc,
+    0,
+  );
+  const r = s.results.r;
+  assert.equal(r.panelvar, undefined, "xtset's r() is replaced");
+  assert.equal(r.N, 4);
+  assert.equal(r.sum_w, 4);
+  assert.equal(r.sum, 9);
+  assert.equal(r.mean, 2.25);
+  assert.ok(Math.abs(r.Var - 2.75 / 3) < 1e-12);
+  assert.ok(Math.abs(r.sd - Math.sqrt(2.75 / 3)) < 1e-12);
+  assert.equal(r.min, 1);
+  assert.equal(r.max, 3);
+  assert.deepEqual(
+    [r.p1, r.p5, r.p25, r.p50, r.p75, r.p95, r.p99],
+    [1, 1, 1.5, 2.5, 3, 3, 3],
+  );
+  assert.deepEqual(Object.keys(r).slice(0, 10), [
+    "N",
+    "sum_w",
+    "mean",
+    "Var",
+    "sd",
+    "skewness",
+    "kurtosis",
+    "sum",
+    "min",
+    "max",
+  ]);
+  // The whole sample, and patterns(0), which exits after the summary.
+  assert.equal(s.run("xtdescribe, patterns(0)").rc, 0);
+  assert.equal(s.results.r.N, 5);
+  assert.equal(s.results.r.sum, 12);
+});

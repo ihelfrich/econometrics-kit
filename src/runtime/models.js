@@ -44,6 +44,8 @@ import {
   splitOperators,
   test as testT,
   unitConstraint,
+  dependentVariable,
+  dependentWord,
 } from "./estimation.js";
 import { splitAtComma } from "./syntax.js";
 import { renderSmcl } from "./smcl.js";
@@ -1398,18 +1400,17 @@ export function ivregress(session, text, ctx) {
       asked.robust ||
       wtype === "pweight" ||
       (estimator === "gmm" && /^r/.test(weighting) && !parsed.options.vce),
-    column = (name) => {
-      const data = session.data.get(name).data;
-      return data;
-    },
-    depName = session.varlist(m[2])[0];
+    // The dependent variable may be time-series operated, as D.y.
+    depVariable = dependentWord(session, m[2]),
+    column = () => depVariable.data,
+    depName = depVariable.name;
   const columnsOf = (part, from, levelRows) =>
       part
         ? design(session, `${depName} ${part}`, from, true, levelRows).columns
         : [],
     first = session.rows(parsed, null),
     all = [
-      session.data.get(depName),
+      depVariable,
       ...Object.values(texts).flatMap((part) =>
         columnsOf(part, first).flatMap((c) => c.term.variables),
       ),
@@ -2389,7 +2390,7 @@ function predict(session, text, ctx) {
     // importance weights do not stand for.
     if (model.wtype === "pweight" || model.wtype === "iweight")
       throw new StataError(`not possible with ${model.wtype}s`, 135);
-    const outcome = data.get(model.depvar).data;
+    const outcome = dependentVariable(session, model.depvar).data;
     // A frequency-weighted observation counts that many times.
     (model.sample ?? []).forEach((i, r) => {
       const key2 = patternOf(i),
@@ -2559,7 +2560,7 @@ export function scoreWeighted(session, model) {
  */
 function generateScores(session, model, parsed, ctx, equations) {
   const data = session.data,
-    outcome = data.get(model.depvar).data,
+    outcome = dependentVariable(session, model.depvar).data,
     columns = parsed.varlist.map(() => new Array(data.n).fill(MISSING)),
     // ml score leaves out an observation whose weight is missing or zero;
     // logit's and probit's own scores do not.
@@ -3203,7 +3204,7 @@ function estat(session, text, ctx) {
     );
     ctx.out("");
   } else if (what === "gof" && model.kind === "poisson") {
-    const outcome = session.data.get(model.depvar).data;
+    const outcome = dependentVariable(session, model.depvar).data;
     let deviance = 0,
       pearson = 0;
     // Sampling and importance weights weight each observation's part.
@@ -3273,7 +3274,7 @@ function estat(session, text, ctx) {
       );
     if (what !== "gof" && (options.cutoff < 0 || options.cutoff > 1))
       throw new StataError("cutoff() must be between 0 and 1", 198);
-    const outcome = session.data.get(model.depvar).data,
+    const outcome = dependentVariable(session, model.depvar).data,
       index = (i) =>
         model.names.reduce(
           (t, name, k) =>

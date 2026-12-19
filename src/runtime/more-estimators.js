@@ -22,6 +22,7 @@ import {
   tableWidth,
   abbreviate,
   termRows,
+  dependentVariable,
 } from "./estimation.js";
 import { count } from "./reports.js";
 import { assumedWeights, genericWeight } from "./syntax.js";
@@ -194,7 +195,10 @@ function ivFrame(session, model) {
     count: w ? (model.N ?? rows.length) : rows.length,
     w,
     frequency: model.wtype === "fweight",
-    y: rows.map((i) => session.data.get(iv.dep).data[i]),
+    y: (() => {
+      const y = dependentVariable(session, iv.dep).data;
+      return rows.map((i) => y[i]);
+    })(),
     endogenous: iv.columns.endogenous.map(column),
     exogenous: iv.columns.exogenous.map(column),
     instruments: iv.columns.instruments.map(column),

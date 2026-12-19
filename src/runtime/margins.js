@@ -847,9 +847,9 @@ function margins(session, text, ctx) {
       derivatives = chainDerivatives(cases, link, model.b[chainColumn]);
     return { cases, derivatives, flat: derivatives.flat };
   };
-  const numericEffect = (fixed, variable) => {
-    const chain = chainOf(fixed);
-    if (!chain) return analyticEffect(fixed, variable);
+  const numericEffect = (fixed, variable, subset = rows) => {
+    const chain = chainOf(fixed, subset);
+    if (!chain) return analyticEffect(fixed, variable, subset);
     const { cases, derivatives } = chain,
       gradient = new Array(k).fill(0);
     if (chain.flat) {
@@ -873,22 +873,26 @@ function margins(session, text, ctx) {
       ? { value, gradient }
       : { value: 0, gradient: new Array(k).fill(0), estimable: false };
   };
-  const effect = (fixed, variable) =>
+  const effect = (fixed, variable, subset = rows) =>
     chosen?.chain || model.chainEffects
-      ? numericEffect(fixed, variable)
-      : analyticEffect(fixed, variable);
-  const analyticEffect = (fixed, variable) =>
-    average(fixed, (r, e, i) => {
-      const d = slopeRow(i, fixed, variable),
-        total = d.reduce((t, v, j) => t + v * model.b[j], 0);
-      return [
-        slope(e) * total,
-        [
-          ...r.map((v, c) => curve(e) * v * total + slope(e) * d[c]),
-          ...(aux ? [aux.slope(e) * total] : []),
-        ],
-      ];
-    });
+      ? numericEffect(fixed, variable, subset)
+      : analyticEffect(fixed, variable, subset);
+  const analyticEffect = (fixed, variable, subset = rows) =>
+    average(
+      fixed,
+      (r, e, i) => {
+        const d = slopeRow(i, fixed, variable),
+          total = d.reduce((t, v, j) => t + v * model.b[j], 0);
+        return [
+          slope(e) * total,
+          [
+            ...r.map((v, c) => curve(e) * v * total + slope(e) * d[c]),
+            ...(aux ? [aux.slope(e) * total] : []),
+          ],
+        ];
+      },
+      subset,
+    );
   const difference = (a, b) =>
     a.estimable === false || b.estimable === false
       ? { value: 0, gradient: new Array(k).fill(0), estimable: false }
@@ -1135,9 +1139,15 @@ function margins(session, text, ctx) {
       198,
     );
   if (overNames.length) {
-    if (options.dydx || options.atmeans || sets.length > 1)
+    if (
+      options.atmeans ||
+      sets.length > 1 ||
+      (options.dydx && marginVariables.length)
+    )
       throw new StataError(
-        "margins with over() and dydx(), atmeans or several at() settings is not available yet",
+        options.atmeans || sets.length > 1
+          ? "margins with over() and atmeans or several at() settings is not available yet"
+          : "margins with over(), dydx() and a factor variable to take margins of is not available yet",
         198,
       );
     for (const name of overNames) {
@@ -1178,6 +1188,46 @@ function margins(session, text, ctx) {
         !!dydx?.includes(free[0]) &&
         !dydx.some((name) => factors.has(name) && set.has(name)))
     );
+  };
+
+  // The groups over() defines among the rows, in order of their levels,
+  // each labelled as the predictions' cells are: its levels joined by #
+  // when one has a value label, else by spaces, right-aligned.
+  const overGroups = () => {
+    const parts = overNames.map((name) => {
+        const variable = overOf.get(name),
+          labels = session.data.valueLabels.get(variable.valueLabel),
+          levels = [
+            ...new Set(
+              rows.map((i) => variable.data[i]).filter((v) => !isMissing(v)),
+            ),
+          ].sort((a, b) => a - b),
+          width = Math.max(
+            0,
+            ...levels
+              .filter((lv) => !labels?.has(lv))
+              .map((lv) => labelled(session, variable, lv).length),
+          );
+        return { variable, labels, levels, width };
+      }),
+      combos = parts.reduce(
+        (made, part) =>
+          made.flatMap((cell) => part.levels.map((lv) => [...cell, lv])),
+        [[]],
+      );
+    return combos.map((cell) => {
+      const named = cell.some((lv, j) => parts[j].labels?.has(lv)),
+        texts = cell.map((lv, j) => labelled(session, parts[j].variable, lv));
+      return {
+        label: named
+          ? texts.join("#")
+          : texts.map((text, j) => text.padStart(parts[j].width)).join(" "),
+        set: sets[0],
+        subset: rows.filter((i) =>
+          parts.every((part, j) => part.variable.data[i] === cell[j]),
+        ),
+      };
+    });
   };
 
   // What to compute.
@@ -1222,15 +1272,20 @@ function margins(session, text, ctx) {
         "margins with dydx() takes one factor variable or several at() settings here, not both",
         198,
       );
+    // With over(), each effect is averaged within each group the over()
+    // variables define, under their names, as the predictions are.
     const [over] = marginVariables,
-      several = !!over || sets.length > 1,
-      group = over ?? "_at",
-      cells = over
-        ? levelsOf(over).map((lv) => ({
-            label: labelled(session, factors.get(over), lv),
-            set: new Map(sets[0]).set(over, lv),
-          }))
-        : sets.map((set, s) => ({ label: String(s + 1), set }));
+      overCells = overNames.length ? overGroups() : null,
+      several = !!over || sets.length > 1 || !!overCells,
+      group = over ?? (overCells ? overNames.join("#") : "_at"),
+      cells =
+        overCells ??
+        (over
+          ? levelsOf(over).map((lv) => ({
+              label: labelled(session, factors.get(over), lv),
+              set: new Map(sets[0]).set(over, lv),
+            }))
+          : sets.map((set, s) => ({ label: String(s + 1), set })));
     for (const name of wanted) {
       const set = sets[0];
       if (factors.has(name) && several) {
@@ -1250,8 +1305,8 @@ function margins(session, text, ctx) {
             results.push({
               label: cell.label,
               ...difference(
-                prediction(new Map(cell.set).set(name, lv)),
-                prediction(new Map(cell.set).set(name, first)),
+                prediction(new Map(cell.set).set(name, lv), cell.subset),
+                prediction(new Map(cell.set).set(name, first), cell.subset),
               ),
               factor: "_at",
               discrete: true,
@@ -1316,7 +1371,7 @@ function margins(session, text, ctx) {
           for (const cell of cells)
             results.push({
               label: cell.label,
-              ...effect(cell.set, variable),
+              ...effect(cell.set, variable, cell.subset),
               factor: "_at",
             });
         } else
@@ -1566,7 +1621,7 @@ function margins(session, text, ctx) {
     }
     ctx.out("");
     ctx.out(`Expression: ${expression}, ${chosen?.predict ?? "predict()"}`);
-    if (overNames.length) ctx.out(`Over:       ${overNames.join(" ")}`);
+    // _marg_report.ado: Expression, dy/dx wrt, then Over.
     if (dydx) {
       // A long list goes on under its first name, each line two short of
       // the line size.
@@ -1581,6 +1636,7 @@ function margins(session, text, ctx) {
       lines.push(line);
       lines.forEach(ctx.out);
     }
+    if (overNames.length) ctx.out(`Over:       ${overNames.join(" ")}`);
     // vsquish changes nothing here: the legend has no blank lines to take
     // out. noatlegend leaves the legend out.
     if (options.atlegend === false) return;

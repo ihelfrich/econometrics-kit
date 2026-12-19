@@ -209,6 +209,10 @@ export const HELP = {
     "Repeats commands for each number of a range (a loop).",
     "forvalues i = 1/10 {",
   ],
+  fvset: [
+    "Sets the base level that i. uses for a factor variable.",
+    "fvset base 2 region",
+  ],
   generate: [
     "Makes a new variable from an expression.",
     "generate z = x / 100",
@@ -412,6 +416,15 @@ export const HELP = {
   ],
   pnorm: ["Standardized normal probability plot.", "pnorm x"],
   poisson: ["Poisson regression for counts.", "poisson y x1 x2"],
+  post: [
+    "Adds one observation to a dataset opened by postfile.",
+    "post sim (r(mean)) (r(sd))",
+  ],
+  postclose: ["Closes a postfile and saves its dataset.", "postclose sim"],
+  postfile: [
+    "Opens a dataset to which post adds results one row at a time.",
+    "postfile sim mean sd using results, replace",
+  ],
   pperron: [
     "Phillips-Perron unit-root test of a time series.",
     "pperron y, lags(2)",

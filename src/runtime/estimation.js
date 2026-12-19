@@ -362,6 +362,19 @@ function baseSpecification(operator) {
   return { which: m[2] };
 }
 /**
+ * The base fvset declared for a variable, in its characteristic
+ * _fv_base, as a base operator would ask for it: undefined when none.
+ */
+function declaredBase(session, name) {
+  const setting = session.data.chars?.get(name)?.get("_fv_base");
+  if (!setting) return undefined;
+  if (/^\d+$/.test(setting)) return { value: Number(setting) };
+  if (setting === "none") return "none";
+  if (setting === "frequent") return { which: "freq" };
+  if (setting === "first" || setting === "last") return { which: setting };
+  return undefined;
+}
+/**
  * The base level of a factor whose levels in the sample are given: the
  * first unless the operator chose another, null for ibn. A level asked for
  * that the sample does not have is Stata's error.
@@ -427,6 +440,39 @@ function ungrouped(word) {
 }
 
 /**
+ * The one series a time-series operated dependent variable stands for:
+ * D.y, LD.y, S12.y. An operator that makes several (L(0/1).y) names more
+ * than one dependent variable, which no command here takes.
+ */
+function operatedDependent(session, word) {
+  const made = seriesVariables(session, word);
+  if (made.length !== 1)
+    throw new StataError(
+      `${word}: a time-series operator with a numlist cannot be the dependent variable`,
+      198,
+    );
+  return made[0];
+}
+/**
+ * The dependent variable of fitted estimates, by e(depvar): a variable of
+ * the data, or a time-series operated one (D.y), made again from the data
+ * as they are now, as Stata makes D.y again after the fit.
+ */
+export function dependentVariable(session, name) {
+  return SERIES_OPERATOR.test(name)
+    ? operatedDependent(session, name)
+    : session.data.get(name);
+}
+/**
+ * The dependent variable a command's first word names: a variable, by any
+ * abbreviation, or a time-series operated one (D.y).
+ */
+export function dependentWord(session, word) {
+  return SERIES_OPERATOR.test(word.trim())
+    ? operatedDependent(session, word.trim())
+    : session.data.get(session.varlist(word)[0]);
+}
+/**
  * Reads "y x1 i.g c.x1#c.x2 i.g##c.x1" into a dependent variable and design
  * columns. Each term is a product of components, a component being a
  * continuous variable or the levels of a factor. A bare name is continuous
@@ -470,12 +516,6 @@ export function design(
   };
   if (SERIES_OPERATOR.test(tokens[0]) && !session.panel?.time)
     throw new StataError("time variable not set", 111);
-  if (SERIES_OPERATOR.test(tokens[0]))
-    throw new StataError(
-      `${tokens[0]}: time-series operators on the dependent variable are not available in the browser yet`,
-      198,
-      "Make the series first, as in generate dy = D.y, and use it as the dependent variable.",
-    );
   const component = (word, inInteraction) => {
     // i(numlist).g and i(numlist)b#.g: the factor over those levels only.
     const restricted = RESTRICTED_FACTOR.exec(word);
@@ -512,13 +552,16 @@ export function design(
         `${word}: this factor-variable or time-series operator is not available yet`,
         198,
       );
-    const factor = m ? m[1] !== "c" : inInteraction;
+    const factor = m ? m[1] !== "c" : inInteraction,
+      variable = numeric(m ? m[2] : word, factor);
     return {
-      variable: numeric(m ? m[2] : word, factor),
+      variable,
       factor,
       // The base level ib#., ib(#n)., ib(first|last|freq). or b#. asks
-      // for, or none for ibn.
-      base: m ? baseSpecification(m[1]) : undefined,
+      // for, or none for ibn.; i. takes the one fvset declared.
+      base:
+        (m ? baseSpecification(m[1]) : undefined) ??
+        (factor ? declaredBase(session, variable.name) : undefined),
     };
   };
   // A time-series operated variable as a component: a factor keeps the
@@ -541,7 +584,11 @@ export function design(
       .map((c) => `${c.factor ? "i" : "c"}.${c.variable.name}`)
       .sort()
       .join("#");
-  const dependent = numeric(tokens[0]),
+  // A dependent variable under time-series operators (D.y, LD.y) is the
+  // series made from the data now, named as Stata names it.
+  const dependent = SERIES_OPERATOR.test(tokens[0])
+      ? operatedDependent(session, tokens[0])
+      : numeric(tokens[0]),
     terms = [],
     add = (named) => {
       // A factor crossed with itself is that factor: i.a#i.a is i.a.
@@ -2048,7 +2095,7 @@ function betaOf(session, model, k) {
           (total - 1),
       );
     },
-    dependent = session.data.get(model.depvar);
+    dependent = dependentVariable(session, model.depvar);
   return (
     (model.b[k] * sd(model.sample.map(model.columns[k].value))) /
     sd(model.sample.map((i) => dependent.data[i]))
@@ -2545,7 +2592,7 @@ function spansConstant(model) {
  * with a constant Stata keeps at zero and does not show.
  */
 function centred(session, model, hascons) {
-  const y = session.data.get(model.depvar).data,
+  const y = dependentVariable(session, model.depvar).data,
     rows = model.sample,
     w = model.weights,
     weight = (r) => (w ? w[r] : 1),
@@ -2708,7 +2755,7 @@ function panelPredict(session, model, text, ctx) {
     throw new StataError("only one statistic may be requested", 198);
   const what = asked[0],
     data = session.data,
-    dependent = data.get(model.depvar),
+    dependent = dependentVariable(session, model.depvar),
     id = data.get(model.ivar).data,
     xb = (i) =>
       model.names.reduce(
@@ -2817,6 +2864,15 @@ export function predict(session, text, ctx) {
         `option ${extra[0]} is only available after regress`,
         198,
       );
+    // After a prefix (svy, bootstrap, jackknife) regres_p.ado refuses all
+    // of these through _prefix_nonoption, naming robust estimation when
+    // e(vcetype) is Robust and the prefix otherwise.
+    const prefix = session.results.e?.prefix;
+    if (prefix)
+      throw new StataError(
+        `option ${extra[0] === "dfbeta" ? "dfbeta()" : extra[0]} not allowed after ${session.results.e?.vcetype === "Robust" ? "robust" : prefix} estimation`,
+        198,
+      );
     // A robust fit has none of these. After vce(hc2) or vce(hc3) Stata's
     // regress names hat, which leverage, DFITS, Welsch's distance, COVRATIO
     // and DFBETA all take from it (DFBETA first asks for an unweighted fit).
@@ -2906,7 +2962,9 @@ export function predict(session, text, ctx) {
     // Only residuals read the dependent variable: the linear prediction
     // needs the regressors alone.
     dependent =
-      options.residuals || options.dresiduals ? data.get(model.depvar) : null,
+      options.residuals || options.dresiduals
+        ? dependentVariable(session, model.depvar)
+        : null,
     values = new Array(data.n).fill(MISSING),
     inSample = model.absorb ? new Set(model.sample) : null;
   let missing = 0;
@@ -2948,7 +3006,7 @@ export function predict(session, text, ctx) {
   // Residuals leave it out; d is it, and xbd adds it to xb.
   if ((options.residuals || options.d || options.xbd) && model.absorb) {
     const group = data.get(model.absorb).data,
-      outcome = data.get(model.depvar).data,
+      outcome = dependentVariable(session, model.depvar).data,
       totals = new Map();
     model.sample.forEach((i, r) => {
       const xb = model.names.reduce(

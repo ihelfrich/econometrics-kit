@@ -17,7 +17,12 @@ import { evaluateAll } from "./expression.js";
 import { applyFormat, parseFormat } from "./format.js";
 import { Ftail, chi2tail, invttail, ttail } from "./distributions.js";
 import { density, invnormal, normal } from "./functions-normal.js";
-import { abbreviate, baseLevelsAsked, hooks } from "./estimation.js";
+import {
+  abbreviate,
+  baseLevelsAsked,
+  hooks,
+  dependentVariable,
+} from "./estimation.js";
 import {
   frame,
   layoutRows,
@@ -4248,7 +4253,7 @@ function teffectsPredict(session, text, ctx) {
       );
       return k >= 0 ? total + model.b[k] : total;
     },
-    y = session.data.get(model.depvar).data,
+    y = dependentVariable(session, model.depvar).data,
     t = session.data.get(te.tvar).data,
     tm = te.tmodel,
     propensity = (i) => {
@@ -4409,7 +4414,7 @@ function didPredict(session, text, ctx) {
   const name = parsed.varlist[0],
     rows = session.rows(parsed, null),
     treatment = session.data.get(did.treatment).data,
-    y = session.data.get(model.depvar).data,
+    y = dependentVariable(session, model.depvar).data,
     // The coefficients after the treatment's: the controls, the constant.
     xb = (i) => {
       if (isMissing(treatment[i])) return MISSING;
