@@ -1427,7 +1427,7 @@ xtreg lsales ____.lsales lemp policy t, fe vce(cluster firm)
           answerFeedback: [
             null,
             "Nothing in the simulation pulls sales back toward a mean. The coefficient is negative because of how the within transformation interacts with the lag, not because of anything the firms do.",
-            "Policy does not generate dynamics in these data, and the coefficient on policy changes only a little when the lag is added. The explanation is in the estimator, not in the policy variable.",
+            "Policy does not generate dynamics in these data, and the coefficient on policy moves by only about 0.01 when the lag is added. The explanation is in the estimator, not in the policy variable.",
           ],
           feedback:
             "This is the Nickell bias. After demeaning, last year's outcome is correlated with the demeaned current error, because the firm mean of the outcome contains that error. For a panel of this length with no true persistence, the bias is about minus one over T minus one, near -0.11.",
