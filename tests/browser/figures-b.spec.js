@@ -130,3 +130,72 @@ test("the logit figure asks where the effect peaks, then moves the marker by key
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("the DiD and discontinuity pictures each ask first, then respond to their controls", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/Learn/Figures/?figure=did-rd-pictures");
+  const didView = page.getByRole("button", {
+    name: "Difference-in-differences",
+  });
+  const rdView = page.getByRole("button", { name: "Regression discontinuity" });
+  await expect(didView).toHaveAttribute("aria-pressed", "true");
+  await expect(readout(page, "a")).toHaveText("10.03");
+  await expect(readout(page, "b")).toHaveText("1.94");
+  await expect(readout(page, "c")).toHaveText("0.97");
+  const d = readout(page, "d");
+  await expect(d).toHaveText("1.99");
+  let form = page.locator(".figure-predict:visible");
+  await form.getByLabel("It rises by about 1.").check();
+  await form.getByRole("button", { name: "Commit my prediction" }).click();
+  await expect(form.locator(".figure-predict-result")).toContainText(
+    "the figure shows d rising from 1.99 to 2.99",
+  );
+  await expect(d).toHaveText("2.99");
+  await expect(page.locator(".figure-verdict:visible")).toContainText(
+    "counts that as effect",
+  );
+  // Switching the d term off puts the treated group on the dashed line.
+  const dTerm = page.getByRole("button", { name: /^Term d·treat×post/ });
+  await dTerm.click();
+  await expect(dTerm).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".figure-verdict:visible")).toContainText(
+    "With d switched off",
+  );
+  await dTerm.press("Enter");
+  await expect(dTerm).toHaveAttribute("aria-pressed", "true");
+  const delta = page.getByLabel("Extra trend δ");
+  await delta.focus();
+  await delta.press("Home");
+  await expect(d).toHaveText("0.49");
+
+  await rdView.click();
+  await expect(rdView).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Extra trend δ")).toBeHidden();
+  const jump = readout(page, "jump");
+  await expect(jump).toHaveText("0.96");
+  form = page.locator(".figure-predict:visible");
+  await form.getByLabel("It moves toward the true jump of 1.").check();
+  await form.getByRole("button", { name: "Commit my prediction" }).click();
+  await expect(form.locator(".figure-predict-result")).toContainText(
+    "the jump moving from 0.19 with bandwidth 1 to 1.11 with bandwidth 0.25",
+  );
+  await expect(jump).toHaveText("1.11");
+  await expect(
+    page.getByRole("button", { name: "Make the truth curved" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const bandwidth = page.getByLabel("Bandwidth h");
+  await bandwidth.focus();
+  await bandwidth.press("End");
+  await expect(jump).toHaveText("0.19");
+  await expect(page.locator(".figure-verdict:visible")).toContainText(
+    "the jump is biased",
+  );
+  await didView.click();
+  await expect(d).toHaveText("0.49");
+  await noOverflow(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(errors).toEqual([]);
+});

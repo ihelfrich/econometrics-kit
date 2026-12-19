@@ -84,6 +84,7 @@ test("every figure module honours the contract", () => {
     "leverage-drag",
     "attenuation",
     "logit-curve",
+    "did-rd-pictures",
   ])
     assert.ok(built.includes(id), `${id} is built`);
 });
@@ -271,6 +272,40 @@ import {
   marginalEffects,
   oddsStep,
 } from "../src/figures/logit-curve.js";
+import {
+  DID_RD_SEED,
+  didDraw,
+  didMeans,
+  didOutcomes,
+  didRegression,
+  rdDraw,
+  rdFit,
+  rdOutcomes,
+} from "../src/figures/did-rd-pictures.js";
+
+/** Least squares by the normal equations, for checking saturated models. */
+function leastSquares(rows, ys) {
+  const k = rows[0].length;
+  const a = Array.from({ length: k }, () => new Array(k + 1).fill(0));
+  rows.forEach((row, i) => {
+    for (let r = 0; r < k; r++) {
+      for (let c = 0; c < k; c++) a[r][c] += row[r] * row[c];
+      a[r][k] += row[r] * ys[i];
+    }
+  });
+  for (let col = 0; col < k; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < k; r++)
+      if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
+    [a[col], a[pivot]] = [a[pivot], a[col]];
+    for (let r = 0; r < k; r++) {
+      if (r === col) continue;
+      const factor = a[r][col] / a[col][col];
+      for (let c = col; c <= k; c++) a[r][c] -= factor * a[col][c];
+    }
+  }
+  return a.map((row, r) => row[k] / row[r]);
+}
 
 test("attenuation: the reliability ratio and the slope's large-sample limit", () => {
   close(reliability(0), 1);
@@ -369,4 +404,93 @@ test("logit: the seeded sample's average marginal effect and effect at the mean"
   assert.equal(fmt(mem, 3), "0.132");
   assert.equal(fmt(xBar, 1), "3.8");
   assert.deepEqual(logitSample(LOGIT_SEED), xs);
+});
+
+test("difference-in-differences: the coefficients are least squares on four dummies", () => {
+  const draw = didDraw(DID_RD_SEED);
+  for (const delta of [0, 1, -0.7]) {
+    const outcomes = didOutcomes(draw, delta);
+    const rows = [];
+    const ys = [];
+    for (const [group, treat] of [
+      ["control", 0],
+      ["treated", 1],
+    ])
+      for (const [period, post] of [
+        ["before", 0],
+        ["after", 1],
+      ])
+        for (const y of outcomes[group][period]) {
+          rows.push([1, treat, post, treat * post]);
+          ys.push(y);
+        }
+    const [a, b, c, d] = leastSquares(rows, ys);
+    const fit = didRegression(outcomes);
+    close(fit.a, a, 1e-9, "a");
+    close(fit.b, b, 1e-9, "b");
+    close(fit.c, c, 1e-9, "c");
+    close(fit.d, d, 1e-9, "d");
+  }
+  // A differential trend δ moves the estimate by exactly δ on the same noise.
+  const base = didRegression(didOutcomes(draw, 0)).d;
+  close(didRegression(didOutcomes(draw, 1)).d - base, 1, 1e-9);
+  const truth = didMeans(0);
+  close(
+    truth.treated.after -
+      truth.treated.before -
+      (truth.control.after - truth.control.before),
+    2,
+  );
+  // Across many samples the estimate centers on 2 + δ.
+  let total = 0;
+  for (let s = 0; s < 300; s++)
+    total += didRegression(didOutcomes(didDraw(s), 0.5)).d;
+  close(total / 300, 2.5, 0.06, "mean of d with δ = 0.5");
+});
+
+test("difference-in-differences: the seeded sample gives the numbers its prose quotes", () => {
+  const draw = didDraw(DID_RD_SEED);
+  const fit = didRegression(didOutcomes(draw, 0));
+  assert.equal(fmt(fit.a, 2), "10.03");
+  assert.equal(fmt(fit.cells.c1, 2), "11.00");
+  assert.equal(fmt(fit.b, 2), "1.94");
+  assert.equal(fmt(fit.c, 2), "0.97");
+  assert.equal(fmt(fit.d, 2), "1.99");
+  assert.equal(fmt(didRegression(didOutcomes(draw, 1)).d, 2), "2.99");
+});
+
+test("discontinuity: the jump is the coefficient on D in the interacted regression", () => {
+  const points = rdOutcomes(rdDraw(DID_RD_SEED), true);
+  for (const h of [1, 0.5, 0.25]) {
+    const used = points.filter((p) => Math.abs(p.r) <= h);
+    const coef = leastSquares(
+      used.map(({ r }) => {
+        const d = r >= 0 ? 1 : 0;
+        return [1, d, r, d * r];
+      }),
+      used.map((p) => p.y),
+    );
+    const fit = rdFit(points, h);
+    close(fit.jump, coef[1], 1e-9, `h = ${h}`);
+    close(fit.left.intercept, coef[0], 1e-9);
+    close(fit.right.slope - fit.left.slope, coef[3], 1e-9);
+  }
+  // Without noise a straight truth gives the true jump at any bandwidth.
+  const exact = rdDraw(DID_RD_SEED).map(({ r }) => ({ r, noise: 0 }));
+  for (const h of [1, 0.3])
+    close(rdFit(rdOutcomes(exact, false), h).jump, 1, 1e-9);
+});
+
+test("discontinuity: the seeded sample gives the numbers its prose quotes", () => {
+  const draw = rdDraw(DID_RD_SEED);
+  assert.equal(draw.length, 400);
+  const straight = rdFit(rdOutcomes(draw, false), 1);
+  const wide = rdFit(rdOutcomes(draw, true), 1);
+  const narrow = rdFit(rdOutcomes(draw, true), 0.25);
+  assert.equal(fmt(straight.jump, 2), "0.96");
+  assert.equal(fmt(wide.jump, 2), "0.19");
+  assert.equal(fmt(narrow.jump, 2), "1.11");
+  assert.equal(fmt(wide.se, 2), "0.11");
+  assert.equal(fmt(narrow.se, 2), "0.18");
+  assert.equal(narrow.nLeft + narrow.nRight, 102);
 });
