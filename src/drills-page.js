@@ -165,7 +165,12 @@ function displayBlock(display) {
     );
   return el(
     "div",
-    { class: "drill-table-wrap" },
+    {
+      class: "drill-table-wrap",
+      tabindex: "0",
+      role: "region",
+      "aria-label": "Table",
+    },
     el(
       "table",
       { class: "drill-table" },
@@ -324,7 +329,9 @@ function paintPractice() {
     verdict.append(
       el("strong", { text: result.correct ? "Right. " : "Not quite. " }),
       result.correct
-        ? result.message.replace(/^Right[.:]\s*/, "")
+        ? result.message
+            .replace(/^Right[.:]\s*/, "")
+            .replace(/^[a-z]/, (c) => c.toUpperCase())
         : result.message,
     );
     explain.textContent = "";
