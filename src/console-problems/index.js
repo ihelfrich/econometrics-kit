@@ -7,6 +7,13 @@ import { PANEL_PROBLEMS } from "./sets/panel.js";
 import { CAUSAL_PROBLEMS } from "./sets/causal.js";
 import { BINARY_COUNT_PROBLEMS } from "./sets/binary-count.js";
 import { TIME_SERIES_PROBLEMS } from "./sets/time-series.js";
+import { FOUNDATIONS_PROBLEMS } from "./sets/foundations.js";
+import { INTERPRETATION_PROBLEMS } from "./sets/interpretation.js";
+import { KNOWN_TRUTH_PROBLEMS } from "./sets/known-truth.js";
+import { DEBUGGING_PROBLEMS } from "./sets/debugging.js";
+import { DESIGNS_PLUS_PROBLEMS } from "./sets/designs-plus.js";
+import { THEORY_SIM_PROBLEMS } from "./sets/theory-sim.js";
+import { CAPSTONES_PROBLEMS } from "./sets/capstones.js";
 
 export const PROBLEM_SETS = [
   {
@@ -57,6 +64,55 @@ export const PROBLEM_SETS = [
     description:
       "Declare time, build lags and differences, check for unit roots and serial correlation, and fit dynamic models.",
     problems: TIME_SERIES_PROBLEMS,
+  },
+  {
+    id: "foundations",
+    title: "Variation and uncertainty",
+    description:
+      "Sampling distributions, standard errors, confidence intervals and tests worked in the Console, with simulations you can rerun.",
+    problems: FOUNDATIONS_PROBLEMS,
+  },
+  {
+    id: "interpretation",
+    title: "Reading what a model says",
+    description:
+      "Logs and levels, reference categories, interactions, percent and percentage points, odds and marginal effects, each read from your own output.",
+    problems: INTERPRETATION_PROBLEMS,
+  },
+  {
+    id: "known-truth",
+    title: "Known truth",
+    description:
+      "Simulate data whose true effect you set, then watch omitted variables, reverse causality and measurement error pull an estimate away from it.",
+    problems: KNOWN_TRUTH_PROBLEMS,
+  },
+  {
+    id: "debugging",
+    title: "Repairing an analysis",
+    description:
+      "Do-files with a planted fault: a missing-value code, a duplicated merge key, a string read as a number. Find it, fix it, and show what it changed.",
+    problems: DEBUGGING_PROBLEMS,
+  },
+  {
+    id: "designs-plus",
+    title: "More research designs",
+    description:
+      "Matching and weighting, event studies, regression discontinuity and panel designs, each written as a regression before it is read.",
+    problems: DESIGNS_PLUS_PROBLEMS,
+  },
+  {
+    id: "theory-sim",
+    title: "Theory by simulation",
+    description:
+      "Consistency, the central limit theorem, the delta method, coverage and the bootstrap, checked by simulation in the Console.",
+    problems: THEORY_SIM_PROBLEMS,
+  },
+  {
+    id: "capstones",
+    title: "Investigations",
+    description:
+      "Longer investigations that end in a written claim the evidence licenses.",
+    problems: CAPSTONES_PROBLEMS,
   },
 ];
 
