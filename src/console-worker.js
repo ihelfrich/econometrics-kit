@@ -38,13 +38,14 @@ async function answer(data) {
   if (kind === "model-diagnostic-point")
     return session.modelDiagnosticPoint(data.request);
   if (kind === "problem-check" || kind === "problem-answer") {
-    // Problem checks read the live student session; answers are judged
-    // against a fresh run of the worked solution.
+    // A check runs the student's do-file through the part in a fresh
+    // session when the do-file marks its parts, and otherwise reads the live
+    // session; answers are judged against a fresh run of the worked solution.
     const problem = problemById(data.problemId);
     if (!problem || !problem.parts[data.part])
       throw new Error(`No such problem part: ${data.problemId} ${data.part}`);
     return kind === "problem-check"
-      ? checkPart(session, problem, data.part)
+      ? checkPart(session, problem, data.part, { source: data.source })
       : answerPart(problem, data.part, data.input);
   }
   if (kind === "read") return { file: session.readFile(data.name) };

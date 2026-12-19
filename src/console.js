@@ -184,7 +184,7 @@ async function answerProblemHere(message) {
   if (!problem?.parts[message.part])
     throw new Error(`No such problem part: ${message.problemId}`);
   return message.kind === "problem-check"
-    ? checkPart(local, problem, message.part)
+    ? checkPart(local, problem, message.part, { source: message.source })
     : answerPart(problem, message.part, message.input);
 }
 // What the session has been asked to do since it was last cleared, so that
@@ -5476,19 +5476,38 @@ finishStartup();
           follow();
           return "The starter do-file is in the editor. Undo in the do-file brings the text before it back.";
         },
-        insertSolution(text, part) {
+        text() {
+          return source.value;
+        },
+        insertSolution(text, part, problem) {
+          // At the end of the part, just above the next "* Part" comment,
+          // so that a check, which runs the do-file through the part, sees
+          // it; at the end of the do-file when there is no such comment.
+          const value = source.value;
+          const next = problem?.parts[problem.parts.indexOf(part) + 1];
+          const marker = next
+            ? new RegExp(
+                `^[ \\t]*\\*+[ \\t]*part[ \\t]+${next.id}\\b`,
+                "im",
+              ).exec(value)
+            : null;
+          const at = marker ? marker.index : value.length;
+          const before = value.slice(0, at);
+          const gap = !before || before.endsWith("\n") ? "" : "\n";
+          const lead = `${gap}* Worked solution, part ${part.id}\n`;
+          const tail = marker ? "\n" : "";
           source.focus();
-          source.setSelectionRange(source.value.length, source.value.length);
-          const gap = !source.value || source.value.endsWith("\n") ? "" : "\n";
-          const lead = `${gap}\n* Worked solution, part ${part.id}\n`;
-          const from = source.value.length + lead.length;
-          typeInto(`${lead}${text}\n`, false);
+          source.setSelectionRange(at, at);
+          typeInto(`${lead}${text}\n${tail}`, false);
+          const from = at + lead.length;
           // Selected, so that Run selection runs just the solution even when
-          // blanks above it would stop the whole do-file.
+          // blanks elsewhere would stop the whole do-file.
           source.setSelectionRange(from, from + text.length);
           offerSelection();
           follow();
-          return `The solution for part ${part.id} is at the end of your do-file and selected. Use Run selection to run it, then check the part.`;
+          return marker
+            ? `The solution for part ${part.id} is at the end of part ${part.id} in your do-file, selected. Fill or delete any ____ left in that part, then check it.`
+            : `The solution for part ${part.id} is at the end of your do-file and selected. Use Run selection to run it, then check the part.`;
         },
       },
     });

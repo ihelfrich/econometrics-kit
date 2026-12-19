@@ -104,3 +104,56 @@ for (const problem of PROBLEMS)
       ),
     );
   });
+
+// Students run the whole do-file and then check earlier parts, after later
+// models have replaced e() and r(). Checks given the do-file run it through
+// the part in a fresh session, so every part of a complete do-file passes,
+// whatever ran last in the live session.
+for (const problem of PROBLEMS)
+  test(`each part of "${problem.id}" passes in a complete do-file`, () => {
+    const complete = problem.parts
+      .map((part) => `* Part ${part.id}: ${part.title}\n${part.solution}`)
+      .join("\n\n");
+    const live = createConsoleSession();
+    live.reset("");
+    live.run(complete);
+    problem.parts.forEach((part, i) => {
+      const verdict = checkPart(live, problem, i, { source: complete });
+      assert.ok(verdict.replayed, `part ${part.id} was not replayed`);
+      assert.equal(verdict.stopped, null, `part ${part.id} stopped`);
+      assert.ok(
+        verdict.passed,
+        `part ${part.id}: ${verdict.results
+          .filter((r) => !r.passed)
+          .map((r) => r.id)
+          .join(", ")}`,
+      );
+      // The starter, as given, does not pass the part.
+      assert.equal(
+        checkPart(live, problem, i, { source: problem.starter }).passed,
+        false,
+        `part ${part.id} passes on the starter`,
+      );
+    });
+  });
+
+test("a do-file without part comments is checked in the live session", () => {
+  const problem = PROBLEMS[0];
+  const live = createConsoleSession();
+  live.reset("");
+  live.run(solutionThrough(problem, 0));
+  const verdict = checkPart(live, problem, 0, {
+    source: solutionThrough(problem, 0),
+  });
+  assert.equal(verdict.replayed, false);
+  assert.ok(verdict.passed);
+});
+
+test("a do-file that stops inside the part reports where", () => {
+  const problem = PROBLEMS[0];
+  const verdict = checkPart(createConsoleSession(), problem, 0, {
+    source: "* Part a\nsysuse study, clear\nsumarize score\n* Part b\n",
+  });
+  assert.equal(verdict.passed, false);
+  assert.ok(verdict.stopped && verdict.stopped.rc > 0);
+});

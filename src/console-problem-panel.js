@@ -208,6 +208,7 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
           kind: "problem-check",
           problemId: problem.id,
           part: index,
+          source: editor.text?.(),
         });
         checkResults.set(part.id, reply);
         if (reply.passed)
@@ -221,7 +222,9 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
                 ? " Answer the question below to finish the part."
                 : ""
             }`
-          : `${plural(failing.length, "check", "checks")} did not pass: ${failing[0].message}`;
+          : reply.stopped
+            ? `Your do-file stops before the end of part ${part.id}, at ${reply.stopped.command || "a command"}: ${reply.stopped.message || `r(${reply.stopped.rc})`}. Fix that line, then check again.`
+            : `${plural(failing.length, "check", "checks")} did not pass: ${failing[0].message}`;
         if (current === index) {
           checkStatus.textContent = message;
           paintChecks();
@@ -364,7 +367,11 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
       text: "Insert this solution into the editor",
     });
     insertButton.addEventListener("click", () => {
-      insertStatus.textContent = editor.insertSolution(part.solution, part);
+      insertStatus.textContent = editor.insertSolution(
+        part.solution,
+        part,
+        problem,
+      );
     });
     const solution = el(
       "details",

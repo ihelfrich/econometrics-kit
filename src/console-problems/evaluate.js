@@ -136,10 +136,35 @@ export function referenceFor(problem, partIndex) {
 }
 
 /** Check a part against the student's session as it stands now. */
-export function checkPart(session, problem, partIndex) {
+export function checkPart(session, problem, partIndex, { source } = {}) {
   const part = problem.parts[partIndex];
   const reference = referenceFor(problem, partIndex);
-  const facts = gatherFacts(session, part.checks);
+  // A later part's model replaces e() and r(), so a part is checked, where
+  // the do-file marks its parts, by running the do-file through that part in
+  // a fresh session. Without the marks, the live session is read.
+  let target = session,
+    replayed = false,
+    stopped = null;
+  const section =
+    typeof source === "string" && source.trim()
+      ? sectionThrough(source, problem, partIndex)
+      : null;
+  if (section?.found) {
+    const scratch = createConsoleSession();
+    scratch.reset("");
+    const ran = scratch.run(section.text);
+    replayed = true;
+    target = scratch;
+    if (ran.rc) {
+      const last = ran.output.at(-1);
+      stopped = {
+        rc: ran.rc,
+        command: (last?.command ?? "").trim(),
+        message: (last?.lines ?? []).join(" ").trim(),
+      };
+    }
+  }
+  const facts = gatherFacts(target, part.checks);
   const results = part.checks.map((check, i) => ({
     id: check.id,
     label: check.label,
@@ -147,9 +172,35 @@ export function checkPart(session, problem, partIndex) {
     message: check.message,
   }));
   return {
-    passed: results.every((r) => r.passed),
+    passed: !stopped && results.every((r) => r.passed),
     results,
+    replayed,
+    stopped,
   };
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const markerFor = (id) =>
+  new RegExp(`^\\s*\\*+\\s*part\\s+${escapeRegExp(id)}\\b`, "i");
+
+/**
+ * The do-file through the end of a part: every line before the next part's
+ * "* Part b" comment. found is false when that comment is missing, so the
+ * end of the part cannot be told. A line holding only a blank, ____, is
+ * left out: it marks work not yet written in a later step of the same part.
+ */
+export function sectionThrough(source, problem, partIndex) {
+  const lines = source.split(/\r?\n/);
+  const next = problem.parts[partIndex + 1];
+  const end = next
+    ? lines.findIndex((line) => markerFor(next.id).test(line))
+    : lines.length;
+  if (end < 0) return { text: source, found: false, end: -1 };
+  const text = lines
+    .slice(0, end)
+    .filter((line) => !/^\s*_{4}\s*$/.test(line))
+    .join("\n");
+  return { text, found: true, end };
 }
 
 const decimalPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
