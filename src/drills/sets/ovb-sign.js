@@ -137,7 +137,10 @@ function draw(r, { randomSigns = true } = {}) {
 function shortOutput(r, story, bShort) {
   const n = r.int(...story.n);
   const rmse = r.uniform(...story.rmse);
-  const se = Math.abs(bShort) * r.uniform(0.08, 0.25);
+  // A floor keeps the standard error sensible when the slope is near zero.
+  const floor = 0.1 * Math.abs(story.b[1] - story.b[0]);
+  const se = (Math.abs(bShort) + floor) / r.uniform(3, 10);
+  const t = bShort / se;
   return fakeRegressOutput({
     depvar: story.names.y,
     coefficients: [
@@ -145,7 +148,8 @@ function shortOutput(r, story, bShort) {
       { name: "_cons", b: r.uniform(...story.cons), se: r.uniform(0.5, 3) },
     ],
     n,
-    r2: r.uniform(0.08, 0.35),
+    // With one regressor, F = t², which pins down R-squared.
+    r2: (t * t) / (t * t + n - 2),
     rmse,
   });
 }
