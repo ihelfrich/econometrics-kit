@@ -3080,6 +3080,141 @@ function cmdlog(session, text, ctx) {
   session.cmdlog = { name, path, on: true };
   ctx.out(`(cmdlog ${path} opened)`);
 }
+// ----- postfile, post and postclose -----
+// [P] postfile: postfile declares a handle, its variables (storage types
+// may be interspersed, as in a str20 c double(d e f); the default type is
+// set type's) and the dataset it writes; post adds one observation of
+// expressions, each in parentheses; postclose writes the dataset, which
+// use then loads. The data in memory are not disturbed. The file is made
+// when postfile runs, empty, and complete only after postclose.
+const STORAGE = /^(?:byte|int|long|float|double|str\d+|strL)$/;
+const handles = (session) => (session.postfiles ??= new Map());
+const notPosting = (name) => new StataError(`post ${name} not found`, 111);
+
+/** The variables of postfile's newvarlist: [{ name, type }]. */
+function postVariables(text, defaultType) {
+  const declared = [];
+  for (const m of text.matchAll(/([A-Za-z]\w*)\s*\(([^()]*)\)|\S+/g)) {
+    if (m[1] !== undefined) {
+      if (!STORAGE.test(m[1])) throw invalid();
+      for (const name of m[2].trim().split(/\s+/).filter(Boolean))
+        declared.push({ name, type: m[1] });
+    } else declared.push({ name: m[0] });
+  }
+  const variables = [];
+  for (let k = 0; k < declared.length; k++) {
+    const { name, type } = declared[k];
+    if (type) variables.push({ name, type });
+    else if (STORAGE.test(name)) {
+      const next = declared[k + 1];
+      if (!next || next.type || STORAGE.test(next.name)) throw invalid();
+      variables.push({ name: next.name, type: name });
+      k++;
+    } else variables.push({ name, type: defaultType });
+  }
+  if (variables.some((v) => v.type === "strL"))
+    throw new StataError(
+      "strL not allowed with postfile",
+      198,
+      "Use a str# type, as str244.",
+    );
+  return variables;
+}
+/** The posted observations as a dataset, saved under the handle's file. */
+function writePosted(session, handle) {
+  const data = new Dataset({ defaultType: session.data.defaultType });
+  data.setObservations(handle.rows.length);
+  handle.variables.forEach(({ name, type }, k) =>
+    data.generate(
+      name,
+      handle.rows.map((row) => row[k]),
+      { type, string: isStringType(type) },
+    ),
+  );
+  files(session).set(handle.kept, {
+    ...data.snapshot(),
+    notes: undefined,
+    chars: new Map(),
+    timestamp: stampNow(),
+  });
+}
+function postfile(session, text, ctx) {
+  const [head, given] = splitAtComma(text),
+    options = applySyntax(
+      "[, EVery(integer 0) replace]",
+      given ? `, ${given}` : "",
+      {
+        names: [],
+      },
+    ).options,
+    m = /^\s*(\S+)\s+([\s\S]*?)\s*\busing\s+([\s\S]+?)\s*$/.exec(head);
+  if (!/\busing\b/.test(head)) throw new StataError("using required", 100);
+  if (!m || !m[2].trim()) throw invalid();
+  const name = m[1];
+  if (!isName(name)) throw new StataError(`${name} invalid name`, 198);
+  if (handles(session).has(name))
+    throw new StataError(`postfile ${name} already exists`, 110);
+  const variables = postVariables(m[2], session.data.defaultType),
+    file = fileName(m[3]),
+    kept = folderName(file),
+    store = files(session);
+  // The names and types are checked as generate checks them.
+  const check = new Dataset();
+  for (const { name: variable, type } of variables)
+    check.generate(variable, [], { type, string: isStringType(type) });
+  if (store.has(kept) && !options.replace)
+    throw new StataError(hanging(session, `file ${file} already exists`), 602);
+  if (options.replace && !store.has(kept))
+    ctx.out(hanging(session, `(file ${file} not found)`));
+  const handle = { variables, kept, rows: [] };
+  writePosted(session, handle);
+  handles(session).set(name, handle);
+}
+function post(session, text) {
+  const m = /^\s*(\S+)([\s\S]*)$/.exec(text);
+  if (!m) throw invalid();
+  const handle = handles(session).get(m[1]);
+  if (!handle) throw notPosting(m[1]);
+  // Each expression is in parentheses, which may nest.
+  const expressions = [];
+  let depth = 0,
+    start = -1,
+    quote = false;
+  const rest = m[2];
+  for (let k = 0; k < rest.length; k++) {
+    const c = rest[k];
+    if (quote) {
+      if (c === '"') quote = false;
+      continue;
+    }
+    if (c === '"' && depth > 0) quote = true;
+    else if (c === "(") {
+      if (depth++ === 0) start = k + 1;
+    } else if (c === ")") {
+      if (depth === 0) throw invalid();
+      if (--depth === 0) expressions.push(rest.slice(start, k));
+    } else if (depth === 0 && !/\s/.test(c)) throw invalid("invalid syntax");
+  }
+  if (depth !== 0 || expressions.length !== handle.variables.length)
+    throw invalid();
+  const row = expressions.map((expression, k) => {
+    const compiled = session.compile(expression),
+      text = isStringType(handle.variables[k].type);
+    if ((compiled.type === "string") !== text)
+      throw new StataError("type mismatch", 109);
+    return compiled.evaluate(0, { start: 0, count: session.data.n, sums: [] });
+  });
+  handle.rows.push(row);
+}
+function postclose(session, text) {
+  const name = text.trim();
+  if (!name || /\s/.test(name)) throw invalid();
+  const handle = handles(session).get(name);
+  if (!handle) throw notPosting(name);
+  writePosted(session, handle);
+  handles(session).delete(name);
+}
+
 export const DATA_COMMANDS = [
   { name: "save", minimum: 3, run: save },
   { name: "use", minimum: 1, run: use },
@@ -3093,6 +3228,9 @@ export const DATA_COMMANDS = [
   { name: "encode", minimum: 2, run: encode },
   { name: "decode", minimum: 3, run: decode },
   { name: "recode", minimum: 6, run: recode },
+  { name: "postfile", minimum: 8, run: postfile },
+  { name: "post", minimum: 4, run: post },
+  { name: "postclose", minimum: 9, run: postclose },
   // The Console keeps a log (session.log) the student can download.
   { name: "mkdir", minimum: 5, run: mkdir },
   { name: "cd", minimum: 2, run: cd },

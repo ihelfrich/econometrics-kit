@@ -1123,7 +1123,7 @@ test("old names of estat's tests and official commands the browser lacks", () =>
     "ipolate",
     "truncreg",
     "xtivreg",
-    "postfile",
+    "postutil",
     "ksmirnov",
     "lroc",
     "pcorr",
