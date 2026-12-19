@@ -13,6 +13,7 @@ import { highlight } from "./console-highlight.js";
 import { lineAt, offsetOf, pieces, shift } from "./console-links.js";
 import { mountMap } from "./console-map.js";
 import { createFox } from "./console-fox.js";
+import { mountProblemPanel } from "./console-problem-panel.js";
 import { SNIPPETS } from "./console-snippets.js";
 import {
   PROJECT_ZIP_LIMIT,
@@ -172,6 +173,20 @@ async function takeHere(message, progress) {
   );
   return giveFile(local, message.name, message.as, bytes);
 }
+/** A problem check or answer, when there is no worker: the page's own session. */
+async function answerProblemHere(message) {
+  local ??= createConsoleSession();
+  const [{ problemById }, { checkPart, answerPart }] = await Promise.all([
+    import("./console-problems/index.js"),
+    import("./console-problems/evaluate.js"),
+  ]);
+  const problem = problemById(message.problemId);
+  if (!problem?.parts[message.part])
+    throw new Error(`No such problem part: ${message.problemId}`);
+  return message.kind === "problem-check"
+    ? checkPart(local, problem, message.part)
+    : answerPart(problem, message.part, message.input);
+}
 // What the session has been asked to do since it was last cleared, so that
 // after Stop a new session can be brought back to where the old one was:
 // the runs, and every file given or taken away, in order, with the files
@@ -196,6 +211,8 @@ function ask(message, progress, stream, { kept = true } = {}) {
   if (!worker) {
     local ??= createConsoleSession();
     if (message.kind === "take") return takeHere(message, progress);
+    if (message.kind === "problem-check" || message.kind === "problem-answer")
+      return answerProblemHere(message);
     try {
       return Promise.resolve(
         message.kind === "run"
@@ -5423,3 +5440,56 @@ try {
 document.body.dataset.consoleRunner = worker ? "worker" : "page";
 busy(false);
 finishStartup();
+{
+  // A problem from the Problems page: the page opens with its panel, and the
+  // starter do-file arrives the way an Example does, beside the student's
+  // own text when there is any.
+  const wanted = new URL(location.href).searchParams.get("problem");
+  if (wanted)
+    mountProblemPanel({
+      root: $("console-problem"),
+      problemId: wanted,
+      ask: (message) => ask(message),
+      editor: {
+        openStarter(problem, { again }) {
+          save();
+          const name = `${problem.id}.do`;
+          const own = source.value.trim();
+          if (
+            again ||
+            (own && !EXAMPLES.some((each) => each.text.trim() === own))
+          ) {
+            const { names, notes } = addDoFiles([
+              { name, text: problem.starter },
+            ]);
+            source.setSelectionRange(0, 0);
+            source.scrollTop = 0;
+            follow();
+            return [
+              `The starter is open as ${names[0]}, in a tab of its own; your other do-files are unchanged.`,
+              ...notes,
+            ].join(" ");
+          }
+          typeInto(problem.starter, true);
+          source.setSelectionRange(0, 0);
+          source.scrollTop = 0;
+          follow();
+          return "The starter do-file is in the editor. Undo in the do-file brings the text before it back.";
+        },
+        insertSolution(text, part) {
+          source.focus();
+          source.setSelectionRange(source.value.length, source.value.length);
+          const gap = !source.value || source.value.endsWith("\n") ? "" : "\n";
+          const lead = `${gap}\n* Worked solution, part ${part.id}\n`;
+          const from = source.value.length + lead.length;
+          typeInto(`${lead}${text}\n`, false);
+          // Selected, so that Run selection runs just the solution even when
+          // blanks above it would stop the whole do-file.
+          source.setSelectionRange(from, from + text.length);
+          offerSelection();
+          follow();
+          return `The solution for part ${part.id} is at the end of your do-file and selected. Use Run selection to run it, then check the part.`;
+        },
+      },
+    });
+}
