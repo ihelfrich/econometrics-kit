@@ -222,7 +222,7 @@ test("a replay with options shows the fit as made, whatever the data now hold", 
   assert.equal(s.run("regress, robust").rc, 198);
 });
 
-test("time-series operators: regressors work, a dependent variable is refused with a hint", () => {
+test("time-series operators: on regressors and on the dependent variable", () => {
   const s = new Session();
   s.run(`clear
 set obs 20
@@ -231,9 +231,14 @@ generate y = mod(_n * 7, 5) + _n / 3
 tsset t`);
   assert.equal(s.run("regress y L.y L2.y").rc, 0);
   assert.deepEqual(s.estimates.names, ["L.y", "L2.y", "_cons"]);
-  const refused = s.run("regress D.y L.y");
-  assert.equal(refused.rc, 198);
-  assert.match(refused.output.at(-1).lines[0], /dependent variable/);
+  // D.y as the dependent variable is the series D.y, named so.
+  assert.equal(s.run("regress D.y L.y").rc, 0);
+  assert.equal(s.results.e.depvar, "D.y");
+  assert.equal(s.results.e.N, 18);
+  // Without tsset it is tsset's error.
+  const untimedDependent = new Session();
+  untimedDependent.run("clear\nset obs 5\ngenerate y = _n");
+  assert.equal(untimedDependent.run("regress D.y").rc, 111);
   const untimed = new Session();
   untimed.run("clear\nset obs 5\ngenerate y = _n");
   assert.equal(untimed.run("regress y L.y").rc, 111);
