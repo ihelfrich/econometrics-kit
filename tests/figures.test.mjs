@@ -79,7 +79,8 @@ test("every figure module honours the contract", () => {
     "weak-iv": 5,
   });
   const built = FIGURES.filter((f) => !f.stub).map((f) => f.id);
-  assert.deepEqual(built.sort(), ["leverage-drag", "sampling-se"]);
+  for (const id of ["sampling-se", "leverage-drag", "attenuation"])
+    assert.ok(built.includes(id), `${id} is built`);
 });
 
 // A small stand-in for the DOM, enough for a stub's mount and destroy.
@@ -246,4 +247,60 @@ test("histogram bins and ticks are what a reader would draw", () => {
   assert.deepEqual(niceTicks(-2, 14, 5), [0, 5, 10]);
   assert.equal(fmt(-0.001, 2), "0.00");
   assert.equal(fmt(-1.5, 1), "−1.5");
+});
+
+// ------------------------------------------------ figures built in round b
+
+import {
+  ATTENUATION_SEED,
+  attenuationData,
+  attenuationDraw,
+  attenuationFit,
+  reliability,
+} from "../src/figures/attenuation.js";
+
+test("attenuation: the reliability ratio and the slope's large-sample limit", () => {
+  close(reliability(0), 1);
+  close(reliability(1), 0.5);
+  close(reliability(3), 0.25);
+  // With many points the slope settles at λβ, and noise in y leaves it at β.
+  const big = attenuationDraw(7, 40000);
+  for (const noiseVariance of [1, 3]) {
+    for (const sign of [1, -1]) {
+      const { fit, limit } = attenuationFit(big, {
+        noiseVariance,
+        where: "x",
+        sign,
+      });
+      close(limit, sign * 2 * reliability(noiseVariance), 1e-12);
+      close(fit.slope, limit, 0.03, `noise ${noiseVariance}, sign ${sign}`);
+      assert.ok(Math.abs(fit.slope) < 2, "the bias is toward zero");
+    }
+  }
+  const inY = attenuationFit(big, { noiseVariance: 1, where: "y", sign: 1 });
+  close(inY.fit.slope, 2, 0.03, "noise in y");
+  close(inY.residualSD, Math.SQRT2, 0.02, "residual SD with noise in y");
+  // Noise in x leaves y alone; noise in y leaves x alone.
+  const small = attenuationDraw(ATTENUATION_SEED);
+  const clean = attenuationData(small, { noiseVariance: 0 });
+  assert.deepEqual(attenuationData(small, { noiseVariance: 2 }).ys, clean.ys);
+  assert.deepEqual(
+    attenuationData(small, { noiseVariance: 2, where: "y" }).xs,
+    clean.xs,
+  );
+});
+
+test("attenuation: the seeded scatter gives the numbers its prose quotes", () => {
+  const draw = attenuationDraw(ATTENUATION_SEED);
+  assert.equal(draw.xStar.length, 200);
+  const at = (setting) =>
+    attenuationFit(draw, { where: "x", sign: 1, ...setting });
+  assert.equal(fmt(at({ noiseVariance: 0 }).fit.slope, 2), "2.00");
+  assert.equal(fmt(at({ noiseVariance: 0 }).residualSD, 2), "0.99");
+  assert.equal(fmt(at({ noiseVariance: 1 }).fit.slope, 2), "0.99");
+  assert.equal(fmt(at({ noiseVariance: 1, sign: -1 }).fit.slope, 2), "−0.99");
+  assert.equal(fmt(at({ noiseVariance: 1, where: "y" }).fit.slope, 2), "1.98");
+  assert.equal(fmt(at({ noiseVariance: 1, where: "y" }).residualSD, 2), "1.38");
+  assert.deepEqual(attenuationDraw(ATTENUATION_SEED), draw);
+  assert.notDeepEqual(attenuationDraw(ATTENUATION_SEED + 7919), draw);
 });
