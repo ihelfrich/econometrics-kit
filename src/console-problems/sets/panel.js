@@ -3,9 +3,9 @@
 // to 2021, with a policy that switches on in 2016 or 2019 for two thirds of
 // them and an unobserved firm quality that raises both employment and sales.
 //
-// The interpreter does not yet accept a time-series operator on the
-// dependent variable inside regress (regress D.y D.x), so the problems that
-// use first differences generate the differenced variables first.
+// The problems that use first differences generate the differenced
+// variables first, so each regression names its outcome; regress D.y D.x
+// fits the same model.
 export const PANEL_PROBLEMS = [
   {
     id: "panel-declare-describe",
@@ -1114,7 +1114,7 @@ xtreg lsales lemp policy t lemp_bar policy_bar ____, re vce(cluster firm)
     ],
     brief: [
       "The same sixty fictional firms, from 2012 to 2021, are now analysed in changes rather than in levels. The data are synthetic. You will build lagged and differenced variables with the time-series operators, estimate the policy effect by first differences and by the within estimator, ask whether year effects matter in each, and finally try a lagged regressor and a lagged dependent variable to see what each costs.",
-      "This interpreter does not yet accept a time-series operator on the dependent variable inside regress, so the starter generates the differenced outcome first. Run your do-file and check each part. Checks read your session, so run everything up to the part you are checking.",
+      "The starter generates the differenced outcome as its own variable, so the outcome of each regression is visible by name; regress D.lsales D.lemp D.policy would fit the same model. Run your do-file and check each part. Checks read your session, so run everything up to the part you are checking.",
     ],
     starter: `* Differences, lags and year effects in the firms panel
 * Synthetic data: sixty fictional firms, 2012 to 2021.
