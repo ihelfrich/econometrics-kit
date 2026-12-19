@@ -190,7 +190,7 @@ function readingItem(form) {
           form === "log-level"
             ? `Only the outcome is logged, so one more unit of x adds ${prose(b, 3)} to ln(y), about ${prose(100 * b, 2)} percent. The approximation is close for a coefficient this small; the exact change is 100(e^b − 1) = ${prose(100 * (Math.exp(b) - 1), 2)} percent.`
             : form === "level-log"
-              ? `Only the regressor is logged. A 1 percent rise in x raises ln(x) by about 0.01, so y changes by ${prose(b, 2)} × 0.01 = ${prose(b / 100, 4)} in its own units. The answer is in y's units, not in percent.`
+              ? `Only the regressor is logged. A 1 percent rise in x raises ln(x) by about 0.01, so y changes by ${prose(b, 2)} × 0.01 = ${prose(b / 100, 4)} in its own units.`
               : `Both sides are logged, so the coefficient is an elasticity: a 1 percent rise in x goes with about a ${prose(b, 3)} percent change in y. Neither side's units enter.`,
       };
     },

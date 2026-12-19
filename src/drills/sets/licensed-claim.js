@@ -354,7 +354,7 @@ const waldEstimate = {
         default:
           "Divide the difference in outcomes by the difference in take-up between winners and losers.",
       },
-      explanation: `Winning raised take-up by ${fixed(pT, 2)} − ${fixed(pC, 2)} = ${fixed(first, 2)}. If winning changes ${s.y} only through take-up (exclusion), no one takes it up because they lost (monotonicity), and the lottery is random, the whole ${prose(itt, s.dd)} comes from compliers, so their average effect is ${prose(itt, s.dd)}/${fixed(first, 2)} = ${fixed(late, decimals)}. It is the effect for compliers only.`,
+      explanation: `Winning raised take-up ${pC ? `by ${fixed(pT, 2)} − ${fixed(pC, 2)} = ${fixed(first, 2)}` : `from zero to ${fixed(pT, 2)}`}. If winning changes ${s.y} only through take-up (exclusion), no one takes it up because they lost (monotonicity), and the lottery is random, the whole ${prose(itt, s.dd)} comes from compliers, so their average effect is ${prose(itt, s.dd)}/${fixed(first, 2)} = ${fixed(late, decimals)}, an effect for compliers and for no one else.`,
     };
   },
 };
@@ -384,7 +384,7 @@ const complierClaim = {
       ...choiceFields(shuffleChoices(options, 0, rng, feedback), {
         correct: "Right: a local average effect, for compliers.",
       }),
-      explanation: `The instrumental-variables estimate divides the effect of winning by the effect of winning on take-up. Under random assignment, exclusion and monotonicity, it is the average effect for compliers, the ${prose(100 * (pT - pC), 0)}% whose take-up the lottery decided. It is local to them.`,
+      explanation: `The instrumental-variables estimate divides the effect of winning by the effect of winning on take-up. Under random assignment, exclusion and monotonicity, it is the average effect for compliers, the ${prose(100 * (pT - pC), 0)}% whose take-up the lottery decided, and says nothing directly about anyone else.`,
     };
   },
 };

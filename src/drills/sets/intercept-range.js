@@ -232,7 +232,7 @@ const usefulRange = {
       3: `Predictions are most precise near the mean, but the data reach from ${xText(d, min)} to ${xText(d, max)}, and the whole of that range supports the fit.`,
     };
     return {
-      prompt: `${intro(d)}\n\nOver what range of ${s.x} does the data support using this line for prediction?`,
+      prompt: `${intro(d)}\n\nOver what range of ${s.x} do the data support using this line for prediction?`,
       display: { kind: "output", text: d.summary },
       kind: "choice",
       ...choiceFields(shuffleChoices(options, 0, rng, feedback), {
@@ -265,7 +265,7 @@ const extrapolation = {
       3: `That is the intercept, the line's value at zero, which lies outside the data altogether.`,
     };
     return {
-      prompt: `${intro(d)}\n\nWhich of these predictions does the data support?`,
+      prompt: `${intro(d)}\n\nWhich of these predictions do the data support?`,
       display: { kind: "output", text: d.summary },
       kind: "choice",
       ...choiceFields(shuffleChoices(options, 0, rng, feedback), {
