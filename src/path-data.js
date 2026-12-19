@@ -97,25 +97,26 @@ export const PLANNED_PROBLEM_SETS = {
  * everything the Path names exists. */
 export const PLANNED = new Set();
 
-/** Where each kind of learner should begin. */
+/** Where each kind of learner should begin. {stage} marks where the
+ * page links the starting stage by its title. */
 export const START_HERE = [
   {
     who: "You have just finished an introductory statistics course.",
     stage: 0,
     advice:
-      "Begin with Stage 0. It is quick if data files are familiar, and Stage 1 then revisits standard errors and tests in the form regression will need.",
+      "Begin with stage 0, {stage}. It goes quickly if data files are familiar, and stage 1 then revisits standard errors and tests in the form regression will need.",
   },
   {
     who: "You are taking a master's course in regression.",
     stage: 2,
     advice:
-      "Begin with Stage 2, and drop back to Stage 1 whenever a standard error or a t statistic gives you trouble. Stages 3 and 4 are where most course questions live.",
+      "Begin with stage 2, {stage}, and drop back to stage 1 whenever a standard error or a t statistic gives you trouble. Stages 3 and 4 are where most course questions live.",
   },
   {
     who: "You are preparing for a PhD qualifier.",
     stage: 4,
     advice:
-      "Begin with Stage 4 and work forward; Stage 7 checks the theory by simulation. A few minutes of the drills in Stages 1 to 3 will show you which gaps deserve an hour.",
+      "Begin with stage 4, {stage}, and work forward; stage 7 checks the theory by simulation. A few minutes of the drills in stages 1 to 3 will show you which gaps deserve an hour.",
   },
 ];
 

@@ -24,9 +24,12 @@ test("the Path lists eight stages, routes learners and shows progress from this 
     page.locator('nav[aria-label="Main navigation"] a', { hasText: "Path" }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".path-stage")).toHaveCount(8);
-  await expect(page.locator("#stage-3 h2")).toContainText(
+  await expect(page.locator("#stage-3 h2")).toHaveText(
     "Specification and interpretation",
   );
+  // Headings carry the stage's title alone, with no stage label.
+  for (const heading of await page.locator(".path-stage h2").allTextContents())
+    expect(heading).not.toMatch(/stage/i);
 
   // Where to start: three learners, three stages.
   const routes = page.locator(".path-start-card a");

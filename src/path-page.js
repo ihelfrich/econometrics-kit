@@ -23,7 +23,6 @@ function el(tag, props = {}, ...children) {
 }
 
 const stageAnchor = (stage) => `stage-${stage.id}`;
-const stageName = (stage) => `Stage ${stage.id}: ${stage.title}`;
 
 function startHere() {
   return el(
@@ -38,12 +37,15 @@ function startHere() {
         return el(
           "li",
           { class: "path-start-card" },
-          el("p", { class: "path-start-who", text: route.who }),
-          el("p", { text: route.advice }),
-          el("a", {
-            href: `#${stageAnchor(stage)}`,
-            text: `Go to ${stageName(stage)}`,
-          }),
+          el("strong", { class: "path-start-who", text: route.who }),
+          " ",
+          ...route.advice
+            .split(/(\{stage\})/)
+            .map((piece) =>
+              piece === "{stage}"
+                ? el("a", { href: `#${stageAnchor(stage)}`, text: stage.title })
+                : piece,
+            ),
         );
       }),
     ),
@@ -53,22 +55,21 @@ function startHere() {
 function overview(progressByStage) {
   return el(
     "nav",
-    { class: "path-overview", "aria-label": "Stages of the Path" },
+    { class: "path-overview", "aria-labelledby": "path-overview-title" },
+    el("h2", { id: "path-overview-title", text: "The eight stages" }),
     el(
       "ol",
-      {},
+      { start: "0" },
       STAGES.map((stage) => {
         const progress = progressByStage.get(stage.id);
         return el(
           "li",
           { "data-stage": String(stage.id) },
-          el("a", { href: `#${stageAnchor(stage)}` }, [
-            el("span", {
-              class: "path-overview-number",
-              text: String(stage.id),
-            }),
-            el("span", { class: "path-overview-title", text: stage.title }),
-          ]),
+          el("a", {
+            href: `#${stageAnchor(stage)}`,
+            class: "path-overview-title",
+            text: stage.title,
+          }),
           el("span", {
             class: "path-overview-progress",
             text: progress.problems
@@ -142,16 +143,10 @@ function stageSection(stage, progress) {
       "aria-labelledby": headingId,
       tabindex: "-1",
     },
-    el(
-      "h2",
-      { id: headingId },
-      el("span", { class: "path-stage-number", text: `Stage ${stage.id}` }),
-      " ",
-      el("span", { class: "path-stage-title", text: stage.title }),
-    ),
+    el("h2", { id: headingId, text: stage.title }),
     el("p", {
       class: "path-stage-core",
-      text: `Core ideas: ${stage.core.join("; ")}.`,
+      text: `This stage covers ${stage.core.join("; ")}.`,
     }),
     stage.orientation.map((paragraph) =>
       el("p", { class: "path-stage-orientation", text: paragraph }),

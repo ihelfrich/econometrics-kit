@@ -1,186 +1,154 @@
+/* The Path reads as a syllabus: one left-aligned column of prose, a numbered
+   table of contents because the stages are a sequence, and plain headings.
+   No cards, tiles or colored bars; the accent is kept for links. */
 .path-layout {
-  max-width: 1100px;
-  margin: auto;
-  padding: 36px 5vw 80px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 44px 24px 96px;
 }
 .path-heading h1 {
-  font-size: clamp(30px, 4vw, 44px);
-  letter-spacing: -1.2px;
-  margin: 0 0 10px;
+  font-size: clamp(32px, 4.4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0 0 18px;
+}
+.path-heading p,
+.path-start-card,
+.path-stage-orientation {
+  max-width: 68ch;
+  font-size: 16px;
+  line-height: 1.7;
 }
 .path-heading p {
-  max-width: 70ch;
-  line-height: 1.7;
-  color: var(--muted);
-  margin: 0 0 10px;
+  margin: 0 0 14px;
+}
+.path-start h2,
+.path-overview h2 {
+  font-size: 20px;
+  margin: 0 0 12px;
 }
 .path-start {
-  margin-top: 30px;
-}
-.path-start h2 {
-  font-size: 22px;
-  margin: 0 0 12px;
+  margin-top: 40px;
 }
 .path-start-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 14px;
 }
 .path-start-card {
-  padding: 16px 18px;
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
-  border-top: 5px solid var(--accent);
-}
-.path-start-card p {
-  margin: 0 0 10px;
-  font-size: 14px;
-  line-height: 1.6;
+  margin: 0 0 14px;
 }
 .path-start-who {
   font-weight: 650;
 }
-.path-start-card a {
-  font-weight: 650;
-  font-size: 14px;
-}
 .path-overview {
-  margin-top: 32px;
+  margin-top: 40px;
 }
 .path-overview ol {
-  list-style: none;
   margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 8px;
+  padding-left: 1.6em;
+  font-size: 16px;
+  line-height: 1.5;
 }
 .path-overview li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  background: var(--surface-muted);
-  border-left: 4px solid var(--ink);
+  padding: 5px 0 5px 4px;
 }
-.path-overview a {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  color: var(--ink);
-  text-decoration: none;
+.path-overview li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.path-overview-title {
   font-weight: 600;
 }
-.path-overview a:hover .path-overview-title {
-  text-decoration: underline;
-}
-.path-overview-number {
-  font: 600 13px var(--mono);
-  color: var(--accent);
-}
 .path-overview-progress {
-  font-size: 12.5px;
   color: var(--muted);
-  padding-left: 22px;
+  font-size: 14px;
+}
+.path-overview-progress:not(:empty)::before {
+  content: ", ";
 }
 .path-stage {
-  margin-top: 48px;
-  padding-top: 18px;
-  border-top: 4px solid var(--ink);
-  scroll-margin-top: 12px;
+  margin-top: 64px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 16px;
 }
 .path-stage:focus {
   outline: none;
 }
 .path-stage h2 {
-  font-size: 24px;
-  margin: 0 0 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: baseline;
-}
-.path-stage-number {
-  font: 600 15px var(--mono);
-  color: var(--accent);
+  font-size: clamp(24px, 3vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 0 0 10px;
 }
 .path-stage-core {
-  font-size: 13.5px;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--muted);
-  margin: 0 0 14px;
+  margin: 0 0 18px;
 }
 .path-stage-orientation {
-  max-width: 70ch;
-  line-height: 1.7;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
 }
 .path-stage-progress {
-  font-size: 13.5px;
-  font-weight: 600;
-  margin: 14px 0;
+  font-size: 15px;
+  color: var(--muted);
+  margin: 18px 0;
 }
 .path-contract {
-  margin: 0 0 18px;
-  border: 1px solid var(--line);
-  background: var(--surface-raised);
-  padding: 10px 14px;
-  max-width: 80ch;
+  margin: 0 0 22px;
+  max-width: 68ch;
 }
 .path-contract summary {
   cursor: pointer;
-  font-weight: 650;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .path-contract dl {
-  margin: 12px 0 4px;
-  display: grid;
-  gap: 8px;
+  margin: 14px 0 6px;
+  padding-left: 16px;
+  border-left: 2px solid var(--line);
 }
 .path-contract dl > div {
-  display: grid;
-  grid-template-columns: minmax(150px, 14em) 1fr;
-  gap: 12px;
+  margin-bottom: 10px;
 }
 .path-contract dt {
-  font-weight: 600;
-  font-size: 13.5px;
+  font-weight: 650;
+  font-size: 15px;
 }
 .path-contract dd {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
 }
 .path-resources {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 6px 28px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 4px 32px;
 }
 .path-resource-group h3 {
-  font-size: 15px;
-  margin: 10px 0 6px;
+  font-size: 16px;
+  margin: 14px 0 6px;
 }
 .path-resource-group ul {
   margin: 0;
   padding-left: 18px;
 }
 .path-resource-group li {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 .path-resource-note {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
-.path-page a:focus-visible {
+.path-page a:focus-visible,
+.path-contract summary:focus-visible {
   outline: 3px solid #b36a06;
   outline-offset: 3px;
-}
-@media (max-width: 640px) {
-  .path-contract dl > div {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
 }

@@ -151,6 +151,8 @@ test("where to start routes three kinds of learner to real stages", () => {
   for (const route of START_HERE) {
     assert.ok(STAGES.some((s) => s.id === route.stage));
     assert.ok(route.who.length > 10 && route.advice.length > 30);
+    // The page links the starting stage where the advice names it.
+    assert.equal(route.advice.split("{stage}").length, 2, route.who);
   }
   assert.deepEqual(
     START_HERE.map((r) => r.stage),

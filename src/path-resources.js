@@ -78,7 +78,7 @@ export function resolveResource(ref) {
       return {
         title: lesson?.title ?? ref.id,
         href: `Learn/#${id}`,
-        note: lesson ? "practice lesson" : "",
+        note: "",
         planned,
         missing: !lesson,
       };
