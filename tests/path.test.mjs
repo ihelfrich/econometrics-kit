@@ -1,3 +1,7 @@
+import {
+  DRILL_SETS as DRILL_SETS_REGISTRY,
+  drillSetById,
+} from "../src/drills/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -94,7 +98,7 @@ test("every reference resolves to a real resource unless it is planned", () => {
       glossary.some((g) => g.id === id) &&
       fs.existsSync(`Glossary/content/${id}.md`),
     page: (id) => id in PAGES && exists(id.split("#")[0]),
-    "drill-set": () => false,
+    "drill-set": (id) => Boolean(drillSetById(id)),
   };
   for (const stage of STAGES)
     for (const ref of stage.resources) {
@@ -111,57 +115,15 @@ test("every reference resolves to a real resource unless it is planned", () => {
     assert.ok(exists(id), `${page} at ${id}`);
 });
 
-test("PLANNED lists exactly the resources other builders are creating, each placed on the Path", () => {
-  const drills = [
-    "sd-se",
-    "paired-independent",
-    "odds-probability",
-    "logs-levels",
-    "reference-category",
-    "intercept-range",
-    "read-output",
-    "ovb-sign",
-    "threat-names",
-    "design-choice",
-    "inference-unit",
-    "licensed-claim",
-    "time-series",
-    "theory",
-  ];
-  const sets = [
-    "foundations",
-    "interpretation",
-    "known-truth",
-    "debugging",
-    "designs-plus",
-    "theory-sim",
-    "capstones",
-  ];
-  assert.deepEqual(
-    [...PLANNED].sort(),
-    [
-      ...drills.map((id) => `drill-set:${id}`),
-      ...sets.map((id) => `problem-set:${id}`),
-    ].sort(),
-  );
-  assert.deepEqual(Object.keys(DRILL_SETS).sort(), drills.slice().sort());
+test("every drill set and every problem set appears on the Path", () => {
   const referenced = new Set(
     STAGES.flatMap((s) => s.resources.map((r) => `${r.kind}:${r.id}`)),
   );
-  for (const item of PLANNED) assert.ok(referenced.has(item), item);
-  for (const ref of [...PLANNED].map((item) => {
-    const [kind, ...rest] = item.split(":");
-    return { kind, id: rest.join(":") };
-  })) {
-    const resolved = resolveResource(ref);
-    assert.equal(resolved.planned, true);
-    assert.equal(resolved.missing, false);
-    assert.doesNotMatch(
-      resolved.title,
-      /^[a-z-]+$/,
-      "a planned item has a title",
-    );
-  }
+  for (const set of DRILL_SETS_REGISTRY)
+    assert.ok(referenced.has(`drill-set:${set.id}`), set.id);
+  for (const set of PROBLEM_SETS)
+    assert.ok(referenced.has(`problem-set:${set.id}`), set.id);
+  assert.equal(PLANNED.size, 0);
 });
 
 test("every existing Console problem and set appears on the Path", () => {

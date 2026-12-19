@@ -93,11 +93,9 @@ export const PLANNED_PROBLEM_SETS = {
   capstones: "Capstone investigations",
 };
 
-/** Resources that other parts of the Kit are building now. */
-export const PLANNED = new Set([
-  ...Object.keys(DRILL_SETS).map((id) => `drill-set:${id}`),
-  ...Object.keys(PLANNED_PROBLEM_SETS).map((id) => `problem-set:${id}`),
-]);
+/** Resources that other parts of the Kit are building now. Empty once
+ * everything the Path names exists. */
+export const PLANNED = new Set();
 
 /** Where each kind of learner should begin. */
 export const START_HERE = [

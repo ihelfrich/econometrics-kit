@@ -4,6 +4,7 @@
 import { FIGURES } from "./figures/index.js";
 import { PROBLEMS, PROBLEM_SETS } from "./console-problems/index.js";
 import { EXAMPLES } from "./console-examples.js";
+import { drillSetById } from "./drills/index.js";
 import { readProgress, standing } from "./problems-progress.js";
 import LESSONS from "../assets/data/practice-lessons.json" with { type: "json" };
 import GLOSSARY from "../assets/data/glossary.json" with { type: "json" };
@@ -39,14 +40,16 @@ export function resolveResource(ref) {
         missing: !figure,
       };
     }
-    case "drill-set":
+    case "drill-set": {
+      const set = drillSetById(ref.id);
       return {
-        title: DRILL_SETS[ref.id] ?? ref.id,
+        title: set?.title ?? DRILL_SETS[ref.id] ?? ref.id,
         href: `Learn/Drills/?set=${id}`,
         note: "",
         planned,
-        missing: !planned,
+        missing: !set && !planned,
       };
+    }
     case "problem-set": {
       const set = PROBLEM_SETS.find((s) => s.id === ref.id);
       const count = set?.problems.length ?? 0;
