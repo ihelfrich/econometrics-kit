@@ -352,7 +352,7 @@ const tFromBSe = {
       prompt: `A paper reports this regression of ${m.outcome} as a table, with standard errors in parentheses below each coefficient.\n\nWhat is the t statistic for the coefficient on ${c.name}? Give two decimals; use a minus sign for a negative number.`,
       display: {
         kind: "table",
-        columns: ["", `${m.depvar}`],
+        columns: ["Variable", `${m.depvar}`],
         rows: [
           [m.focal.name, softwareNumber(d.coefficients[0].b)],
           ["", `(${softwareNumber(d.coefficients[0].se)})`],

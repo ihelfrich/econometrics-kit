@@ -276,16 +276,11 @@ function drawColumns(r, story) {
 function columnsTable(story, c) {
   return {
     kind: "table",
-    columns: ["", "n", "Mean", "Standard deviation"],
+    columns: ["Column", "n", "Mean", "SD"],
     rows: [
       [capital(story.a), c.n, fixed(c.meanA, c.d), fixed(c.sdA, c.d)],
       [capital(story.b), c.n, fixed(c.meanB, c.d), fixed(c.sdB, c.d)],
-      [
-        `Difference (${story.b} − ${story.a})`,
-        c.n,
-        fixed(c.meanDiff, c.d),
-        fixed(c.sdDiff, c.d),
-      ],
+      ["Difference", c.n, fixed(c.meanDiff, c.d), fixed(c.sdDiff, c.d)],
     ],
   };
 }
@@ -307,7 +302,7 @@ const pairedOrTwoSampleT = {
     const c = drawColumns(r, story);
     const { paired, twoSample } = tStats(c);
     const askPaired = rng() < 0.5;
-    const intro = `The same ${c.n} ${story.units} recorded their ${story.measure} in ${story.first} and in ${story.second}. The table summarizes both columns and the ${c.n} differences.`;
+    const intro = `The same ${c.n} ${story.units} recorded their ${story.measure} in ${story.first} and in ${story.second}. The table summarizes both columns and the ${c.n} differences, ${story.b} minus ${story.a}; SD is the standard deviation.`;
     if (askPaired) {
       const answer = paired;
       return {
@@ -403,7 +398,7 @@ const whyPairedDiffers = {
       3: `Only when the two measurements move together. If ${story.units} that were high in ${story.first} tended to be low in ${story.second}, the differences would vary more than either column and the paired t would be closer to zero.`,
     };
     return {
-      prompt: `The same ${c.n} ${story.units} recorded their ${story.measure} in ${story.first} and in ${story.second}. Analyzed as paired, t = ${fixed(paired, 2)}. Analyzed as if the columns came from two separate groups, t = ${fixed(twoSample, 2)}.\n\nWhy is the paired t so much further from zero?`,
+      prompt: `The same ${c.n} ${story.units} recorded their ${story.measure} in ${story.first} and in ${story.second}. Analyzed as paired, t = ${fixed(paired, 2)}. Analyzed as if the columns came from two separate groups, t = ${fixed(twoSample, 2)}. The table shows both columns and the differences, ${story.b} minus ${story.a}; SD is the standard deviation.\n\nWhy is the paired t so much further from zero?`,
       display: columnsTable(story, c),
       kind: "choice",
       ...choiceFields(shuffleChoices(options, 0, rng, feedback), {
