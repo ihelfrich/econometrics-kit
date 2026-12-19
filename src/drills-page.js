@@ -1,6 +1,7 @@
 // The Drills page: every drill set grouped by its stage on the Path, one item
 // at a time with immediate marking, and a mixed sequence across sets on
-// request. ?set=<id> opens a set; ?mix=<id>,<id> opens a mix.
+// request. ?set=<id> opens a set; ?mix=<id>,<id> opens a mix; &seed=<n>
+// fixes the sequence, so a sequence can be shared or tested.
 import { DRILL_SETS, drillSetById } from "./drills/index.js";
 import { STAGES } from "./drills/schema.js";
 import {
@@ -117,6 +118,7 @@ function startSets(sets, { focus = false, seed = freshSeed() } = {}) {
   const url = new URL(location.href);
   url.searchParams.delete("set");
   url.searchParams.delete("mix");
+  url.searchParams.delete("seed");
   if (sets.length === 1) url.searchParams.set("set", sets[0].id);
   else url.searchParams.set("mix", sets.map((set) => set.id).join(","));
   history.replaceState(null, "", url);
@@ -327,18 +329,23 @@ function paintPractice() {
     );
     explain.textContent = "";
     explain.append(
-      result.correct
-        ? null
-        : el(
-            "p",
-            { class: "drill-answer-text" },
-            "The answer: ",
-            el("strong", { text: answerText(item) }),
-          ),
-      item.tool
-        ? el("p", { class: "drill-tool", text: `The tool here: ${item.tool}.` })
-        : null,
-      el("p", { text: item.explanation }),
+      ...[
+        result.correct
+          ? null
+          : el(
+              "p",
+              { class: "drill-answer-text" },
+              "The answer: ",
+              el("strong", { text: answerText(item) }),
+            ),
+        item.tool
+          ? el("p", {
+              class: "drill-tool",
+              text: `The tool here: ${item.tool}.`,
+            })
+          : null,
+        el("p", { text: item.explanation }),
+      ].filter(Boolean),
     );
     explain.hidden = false;
     nextButton.focus();
@@ -406,16 +413,20 @@ renderSets();
 {
   const params = new URL(location.href).searchParams;
   const wanted = params.get("set");
+  const seedText = params.get("seed");
+  const seed = /^\d{1,10}$/.test(seedText ?? "")
+    ? Number(seedText) >>> 0
+    : freshSeed();
   const mix = (params.get("mix") ?? "")
     .split(",")
     .map((id) => drillSetById(id.trim()))
     .filter(Boolean);
   if (wanted) {
     const set = drillSetById(wanted);
-    if (set) startSets([set]);
+    if (set) startSets([set], { seed });
     else
       mixStatus.textContent = `No drill set has the id "${wanted}". Choose one from the list.`;
-  } else if (mix.length >= 2) startSets(mix);
+  } else if (mix.length >= 2) startSets(mix, { seed });
 }
 // A tally changed in another tab.
 window.addEventListener("storage", (event) => {

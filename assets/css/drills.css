@@ -49,9 +49,18 @@
   background: #fbfbf8;
   border: 1px solid var(--line);
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
   max-width: 100%;
+}
+.drill-output code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: pre;
 }
 .drill-table-wrap {
   overflow-x: auto;
