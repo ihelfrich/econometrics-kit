@@ -1,0 +1,249 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { FIGURES, figureById } from "../src/figures/index.js";
+import {
+  cooksDistance,
+  fitWithout,
+  histogram,
+  hoursPopulation,
+  leverage,
+  leveragePoints,
+  mean,
+  olsFit,
+  populationSD,
+  runningMoments,
+  sampleMeans,
+  sampleSD,
+  slopeShift,
+} from "../src/figures/math.js";
+import { fmt, niceTicks } from "../src/figures/support.js";
+import {
+  POPULATION_SEED,
+  REPLICATIONS,
+  SAMPLING_SEED,
+} from "../src/figures/sampling-se.js";
+import { LEVERAGE_SEED } from "../src/figures/leverage-drag.js";
+
+const IDS = [
+  "sampling-se",
+  "ci-coverage",
+  "scrub-t",
+  "leverage-drag",
+  "fwl-panels",
+  "ovb-sliders",
+  "attenuation",
+  "logit-curve",
+  "did-rd-pictures",
+  "weak-iv",
+];
+const close = (actual, expected, tolerance = 1e-9, label = "") =>
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `${label} ${actual} is not within ${tolerance} of ${expected}`,
+  );
+
+test("the registry holds exactly the ten figures, each in its own file", () => {
+  assert.deepEqual(
+    FIGURES.map((f) => f.id),
+    IDS,
+  );
+  for (const id of IDS) {
+    assert.ok(fs.existsSync(`src/figures/${id}.js`), id);
+    assert.equal(figureById(id).id, id);
+  }
+  assert.equal(figureById("no-such-figure"), null);
+});
+
+test("every figure module honours the contract", () => {
+  for (const figure of FIGURES) {
+    assert.equal(typeof figure.id, "string");
+    assert.ok(figure.title.length > 5, figure.id);
+    assert.ok(Number.isInteger(figure.stage), figure.id);
+    assert.ok(figure.stage >= 0 && figure.stage <= 7, figure.id);
+    // One sentence: a capital letter, no inner full stop, a full stop at the end.
+    assert.match(figure.summary, /^[A-Z][^.!?]*\.$/, figure.id);
+    assert.equal(typeof figure.mount, "function", figure.id);
+  }
+  const stages = Object.fromEntries(FIGURES.map((f) => [f.id, f.stage]));
+  assert.deepEqual(stages, {
+    "sampling-se": 1,
+    "ci-coverage": 1,
+    "scrub-t": 1,
+    "leverage-drag": 2,
+    "fwl-panels": 2,
+    "ovb-sliders": 4,
+    attenuation: 4,
+    "logit-curve": 3,
+    "did-rd-pictures": 5,
+    "weak-iv": 5,
+  });
+  const built = FIGURES.filter((f) => !f.stub).map((f) => f.id);
+  assert.deepEqual(built.sort(), ["leverage-drag", "sampling-se"]);
+});
+
+// A small stand-in for the DOM, enough for a stub's mount and destroy.
+function fakeNode(tag) {
+  const node = {
+    tagName: tag,
+    children: [],
+    className: "",
+    dataset: {},
+    classList: {
+      added: new Set(),
+      add(name) {
+        this.added.add(name);
+      },
+    },
+    _text: "",
+    get textContent() {
+      return (
+        this._text + this.children.map((child) => child.textContent).join(" ")
+      );
+    },
+    set textContent(value) {
+      this._text = value;
+      this.children = [];
+    },
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
+  };
+  return node;
+}
+
+test("a stub mounts a note that the figure is being built, and destroys it", () => {
+  const saved = globalThis.document;
+  globalThis.document = { createElement: fakeNode };
+  try {
+    for (const figure of FIGURES.filter((f) => f.stub)) {
+      const root = fakeNode("div");
+      const handle = figure.mount(root, { seed: 1 });
+      assert.equal(typeof handle.destroy, "function", figure.id);
+      assert.equal(root.dataset.figure, figure.id);
+      assert.match(root.textContent, /This figure is being built/);
+      assert.ok(root.textContent.includes(figure.title));
+      handle.destroy();
+      assert.equal(root.textContent, "");
+    }
+  } finally {
+    if (saved === undefined) delete globalThis.document;
+    else globalThis.document = saved;
+  }
+});
+
+test("least squares matches a fit worked by hand", () => {
+  // x̄ = 2.5, ȳ = 3.5, Sxx = 5, Sxy = 4.
+  const fit = olsFit([1, 2, 3, 4], [2, 3, 5, 4]);
+  close(fit.slope, 0.8);
+  close(fit.intercept, 1.5);
+  fit.residuals.forEach((e, i) => close(e, [-0.3, -0.1, 1.1, -0.7][i], 1e-12));
+  close(fit.s2, 0.9); // SSR 1.8 over n − 2 = 2
+  close(fit.slopeSE, Math.sqrt(0.9 / 5));
+  assert.throws(() => olsFit([1, 1, 1], [1, 2, 3]), /does not vary/);
+});
+
+test("leverage and Cook's distance match the hand values and their definitions", () => {
+  const xs = [1, 2, 3, 4];
+  const ys = [2, 3, 5, 4];
+  const h = leverage(xs);
+  h.forEach((value, i) => close(value, [0.7, 0.3, 0.3, 0.7][i], 1e-12));
+  close(
+    h.reduce((a, b) => a + b, 0),
+    2,
+    1e-12,
+    "leverages sum to the number of coefficients",
+  );
+  const d = cooksDistance(xs, ys);
+  // e² / (2 s²) · h / (1 − h)², with s² = 0.9.
+  [0.388889, 0.003401, 0.411565, 2.117284].forEach((value, i) =>
+    close(d[i], value, 1e-6, `D_${i + 1}`),
+  );
+  // The same distances from their definition: how far all fitted values
+  // move when point i is left out.
+  const full = olsFit(xs, ys);
+  for (let i = 0; i < xs.length; i++) {
+    const without = fitWithout(xs, ys, i);
+    const moved = xs.reduce(
+      (total, x, j) =>
+        total + (full.fitted[j] - (without.intercept + without.slope * x)) ** 2,
+      0,
+    );
+    close(d[i], moved / (2 * full.s2), 1e-9, `D_${i + 1} by deletion`);
+  }
+  close(fitWithout(xs, ys, 3).slope, 1.5, 1e-12);
+});
+
+test("moving a point shifts the slope by Δy (x_i − x̄) / Sxx", () => {
+  const points = leveragePoints(LEVERAGE_SEED);
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const before = olsFit(xs, ys).slope;
+  for (const i of [0, 7, 19]) {
+    const moved = ys.slice();
+    moved[i] += 5;
+    close(olsFit(xs, moved).slope - before, slopeShift(xs, i, 5), 1e-12);
+  }
+});
+
+test("the leverage figure's seeded scatter gives the numbers its prose quotes", () => {
+  const points = leveragePoints(LEVERAGE_SEED);
+  assert.equal(points.length, 20);
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const fit = olsFit(xs, ys);
+  const last = xs.indexOf(Math.max(...xs));
+  assert.equal(last, 19);
+  assert.equal(fmt(fit.slope, 2), "0.50");
+  assert.equal(fmt(xs[last], 1), "13.4");
+  assert.equal(fmt(mean(xs), 1), "5.2");
+  assert.equal(fmt(leverage(xs)[last], 2), "0.42");
+  assert.equal(fmt(cooksDistance(xs, ys)[last], 2), "1.53");
+  assert.equal(fmt(-fit.residuals[last], 1), "1.6");
+  assert.equal(fmt(fitWithout(xs, ys, last).slope, 2), "0.63");
+  assert.equal(fmt(2 / 20, 2), "0.10");
+  // Same seed, same points; another seed, other points.
+  assert.deepEqual(leveragePoints(LEVERAGE_SEED), points);
+  assert.notDeepEqual(leveragePoints(LEVERAGE_SEED + 7919), points);
+});
+
+test("the sampling figure's seeded draw gives the numbers its prose quotes", () => {
+  const population = hoursPopulation(2000, POPULATION_SEED);
+  assert.equal(population.length, 2000);
+  const sigma = populationSD(population);
+  assert.equal(fmt(mean(population), 1), "30.0");
+  assert.equal(fmt(sigma, 1), "13.2");
+  assert.ok(Math.max(...population) <= 80);
+  const at25 = sampleMeans(population, 25, REPLICATIONS, SAMPLING_SEED);
+  const at100 = sampleMeans(population, 100, REPLICATIONS, SAMPLING_SEED);
+  assert.equal(fmt(sampleSD(at25), 2), "2.71");
+  assert.equal(fmt(sigma / Math.sqrt(25), 2), "2.65");
+  assert.equal(fmt(sampleSD(at100), 2), "1.27");
+  // Quadrupling n halves the spread, within Monte Carlo error.
+  close(sampleSD(at100) / sampleSD(at25), 0.5, 0.05);
+  assert.deepEqual(
+    sampleMeans(population, 25, 10, SAMPLING_SEED),
+    at25.slice(0, 10),
+  );
+});
+
+test("running moments match a direct calculation", () => {
+  const values = [1, 2, 3, 4];
+  const moments = runningMoments();
+  values.forEach((v) => moments.add(v));
+  assert.equal(moments.count, 4);
+  close(moments.mean, 2.5);
+  close(moments.sd, Math.sqrt(5 / 3)); // Σ(x − 2.5)² = 5, over n − 1
+  close(moments.se, Math.sqrt(5 / 3 / 4));
+  close(moments.sd, sampleSD(values));
+  assert.ok(Number.isNaN(runningMoments().mean));
+});
+
+test("histogram bins and ticks are what a reader would draw", () => {
+  const hist = histogram([0, 0.5, 1, 1.5, 9.99, 12, -3], 0, 10, 10);
+  assert.deepEqual(hist.counts, [3, 2, 0, 0, 0, 0, 0, 0, 0, 2]);
+  assert.deepEqual(niceTicks(0, 90, 6), [0, 20, 40, 60, 80]);
+  assert.deepEqual(niceTicks(-2, 14, 5), [0, 5, 10]);
+  assert.equal(fmt(-0.001, 2), "0.00");
+  assert.equal(fmt(-1.5, 1), "−1.5");
+});
