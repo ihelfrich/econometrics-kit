@@ -115,7 +115,7 @@ lincom experience + 2*20*____
           decimals: 1,
           unit: "%",
           reveal:
-            "Here a year of schooling goes with a wage about a tenth higher. Because the outcome is ln(wage), 100 times the coefficient is approximately a percent change in the wage, whatever the wage level; the same regression on the wage in dollars would report dollars per hour, a number tied to the wage scale. The approximation drifts as coefficients grow, and the exact change is 100 × (exp(b) − 1).",
+            "Here a year of schooling goes with a wage about a tenth higher. Because the outcome is ln(wage), 100 times the coefficient is approximately a percent change in the wage, whatever the wage level. The same regression on the wage in dollars would report dollars per hour, a number tied to the wage scale. The approximation drifts as coefficients grow, and the exact change is 100 × (exp(b) − 1).",
         },
         hints: [
           "The outcome goes first: regress lwage, then the four predictors. Robust standard errors are an option after a comma.",

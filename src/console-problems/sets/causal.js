@@ -296,7 +296,7 @@ regress posttest treated ____, vce(cluster school)
           tolerance: 0.3,
           unit: "times",
           reveal:
-            "It roughly doubles. Twenty pupils in one school share their teachers, their neighbourhood and here their treatment, so they carry less independent information than twenty pupils from twenty schools would. The ratio of the variances, about 4.2, makes the 480 pupils worth about 114 independent ones. A small guess is the common one, because the number of rows looks like the sample size; the number of schools that were assigned is the better guide.",
+            "The clustered standard error is about twice the conventional one, because twenty pupils in one school share their teachers, their neighbourhood and here their treatment, and so carry less independent information than twenty pupils from twenty schools would. The ratio of the variances, about 4.2, makes the 480 pupils worth about 114 independent ones. A small guess is the common one, because the number of rows looks like the sample size; the number of schools that were assigned is the better guide.",
         },
         hints: [
           "vce(cluster school) goes after the comma. The coefficient does not change, only its standard error.",
