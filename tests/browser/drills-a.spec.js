@@ -51,7 +51,9 @@ for (const id of IDS)
     await expect(practice.locator(".drill-feedback")).toContainText("Right.");
     // The page shows its own "Right." in place of a leading "Right:".
     await expect(practice.locator(".drill-feedback")).toContainText(
-      item.feedback.correct.replace(/^Right[.:]\s*/, ""),
+      item.feedback.correct
+        .replace(/^Right[.:]\s*/, "")
+        .replace(/^[a-z]/, (c) => c.toUpperCase()),
     );
     await expect(practice.locator(".drill-explain")).toContainText(
       item.explanation,

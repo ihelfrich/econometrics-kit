@@ -563,7 +563,9 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
           value || (button === checkButton && awaitingPrediction());
     }
 
-    partBox.append(
+    // A part without a prediction has no predictBlock; native append would
+    // print the null as text, so drop absent nodes first.
+    const nodes = [
       el("h3", { tabindex: "-1", text: `Part ${part.id}: ${part.title}` }),
       el("p", { class: "problem-prompt", text: part.prompt }),
       predictBlock,
@@ -574,7 +576,8 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
       questionBlock,
       el("div", { class: "problem-help" }, hintButton, hintList),
       solution,
-    );
+    ];
+    partBox.append(...nodes.filter((node) => node != null));
     paintChecks();
     paintHints();
     showNext();

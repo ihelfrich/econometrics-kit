@@ -58,7 +58,7 @@ test("the Path lists eight stages, routes learners and shows progress from this 
 
   // Progress: one starter problem complete and some drills answered.
   await expect(page.locator('[data-progress="0"]')).toContainText(
-    "0 of 5 Console problems complete",
+    "0 of 10 Console problems complete",
   );
   await page.evaluate(() => {
     localStorage.setItem(
@@ -83,11 +83,11 @@ test("the Path lists eight stages, routes learners and shows progress from this 
   });
   await page.reload();
   await expect(page.locator('[data-progress="0"]')).toHaveText(
-    "1 of 5 Console problems complete; 6 drill items answered, 4 correct.",
+    "1 of 10 Console problems complete; 6 drill items answered, 4 correct.",
   );
   await expect(
     page.locator('.path-overview [data-stage="0"] .path-overview-progress'),
-  ).toHaveText("1 of 5 problems");
+  ).toHaveText("1 of 10 problems");
   // Malformed drill storage is ignored rather than breaking the page.
   await page.evaluate(() => localStorage.setItem("ek-drills-v1", "{oops"));
   await page.reload();

@@ -255,3 +255,17 @@ test("a prediction can be skipped", async ({ page }) => {
   );
   await expect(check).toBeEnabled();
 });
+
+test("a part without a prediction shows no stray text", async ({ page }) => {
+  await page.goto("/Console/?problem=omitted-variable-identity");
+  const part = page.locator("#console-problem .problem-part");
+  await expect(part.locator("h3")).toContainText("Part a");
+  // Part a has no prediction; nothing between the prompt and the actions.
+  const text = await part.evaluate((node) =>
+    [...node.childNodes]
+      .filter((child) => child.nodeType === Node.TEXT_NODE)
+      .map((child) => child.textContent.trim())
+      .join(""),
+  );
+  expect(text).toBe("");
+});
