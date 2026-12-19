@@ -1,7 +1,10 @@
 // The arithmetic behind the figures, kept apart from the drawing so tests can
 // check it against values worked by hand. Every random draw comes from the
 // Kit's one seeded generator.
+import jstat from "jstat";
 import { seededRandom } from "../labs/regression-model.js";
+
+const { jStat } = jstat;
 
 export { seededRandom };
 
@@ -226,4 +229,92 @@ export function histogram(values, lo, hi, bins) {
     counts[k] += 1;
   }
   return { counts, width, lo, hi };
+}
+
+// ------------------------------------------------- t and normal distributions
+
+/**
+ * The two-sided critical value for a confidence level (0.95 for 95 percent):
+ * the (1 + level)/2 quantile of t with df degrees of freedom, or of the
+ * standard normal when df is Infinity.
+ */
+export function criticalValue(level, df = Infinity) {
+  const p = (1 + level) / 2;
+  return Number.isFinite(df)
+    ? jStat.studentt.inv(p, df)
+    : jStat.normal.inv(p, 0, 1);
+}
+
+/** Two-sided p-value of a t statistic (standard normal when df is Infinity). */
+export function twoSidedP(t, df = Infinity) {
+  const tail = Number.isFinite(df)
+    ? 1 - jStat.studentt.cdf(Math.abs(t), df)
+    : 1 - jStat.normal.cdf(Math.abs(t), 0, 1);
+  return Math.max(0, 2 * tail);
+}
+
+/** Density of t with df degrees of freedom (standard normal when Infinity). */
+export function tDensity(t, df = Infinity) {
+  return Number.isFinite(df)
+    ? jStat.studentt.pdf(t, df)
+    : jStat.normal.pdf(t, 0, 1);
+}
+
+// ------------------------------------------- regression on two regressors
+
+/** Residuals of values after least squares on a constant and on. */
+export function residualize(values, on) {
+  return olsFit(on, values).residuals;
+}
+
+/**
+ * Least squares of y on a constant, x and z, solved from the centred normal
+ * equations (not by partialling out, so it can check Frisch–Waugh–Lovell).
+ * Returns { intercept, bx, bz }.
+ */
+export function olsTwo(xs, zs, ys) {
+  const n = xs.length;
+  if (n !== zs.length || n !== ys.length)
+    throw new Error("x, z and y must have the same length.");
+  const xBar = mean(xs);
+  const zBar = mean(zs);
+  const yBar = mean(ys);
+  let sxx = 0;
+  let szz = 0;
+  let sxz = 0;
+  let sxy = 0;
+  let szy = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = xs[i] - xBar;
+    const dz = zs[i] - zBar;
+    const dy = ys[i] - yBar;
+    sxx += dx * dx;
+    szz += dz * dz;
+    sxz += dx * dz;
+    sxy += dx * dy;
+    szy += dz * dy;
+  }
+  const det = sxx * szz - sxz * sxz;
+  if (!(Math.abs(det) > 1e-12 * sxx * szz))
+    throw new Error(
+      "x and z move together exactly, so neither slope is defined.",
+    );
+  const bx = (sxy * szz - szy * sxz) / det;
+  const bz = (szy * sxx - sxy * sxz) / det;
+  return { intercept: yBar - bx * xBar - bz * zBar, bx, bz };
+}
+
+/** Sample correlation of two lists. */
+export function correlation(a, b) {
+  const aBar = mean(a);
+  const bBar = mean(b);
+  let sab = 0;
+  let saa = 0;
+  let sbb = 0;
+  for (let i = 0; i < a.length; i++) {
+    sab += (a[i] - aBar) * (b[i] - bBar);
+    saa += (a[i] - aBar) ** 2;
+    sbb += (b[i] - bBar) ** 2;
+  }
+  return sab / Math.sqrt(saa * sbb);
 }
