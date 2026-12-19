@@ -504,3 +504,80 @@ summarize L.x
   assert.deepEqual(Array.from(s.data.get("z2").data.slice(1, 3)), [10, 20]);
   assert.equal(s.panel.time, "time");
 });
+
+test("time-series operators on the dependent variable: D.y, LD.y, F.y, S2.y", () => {
+  // Each fit equals the one on the series made with generate, over the
+  // observations where the lag or lead exists; e(depvar) is D.y, as Stata
+  // names it, and predict and estat make the series again.
+  const s = run(`${AR}
+generate double dy = D.y
+generate double ldy = LD.y
+generate double fy = F.y
+generate double s2y = S2.y
+generate double lx = L.x`);
+  const fit = (command) => {
+    const result = s.run(`quietly ${command}`);
+    assert.equal(result.rc, 0, command);
+    return {
+      b: [...s.estimates.b],
+      N: s.results.e.N,
+      depvar: s.results.e.depvar,
+      rss: s.results.e.rss,
+    };
+  };
+  for (const [operated, made] of [
+    ["regress D.y L.x", "regress dy lx"],
+    ["regress LD.y x", "regress ldy x"],
+    ["regress F.y x if t > 20", "regress fy x if t > 20"],
+    ["regress S2.y L.x, vce(robust)", "regress s2y lx, vce(robust)"],
+  ]) {
+    const ours = fit(operated),
+      theirs = fit(made);
+    assert.equal(ours.N, theirs.N, operated);
+    assert.equal(ours.rss, theirs.rss, operated);
+    assert.deepEqual(ours.b, theirs.b, operated);
+    assert.equal(ours.depvar, operated.split(" ")[1]);
+  }
+  // y is missing at 77: D.y is missing at 77 and 78.
+  assert.equal(fit("regress D.y x").N, 197);
+  // predict's residuals come from D.y made again.
+  assert.equal(
+    s.run(
+      "quietly regress D.y L.x\npredict double r1, residuals\nquietly regress dy lx\npredict double r2, residuals\ncount if r1 != r2",
+    ).rc,
+    0,
+  );
+  assert.equal(s.results.r.N, 0);
+  assert.equal(s.run("quietly regress D.y L.x\nestat hettest").rc, 0);
+  // ivregress reads its dependent variable apart from design(), and
+  // estat endogenous makes the series again.
+  const iv = fit("ivregress 2sls D.y (L.x = x)"),
+    ivMade = fit("ivregress 2sls dy (lx = x)");
+  assert.deepEqual(iv.b, ivMade.b);
+  assert.equal(iv.depvar, "D.y");
+  assert.equal(
+    s.run("quietly ivregress 2sls D.y (L.x = x)\nestat endogenous").rc,
+    0,
+  );
+  // A numlist that makes several series is no dependent variable.
+  assert.equal(s.run("regress L(0/1).y x").rc, 198);
+});
+
+test("xtreg takes an operated dependent variable within each panel", () => {
+  const s = run(`clear
+set seed 3
+set obs 60
+generate id = ceil(_n/10)
+generate t = mod(_n-1,10)+1
+xtset id t
+generate double x = invnormal(runiform())
+generate double y = sum(invnormal(runiform())) + x
+generate double dy = D.y`);
+  assert.equal(s.run("quietly xtreg D.y x, fe").rc, 0);
+  const b = [...s.estimates.b],
+    N = s.results.e.N;
+  assert.equal(s.results.e.depvar, "D.y");
+  assert.equal(N, 54);
+  assert.equal(s.run("quietly xtreg dy x, fe").rc, 0);
+  assert.deepEqual(b, [...s.estimates.b]);
+});

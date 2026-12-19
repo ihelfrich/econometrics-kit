@@ -394,3 +394,27 @@ generate x = runiform()`);
     );
   }
 });
+
+test("simulate leaves its results in memory when the program reads other data", () => {
+  // A program that runs use, sysuse or clear puts another dataset in
+  // memory; simulate's results still replace it, as [R] simulate says.
+  const s = new Session();
+  s.files = new Map();
+  const result = s.run(`clear
+set obs 5
+generate v = _n
+save other, replace
+clear
+set obs 2
+generate keep = 1
+program define readsother, rclass
+  use other, clear
+  summarize v
+  return scalar m = r(mean)
+end
+simulate m=r(m), reps(3) nodots: readsother`);
+  assert.equal(result.rc, 0, result.output.at(-1)?.lines?.join("\n"));
+  assert.deepEqual(s.data.names, ["m"]);
+  assert.equal(s.data.n, 3);
+  assert.deepEqual([...s.data.get("m").data], [3, 3, 3]);
+});

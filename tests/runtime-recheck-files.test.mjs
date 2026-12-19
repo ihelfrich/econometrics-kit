@@ -328,3 +328,88 @@ pwd`);
     "/econometrics-kit",
   ]);
 });
+
+// postfile, post and postclose, as [P] postfile documents them: the
+// variables declared (storage types may be interspersed, float by
+// default), one observation per post, the dataset usable once closed.
+test("postfile, post and postclose write a dataset use can load", () => {
+  const { session, result } = run(`clear
+set obs 3
+generate z = 10*_n
+tempname h
+postfile \`h' a double b str5 s int(c d) using results
+post \`h' (1/3) (1/3) ("hello world") (z) (z[2] + 1)
+post \`h' (2) (.) ("x") (-1) (r(N))
+postclose \`h'
+summarize z
+use results, clear`);
+  assert.equal(result.rc, 0, JSON.stringify(result.output.at(-1)));
+  // The data in memory were not disturbed until use.
+  assert.deepEqual(
+    printed(result, "summarize z")
+      .filter((line) => line.trim())
+      .at(-1)
+      .trim()
+      .split(/\s+/),
+    ["z", "|", "3", "20", "10", "10", "30"],
+  );
+  const data = session.data;
+  assert.equal(data.n, 2);
+  assert.deepEqual(
+    data.variables.map((v) => [v.name, v.type, v.format]),
+    [
+      ["a", "float", "%9.0g"],
+      ["b", "double", "%10.0g"],
+      ["s", "str5", "%9s"],
+      ["c", "int", "%8.0g"],
+      ["d", "int", "%8.0g"],
+    ],
+  );
+  // a is stored as a float, b as a double; z means z[1] outside an
+  // observation, as in scalar and display.
+  assert.equal(data.get("a").data[0], Math.fround(1 / 3));
+  assert.equal(data.get("b").data[0], 1 / 3);
+  assert.deepEqual(data.get("s").data, ["hello", "x"]);
+  assert.deepEqual([...data.get("c").data], [10, -1]);
+  assert.equal(data.get("d").data[0], 21);
+});
+
+test("postfile with replace says the file was not found, and without it refuses an existing file", () => {
+  const { result } = run(`clear
+tempname h
+postfile \`h' a using out, replace
+post \`h' (1)
+postclose \`h'
+postfile \`h' a using out`);
+  assert.equal(result.rc, 602);
+  assert.deepEqual(printed(result, "postfile `h' a using out, replace"), [
+    "(file out.dta not found)",
+  ]);
+  assert.match(
+    result.output.at(-1).lines.join("\n"),
+    /file out\.dta already exists/,
+  );
+});
+
+test("post's errors: a closed handle, the wrong number of expressions, a string for a number", () => {
+  const session = new Session();
+  assert.equal(
+    session.run("clear\npostfile h a b using f, replace\npost h (1) (2)").rc,
+    0,
+  );
+  // [P] postfile's FAQ: one expression fewer than the variables is a
+  // syntax error.
+  assert.equal(thrown(session, "post h (1)").code, 198);
+  assert.equal(thrown(session, "post h (1) (2) (3)").code, 198);
+  assert.equal(thrown(session, 'post h ("a") (2)').code, 109);
+  // A handle already open cannot be declared again.
+  assert.equal(thrown(session, "postfile h c using g, replace").code, 110);
+  assert.equal(session.run("postclose h").rc, 0);
+  // Statalist (2011): post x not found, r(111).
+  const closed = thrown(session, "post h (1) (2)");
+  assert.equal(closed.code, 111);
+  assert.equal(closed.message, "post h not found");
+  assert.equal(thrown(session, "postclose h").code, 111);
+  assert.equal(session.run("use f, clear").rc, 0);
+  assert.equal(session.data.n, 1);
+});

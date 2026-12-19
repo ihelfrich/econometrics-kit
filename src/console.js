@@ -13,6 +13,7 @@ import { highlight } from "./console-highlight.js";
 import { lineAt, offsetOf, pieces, shift } from "./console-links.js";
 import { mountMap } from "./console-map.js";
 import { createFox } from "./console-fox.js";
+import { mountProblemPanel } from "./console-problem-panel.js";
 import { SNIPPETS } from "./console-snippets.js";
 import {
   PROJECT_ZIP_LIMIT,
@@ -172,6 +173,23 @@ async function takeHere(message, progress) {
   );
   return giveFile(local, message.name, message.as, bytes);
 }
+/** A problem check, answer or prediction, when there is no worker: the page's own session. */
+async function answerProblemHere(message) {
+  local ??= createConsoleSession();
+  const [{ problemById }, { checkPart, answerPart, predictionOutcome }] =
+    await Promise.all([
+      import("./console-problems/index.js"),
+      import("./console-problems/evaluate.js"),
+    ]);
+  const problem = problemById(message.problemId);
+  if (!problem?.parts[message.part])
+    throw new Error(`No such problem part: ${message.problemId}`);
+  return message.kind === "problem-check"
+    ? checkPart(local, problem, message.part, { source: message.source })
+    : message.kind === "problem-predict"
+      ? predictionOutcome(problem, message.part, message.response)
+      : answerPart(problem, message.part, message.input);
+}
 // What the session has been asked to do since it was last cleared, so that
 // after Stop a new session can be brought back to where the old one was:
 // the runs, and every file given or taken away, in order, with the files
@@ -196,6 +214,12 @@ function ask(message, progress, stream, { kept = true } = {}) {
   if (!worker) {
     local ??= createConsoleSession();
     if (message.kind === "take") return takeHere(message, progress);
+    if (
+      message.kind === "problem-check" ||
+      message.kind === "problem-answer" ||
+      message.kind === "problem-predict"
+    )
+      return answerProblemHere(message);
     try {
       return Promise.resolve(
         message.kind === "run"
@@ -5423,3 +5447,95 @@ try {
 document.body.dataset.consoleRunner = worker ? "worker" : "page";
 busy(false);
 finishStartup();
+{
+  // A problem from the Problems page: the page opens with its panel, and the
+  // starter do-file arrives the way an Example does, beside the student's
+  // own text when there is any.
+  const wanted = new URL(location.href).searchParams.get("problem");
+  if (wanted)
+    mountProblemPanel({
+      root: $("console-problem"),
+      problemId: wanted,
+      ask: (message) => ask(message),
+      editor: {
+        openStarter(problem, { again }) {
+          save();
+          const name = `${problem.id}.do`;
+          const own = source.value.trim();
+          if (
+            again ||
+            (own && !EXAMPLES.some((each) => each.text.trim() === own))
+          ) {
+            const { names, notes } = addDoFiles([
+              { name, text: problem.starter },
+            ]);
+            source.setSelectionRange(0, 0);
+            source.scrollTop = 0;
+            follow();
+            return [
+              `The starter is open as ${names[0]}, in a tab of its own; your other do-files are unchanged.`,
+              ...notes,
+            ].join(" ");
+          }
+          typeInto(problem.starter, true);
+          source.setSelectionRange(0, 0);
+          source.scrollTop = 0;
+          follow();
+          return "The starter do-file is in the editor. Undo in the do-file brings the text before it back.";
+        },
+        text() {
+          return source.value;
+        },
+        insertSolution(text, part, problem) {
+          // The part's own lines, from its "* Part a" comment to the next
+          // part's, become the worked solution, so that a check, which runs
+          // the do-file through the part, sees it and not the blanks it
+          // replaced. Undo in the do-file brings them back. Without those
+          // comments it goes at the end of the do-file.
+          const value = source.value;
+          const marker = (id, from = 0) => {
+            const found = new RegExp(
+              `^[ \\t]*\\*+[ \\t]*part[ \\t]+${id}\\b.*$`,
+              "im",
+            ).exec(value.slice(from));
+            return found
+              ? {
+                  at: from + found.index,
+                  end: from + found.index + found[0].length,
+                }
+              : null;
+          };
+          const index = problem ? problem.parts.indexOf(part) : -1;
+          const own = index >= 0 ? marker(part.id) : null;
+          const next =
+            own && problem.parts[index + 1]
+              ? marker(problem.parts[index + 1].id, own.end)
+              : null;
+          source.focus();
+          if (own) {
+            const from = own.end + 1;
+            const to = next ? next.at : value.length;
+            const body = `${text}\n${next ? "\n" : ""}`;
+            source.setSelectionRange(Math.min(from, value.length), to);
+            typeInto(value.length < from ? `\n${body}` : body, false);
+            // The solution starts just after the part's comment line.
+            source.setSelectionRange(from, from + text.length);
+            offerSelection();
+            follow();
+            return `Part ${part.id} of your do-file now holds the worked solution, selected. Undo in the do-file brings your own lines back. Run the do-file, then check the part.`;
+          }
+          source.setSelectionRange(value.length, value.length);
+          const gap = !value || value.endsWith("\n") ? "" : "\n";
+          const lead = `${gap}\n* Worked solution, part ${part.id}\n`;
+          const from = value.length + lead.length;
+          typeInto(`${lead}${text}\n`, false);
+          // Selected, so that Run selection runs just the solution even when
+          // blanks above it would stop the whole do-file.
+          source.setSelectionRange(from, from + text.length);
+          offerSelection();
+          follow();
+          return `The solution for part ${part.id} is at the end of your do-file and selected. Use Run selection to run it, then check the part.`;
+        },
+      },
+    });
+}

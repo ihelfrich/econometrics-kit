@@ -35,6 +35,7 @@ import {
   coefficientSpace,
   stripeName,
   tableWidth,
+  dependentVariable,
 } from "./estimation.js";
 import {
   frame,
@@ -2358,7 +2359,7 @@ function mixedPredict(session, text, ctx) {
   if (what !== "xb" && what !== "stdp") checkData(session, model);
   const data = session.data,
     blups = what === "xb" || what === "stdp" ? null : predictions(model),
-    dependent = data.get(model.depvar),
+    dependent = dependentVariable(session, model.depvar),
     columns = names.map(() => new Array(data.n).fill(MISSING)),
     seColumns = errors
       ? errors.varlist.map(() => new Array(data.n).fill(MISSING))

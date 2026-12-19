@@ -636,6 +636,42 @@ export const FUNCTIONS = {
         ? -scale * Math.log((state.rng ??= new Generator(state.seed)).uniform())
         : MISSING,
   },
+  // rgamma(a,b), rchi2(df) and rbeta(a,b): Marsaglia and Tsang's
+  // squeeze (2000) on rnormal() and runiform() draws, with a shape below
+  // one boosted by u^(1/a); chi-squared is 2 gamma(df/2), and beta is
+  // g1/(g1 + g2). Like rpoisson(), these are this site's own methods:
+  // reproducible here, not Stata's draws. Arguments outside the domains
+  // Stata documents give missing and take no draw.
+  rgamma: {
+    args: [N, N],
+    returns: N,
+    state: true,
+    fn: (state, a, b) =>
+      gammaDomain(a) && b > 0 && !isMissing(b)
+        ? b * gammaDraw((state.rng ??= new Generator(state.seed)), a)
+        : MISSING,
+  },
+  rchi2: {
+    args: [N],
+    returns: N,
+    state: true,
+    fn: (state, df) =>
+      df >= 2e-4 && df <= 2 ** 54 - 2 && !isMissing(df)
+        ? 2 * gammaDraw((state.rng ??= new Generator(state.seed)), df / 2)
+        : MISSING,
+  },
+  rbeta: {
+    args: [N, N],
+    returns: N,
+    state: true,
+    fn: (state, a, b) => {
+      if (!gammaDomain(a) || !gammaDomain(b)) return MISSING;
+      const rng = (state.rng ??= new Generator(state.seed)),
+        x = gammaDraw(rng, a),
+        y = gammaDraw(rng, b);
+      return x + y > 0 ? x / (x + y) : a >= b ? 1 : 0;
+    },
+  },
 
   // dates
   mdy: { args: [N, N, N], returns: N, fn: mdy },
@@ -963,3 +999,28 @@ FUNCTIONS.bsubstr = FUNCTIONS.substr;
 // usubinstr() replaces whole characters, which is what subinstr() does
 // with text that is valid UTF-8: the same function.
 FUNCTIONS.usubinstr = FUNCTIONS.subinstr;
+
+/** A shape rgamma() and rbeta() take: 1e-4 to 2^53 - 1. */
+const gammaDomain = (a) => !isMissing(a) && a >= 1e-4 && a <= 2 ** 53 - 1;
+/**
+ * A gamma(a, 1) draw by Marsaglia and Tsang's method: for a >= 1, a normal
+ * x and a uniform u until u is under the density ratio; below one, a draw
+ * for a + 1 times u^(1/a).
+ */
+function gammaDraw(rng, a) {
+  if (a < 1) {
+    const g = gammaDraw(rng, a + 1),
+      u = rng.uniform();
+    return g * Math.exp(Math.log(u) / a);
+  }
+  const d = a - 1 / 3,
+    c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    const x = rng.normal(),
+      t = 1 + c * x;
+    if (t <= 0) continue;
+    const v = t * t * t,
+      u = rng.uniform();
+    if (Math.log(u) < 0.5 * x * x + d - d * v + d * Math.log(v)) return d * v;
+  }
+}

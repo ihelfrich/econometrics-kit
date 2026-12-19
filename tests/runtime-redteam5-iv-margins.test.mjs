@@ -378,3 +378,50 @@ test("the fifth round's refusals are r(198) with a hint", () => {
     198,
   );
 });
+
+test("margins, dydx() over() averages each effect within each group", () => {
+  // With the delta method the covariates are fixed, so the effect within
+  // a group of over() is margins, dydx() on that group alone (if), value
+  // and standard error; a factor's discrete change likewise.
+  const s = new Session();
+  const setup = s.run(`clear
+set obs 200
+set seed 4
+generate g = 1 + mod(_n,3)
+generate f = runiform() < .5
+generate x = invnormal(runiform())
+generate y = x + g*x + 0.5*x^2 + f + invnormal(runiform())
+generate b = runiform() < invlogit(x + g/3)`);
+  assert.equal(setup.rc, 0);
+  const table = (command) => {
+    const result = s.run(`quietly ${command}`);
+    assert.equal(result.rc, 0, command);
+    // The base level's column (0b.f) is left out.
+    const { colNames, values: t } = s.results.r["matrix:table"];
+    return t[0]
+      .map((b, j) => [b, t[1][j]])
+      .filter((_, j) => !/b\./.test(colNames[j]));
+  };
+  const near = (a, b, what) =>
+    a.forEach((pair, j) =>
+      pair.forEach((v, k) =>
+        assert.ok(Math.abs(v - b[j][k]) < 1e-10, `${what}: ${v} vs ${b[j][k]}`),
+      ),
+    );
+  for (const fit of ["regress y c.x##i.g c.x#c.x i.f", "logit b c.x i.g i.f"]) {
+    assert.equal(s.run(`quietly ${fit}`).rc, 0);
+    const over = table("margins, dydx(x f) over(g)");
+    assert.equal(over.length, 6);
+    for (const level of [1, 2, 3]) {
+      const alone = table(`margins if g == ${level}, dydx(x f)`);
+      near([over[level - 1], over[level + 2]], alone, `${fit} g=${level}`);
+    }
+  }
+  const printed = s
+    .run("margins, dydx(x) over(g)")
+    .output.at(-1)
+    .lines.join("\n");
+  // _marg_report.ado lists dy/dx wrt before Over.
+  assert.match(printed, /dy\/dx wrt:  x\nOver:       g\n/);
+  assert.match(printed, /\nx            \|\n           g \|\n          1  \|/);
+});

@@ -191,6 +191,9 @@ button svg {
 .scope-note button {
   font-size: 12px;
 }
+.scope-note .path-entry-link {
+  font-weight: 700;
+}
 .workspace-grid {
   display: grid;
   grid-template-columns: 224px minmax(330px, 0.92fr) minmax(450px, 1.34fr);

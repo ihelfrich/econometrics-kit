@@ -201,6 +201,12 @@
 .path-row:first-child {
   padding-top: 0;
 }
+.path-row-featured {
+  border-bottom: 2px solid var(--accent);
+}
+.path-row-featured h3 {
+  color: var(--accent);
+}
 .path-row h3 {
   font-size: 18px;
   margin: 6px 0 9px;

@@ -1103,3 +1103,73 @@ test("putexcel set, open holds the workbook until putexcel save or close", () =>
   steps(["import excel held.xlsx, clear"]);
   assert.deepEqual([...s.data.get("A").data], [5, 6, 7]);
 });
+
+// fvset base: fvset.ado (Stata 19, version 1.1.2) stores the setting as the
+// characteristic var[_fv_base], which i.var reads; an explicit ib#. or
+// ibn. still chooses. These compare the coefficients with the same fit
+// written with the operator, so no recorded value is needed.
+const fvData = `clear
+set obs 120
+set seed 7
+generate g = 1 + floor(runiform()*4)
+replace g = 3 in 1/40
+generate h = 1 + mod(_n, 3)
+generate y = g + 0.5*h + rnormal()`;
+const coefficients = (s) =>
+  Object.fromEntries(
+    s.estimates.names.map((name, k) => [name, s.estimates.b[k]]),
+  );
+test("fvset base sets the base i. uses; ib#. and ibn. still override it", () => {
+  const s = run(fvData);
+  const fit = (command) => {
+    assert.equal(s.run(`quietly ${command}`).rc, 0, command);
+    return coefficients(s);
+  };
+  const ib3 = fit("regress y ib3.g"),
+    last = fit("regress y ib(last).g"),
+    freq = fit("regress y ib(freq).g"),
+    first = fit("regress y i.g");
+  assert.equal(s.run("fvset base 3 g").rc, 0);
+  assert.equal(s.data.chars.get("g").get("_fv_base"), "3");
+  assert.deepEqual(fit("regress y i.g"), ib3);
+  assert.ok("3b.g" in ib3);
+  // An explicit operator wins over the setting.
+  assert.deepEqual(fit("regress y ib1.g"), first);
+  // The setting reaches i.g in an interaction too.
+  const inter = fit("regress y i.g##c.h");
+  assert.ok("3b.g" in inter && "3b.g#co.h" in inter, Object.keys(inter));
+  assert.equal(s.run("fvset base last g").rc, 0);
+  assert.equal(s.data.chars.get("g").get("_fv_base"), "last");
+  assert.deepEqual(fit("regress y i.g"), last);
+  assert.equal(s.run("fvset b freq g").rc, 0);
+  assert.equal(s.data.chars.get("g").get("_fv_base"), "frequent");
+  assert.deepEqual(fit("regress y i.g"), freq);
+  // none: no base, as ibn.; with the constant one level is omitted.
+  assert.equal(s.run("fvset base none g").rc, 0);
+  assert.deepEqual(fit("regress y i.g"), fit("regress y ibn.g"));
+  assert.equal(s.run("fvset base default g").rc, 0);
+  assert.equal(s.data.chars.get("g"), undefined);
+  assert.deepEqual(fit("regress y i.g"), first);
+  assert.equal(s.run("fvset base 2 g h").rc, 0);
+  assert.deepEqual(Object.fromEntries(Object.entries(s.results.r)), {
+    varlist: "g h",
+    baselist: "2 2",
+  });
+  assert.equal(s.run("fvset clear g").rc, 0);
+  assert.equal(s.data.chars.get("g"), undefined);
+  assert.equal(s.data.chars.get("h").get("_fv_base"), "2");
+  assert.equal(s.run("fvset clear _all").rc, 0);
+  assert.equal(s.data.chars.get("h"), undefined);
+  assert.deepEqual(fit("regress y i.g"), first);
+});
+
+test("fvset's errors are fvset.ado's", () => {
+  const s = run(fvData);
+  const rc = (command) => s.run(command).rc;
+  assert.equal(rc("fvset base"), 100); // varlist required
+  assert.equal(rc("fvset base g"), 198); // invalid base specification
+  assert.equal(rc("fvset base -1 g"), 198);
+  assert.equal(rc("fvset base 1.5 g"), 198);
+  assert.equal(rc("fvset base first nosuch"), 111);
+  assert.equal(rc("fvset frobnicate g"), 199);
+});

@@ -505,6 +505,38 @@ function misstable(session, text, ctx) {
 }
 
 // ----- xtdescribe -----
+/**
+ * The r() of summarize, detail on the panel sizes (unweighted): the
+ * moments, the sum, the extremes and the percentiles, in the order return
+ * list shows them.
+ */
+function describeSizes(inOrder, sorted) {
+  const n = inOrder.length,
+    sum = inOrder.reduce((t, v) => t + v, 0),
+    mean = sum / n,
+    central = (power) =>
+      inOrder.reduce((t, v) => t + (v - mean) ** power, 0) / n,
+    m2 = central(2),
+    Var = n > 1 ? (m2 * n) / (n - 1) : MISSING;
+  return {
+    N: n,
+    sum_w: n,
+    mean,
+    Var,
+    sd: n > 1 ? Math.sqrt(Var) : MISSING,
+    skewness: m2 ? central(3) / m2 ** 1.5 : MISSING,
+    kurtosis: m2 ? central(4) / m2 ** 2 : MISSING,
+    sum,
+    min: sorted[0],
+    max: sorted.at(-1),
+    ...Object.fromEntries(
+      [1, 5, 10, 25, 50, 75, 90, 95, 99].map((p) => [
+        "p" + p,
+        percentile(sorted, p),
+      ]),
+    ),
+  };
+}
 function xtdescribe(session, text, ctx) {
   const parsed = session.parse(
       "[if] [in] [, I(varname) Patterns(integer 9) T(varname) Width(integer 100)]",
@@ -603,8 +635,13 @@ function xtdescribe(session, text, ctx) {
   ctx.out(
     "Distribution of T_i:   min      5%     25%       50%       75%     95%     max",
   );
-  const sizes = ids.map((key) => panels.get(key).length).sort((a, b) => a - b),
+  const inOrder = ids.map((key) => panels.get(key).length),
+    sizes = [...inOrder].sort((a, b) => a - b),
     f6 = (p) => applyFormat(percentile(sizes, p), "%6.0f");
+  // xtdescribe.ado is not r-class: what it leaves in r() is the result of
+  // its last r-class command, summarize `T_i', detail, over the panels of
+  // the sample, in the order of their ids.
+  session.results.r = describeSizes(inOrder, sizes);
   ctx.out(
     " ".repeat(20) +
       applyFormat(sizes[0], "%6.0f") +

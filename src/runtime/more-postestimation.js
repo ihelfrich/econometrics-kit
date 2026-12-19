@@ -16,6 +16,7 @@ import {
   invertSymmetric,
   quadratic,
   weightsNotYet,
+  dependentVariable,
 } from "./estimation.js";
 import { count } from "./reports.js";
 import { splitAtComma } from "./syntax.js";
@@ -46,7 +47,7 @@ function newey(session, text, ctx) {
     id = session.panel.id ? session.data.get(session.panel.id).data : null,
     delta = session.panel.delta ?? 1,
     key = (i, t) => (id ? `${id[i]} ${t}` : t),
-    dependent = session.data.get(model.depvar),
+    dependent = dependentVariable(session, model.depvar),
     used = model.names.map((_, k) => k).filter((k) => model.estimable[k]),
     rows = [...model.sample].sort((a, b) => time[a] - time[b]),
     x = rows.map((i) =>
@@ -746,7 +747,7 @@ function prais(session, text, ctx) {
     options = parsed.options,
     base = fit(session, { ...parsed, options: { level: options.level } }, null),
     time = session.data.get(session.panel.time).data,
-    dependent = session.data.get(base.depvar),
+    dependent = dependentVariable(session, base.depvar),
     used = base.names.map((_, k) => k).filter((k) => base.estimable[k]),
     rows = [...base.sample].sort((a, b) => time[a] - time[b]);
   // prais.ado works with time-series operators, which need the data
