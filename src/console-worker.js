@@ -4,7 +4,11 @@
 import { createConsoleSession } from "./console-session.js";
 import { giveFile, readBlob } from "./console-files.js";
 import { problemById } from "./console-problems/index.js";
-import { checkPart, answerPart } from "./console-problems/evaluate.js";
+import {
+  checkPart,
+  answerPart,
+  predictionOutcome,
+} from "./console-problems/evaluate.js";
 
 const session = createConsoleSession();
 async function answer(data) {
@@ -37,16 +41,23 @@ async function answer(data) {
     return session.modelDiagnosticRows(data.request);
   if (kind === "model-diagnostic-point")
     return session.modelDiagnosticPoint(data.request);
-  if (kind === "problem-check" || kind === "problem-answer") {
+  if (
+    kind === "problem-check" ||
+    kind === "problem-answer" ||
+    kind === "problem-predict"
+  ) {
     // A check runs the student's do-file through the part in a fresh
     // session when the do-file marks its parts, and otherwise reads the live
     // session; answers are judged against a fresh run of the worked solution.
     const problem = problemById(data.problemId);
     if (!problem || !problem.parts[data.part])
       throw new Error(`No such problem part: ${data.problemId} ${data.part}`);
+    // A prediction is set beside the same fresh run of the solution.
     return kind === "problem-check"
       ? checkPart(session, problem, data.part, { source: data.source })
-      : answerPart(problem, data.part, data.input);
+      : kind === "problem-predict"
+        ? predictionOutcome(problem, data.part, data.response)
+        : answerPart(problem, data.part, data.input);
   }
   if (kind === "read") return { file: session.readFile(data.name) };
   // A long run says now and then where it is.

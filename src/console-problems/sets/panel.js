@@ -521,6 +521,16 @@ scalar se_fe_cl = _se[lemp]
           feedback:
             "The correlation is about 0.72: the firms with high intercepts are the ones with high values of the regressors, mainly employment. Random-effects estimation would assume this correlation is zero.",
         },
+        predict: {
+          kind: "choice",
+          prompt:
+            "Pooled OLS gave an employment elasticity of about 1.32, and higher-quality firms in this file are both larger and sell more. With firm fixed effects, will the lemp coefficient be lower, higher or about the same?",
+          answers: ["Lower", "Higher", "About the same"],
+          correct: 0,
+          expr: "cond(_b[lemp] < 1.2, 0, cond(_b[lemp] > 1.44, 1, 2))",
+          reveal:
+            "Fixed effects compare each firm with itself, so a firm's lasting quality drops out. Pooled OLS let quality, which goes with both size and sales, load onto employment, and removing it brings the elasticity down to about 0.94. The direction follows the omitted-variable sign rule: quality raises sales and goes with more employment, so the pooled slope was too high.",
+        },
         hints: [
           "xtreg needs an option that picks the estimator.",
           "The within estimator is the fe option.",

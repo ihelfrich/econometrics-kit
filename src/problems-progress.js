@@ -1,7 +1,9 @@
 // What a student has done in each Console problem, kept in this browser.
 // One record per problem: whether its starter has been opened, and for each
-// part whether its checks have passed and whether its question has been
-// answered correctly. Storage can be missing or full (private windows,
+// part whether its checks have passed, whether its question has been
+// answered correctly and, for a part that asks for one, the prediction the
+// student committed to ({ response, skipped }; records kept before
+// predictions existed simply have none). Storage can be missing or full (private windows,
 // blocked cookies), so every access is guarded and the page keeps working
 // without it.
 export const PROGRESS_KEY = "ek-problems-v1";
@@ -42,10 +44,24 @@ export function updateProblem(id, change) {
   return entry;
 }
 
-/** The record of one part, with both facts present. */
+/** A stored prediction, or null when there is none or it is malformed. */
+function predictionOf(value) {
+  if (!value || typeof value !== "object") return null;
+  if (value.skipped === true) return { response: null, skipped: true };
+  const response = value.response;
+  return typeof response === "string" || Number.isFinite(response)
+    ? { response, skipped: false }
+    : null;
+}
+
+/** The record of one part, with every fact present. */
 export function partRecord(entry, partId) {
   const part = entry?.parts?.[partId] ?? {};
-  return { checked: part.checked === true, answered: part.answered === true };
+  return {
+    checked: part.checked === true,
+    answered: part.answered === true,
+    prediction: predictionOf(part.prediction),
+  };
 }
 
 /** A part is done when its checks pass and its question, if it has one, is answered. */

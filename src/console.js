@@ -173,19 +173,22 @@ async function takeHere(message, progress) {
   );
   return giveFile(local, message.name, message.as, bytes);
 }
-/** A problem check or answer, when there is no worker: the page's own session. */
+/** A problem check, answer or prediction, when there is no worker: the page's own session. */
 async function answerProblemHere(message) {
   local ??= createConsoleSession();
-  const [{ problemById }, { checkPart, answerPart }] = await Promise.all([
-    import("./console-problems/index.js"),
-    import("./console-problems/evaluate.js"),
-  ]);
+  const [{ problemById }, { checkPart, answerPart, predictionOutcome }] =
+    await Promise.all([
+      import("./console-problems/index.js"),
+      import("./console-problems/evaluate.js"),
+    ]);
   const problem = problemById(message.problemId);
   if (!problem?.parts[message.part])
     throw new Error(`No such problem part: ${message.problemId}`);
   return message.kind === "problem-check"
     ? checkPart(local, problem, message.part, { source: message.source })
-    : answerPart(problem, message.part, message.input);
+    : message.kind === "problem-predict"
+      ? predictionOutcome(problem, message.part, message.response)
+      : answerPart(problem, message.part, message.input);
 }
 // What the session has been asked to do since it was last cleared, so that
 // after Stop a new session can be brought back to where the old one was:
@@ -211,7 +214,11 @@ function ask(message, progress, stream, { kept = true } = {}) {
   if (!worker) {
     local ??= createConsoleSession();
     if (message.kind === "take") return takeHere(message, progress);
-    if (message.kind === "problem-check" || message.kind === "problem-answer")
+    if (
+      message.kind === "problem-check" ||
+      message.kind === "problem-answer" ||
+      message.kind === "problem-predict"
+    )
       return answerProblemHere(message);
     try {
       return Promise.resolve(

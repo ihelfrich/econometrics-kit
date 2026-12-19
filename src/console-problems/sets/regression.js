@@ -107,6 +107,16 @@ lincom experience + 2*20*____
           feedback:
             "About 10.8 percent for each additional year, holding experience, sex and union membership fixed. The exact change is 100*(exp(b)-1), about 11.4 percent, and the gap between the two grows with the size of the coefficient.",
         },
+        predict: {
+          kind: "number",
+          prompt:
+            "Before you run the model, guess: by about what percent is the hourly wage higher for each extra year of schooling, holding experience, sex and union membership fixed?",
+          expr: "100*_b[education]",
+          decimals: 1,
+          unit: "%",
+          reveal:
+            "Here a year of schooling goes with a wage about a tenth higher. Because the outcome is ln(wage), 100 times the coefficient is approximately a percent change in the wage, whatever the wage level; the same regression on the wage in dollars would report dollars per hour, a number tied to the wage scale. The approximation drifts as coefficients grow, and the exact change is 100 × (exp(b) − 1).",
+        },
         hints: [
           "The outcome goes first: regress lwage, then the four predictors. Robust standard errors are an option after a comma.",
           "gen lwage = ln(wage), then regress lwage education experience female union, vce(robust).",
@@ -862,6 +872,16 @@ scalar gap_full = b_bad - b_short
           feedback:
             "The short slope is about 0.53 percentage points per year lower than the long slope. Union membership raises wages and is slightly less common among workers with more schooling, so omitting it pulls the education slope down.",
         },
+        predict: {
+          kind: "choice",
+          prompt:
+            "Union members earn more, and in these data they have slightly less schooling on average. When union enters the regression, what will happen to the education slope?",
+          answers: ["It will rise", "It will fall", "It will stay the same"],
+          correct: 0,
+          expr: "cond(b_long > b_short, 0, cond(b_long < b_short, 1, 2))",
+          reveal:
+            "Leaving out a variable that raises wages and is negatively related to schooling pulls the schooling slope down, so putting it back raises the slope. The sign of the bias is the omitted variable's effect times its relation to the included one: positive times negative, so negative. The prompt handed you both signs; in practice you argue them from what you know of the setting, before you have the long regression.",
+        },
         hints: [
           "Add union to the predictors of the regress command.",
           "regress lwage education experience union, then save b_long, e_long and c_long.",
@@ -1213,6 +1233,16 @@ testparm ____ ____
           ],
           feedback:
             "A ratio just below one: the robust standard error is slightly smaller than the conventional one. Robust standard errors are not conservative by construction. They estimate the sampling variance without a restriction on how the error variance behaves, and that can move them either way.",
+        },
+        predict: {
+          kind: "choice",
+          prompt:
+            "Before you refit with vce(robust): compared with the conventional standard error of education you saved as se_ols, will the robust one be larger, smaller or exactly the same?",
+          answers: ["Larger", "Smaller", "Exactly the same"],
+          correct: 1,
+          expr: "cond(_se[education] > se_ols, 0, cond(_se[education] < se_ols, 1, 2))",
+          reveal:
+            "It is tempting to think of robust standard errors as a conservative add-on that always widens the interval. They are a different estimate of the same sampling variance, one that does not assume a constant error variance, and they can land on either side of the conventional one. Here the robust error is slightly smaller. What they buy is validity when the variance is not constant, not a wider interval.",
         },
         hints: [
           "vce(robust) changes how the standard errors are computed, not the coefficients.",

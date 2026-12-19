@@ -57,6 +57,7 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
   );
   const checkResults = new Map();
   const answerResults = new Map();
+  const predictionResults = new Map();
   const hintsShown = new Map();
   let pending = false;
 
@@ -188,6 +189,171 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
         text: "Check this part",
       }),
     );
+
+    // a prediction, committed (or skipped) before the part can be checked
+    const predict = part.predict;
+    const unitText = (unit) =>
+      unit ? `${unit === "%" ? "" : " "}${unit}` : "";
+    const predictionText = (prediction) =>
+      predict.kind === "choice"
+        ? (predict.answers[Number(prediction.response)] ?? "")
+        : `${prediction.response}${unitText(predict.unit)}`;
+    const awaitingPrediction = () => {
+      const record = partRecord(entry, part.id);
+      return Boolean(predict && !record.prediction && !record.checked);
+    };
+    const predictionResult = el("div", {
+      class: "problem-prediction-result",
+      role: "status",
+    });
+    const paintPredictionResult = (outcome) => {
+      predictionResult.textContent = "";
+      if (!outcome) return;
+      predictionResult.append(
+        el("p", { class: "problem-prediction-compare", text: outcome.message }),
+        el("p", { text: outcome.reveal }),
+      );
+    };
+    const compare = async () => {
+      const record = partRecord(entry, part.id);
+      if (!predict || !record.prediction || !record.checked) return;
+      if (predictionResults.has(part.id)) {
+        paintPredictionResult(predictionResults.get(part.id));
+        return;
+      }
+      try {
+        const outcome = await ask({
+          kind: "problem-predict",
+          problemId: problem.id,
+          part: index,
+          response: record.prediction.skipped
+            ? null
+            : record.prediction.response,
+        });
+        predictionResults.set(part.id, outcome);
+        if (current === index) paintPredictionResult(outcome);
+      } catch (error) {
+        if (current === index)
+          predictionResult.textContent = `The comparison could not be made: ${error.message}`;
+      }
+    };
+    let predictBlock = null;
+    if (predict) {
+      const record = partRecord(entry, part.id);
+      if (record.prediction)
+        predictBlock = el("p", {
+          class: "problem-prediction-note",
+          tabindex: "-1",
+          text: record.prediction.skipped
+            ? "You skipped the prediction for this part."
+            : `Your prediction: ${predictionText(record.prediction)}.${
+                record.checked
+                  ? ""
+                  : " Check the part to see what your data give."
+              }`,
+        });
+      else if (!record.checked) {
+        const status = el("p", { class: "problem-status", role: "status" });
+        let field;
+        if (predict.kind === "choice") {
+          field = el(
+            "fieldset",
+            { class: "problem-choices" },
+            el("legend", { text: predict.prompt }),
+            ...predict.answers.map((answer, i) =>
+              el(
+                "label",
+                {},
+                el("input", {
+                  type: "radio",
+                  name: "problem-predict",
+                  value: String(i),
+                }),
+                ` ${answer}`,
+              ),
+            ),
+          );
+        } else {
+          field = el(
+            "div",
+            { class: "problem-number" },
+            el("label", { for: "problem-predict-value", text: predict.prompt }),
+            el(
+              "span",
+              { class: "problem-predict-row" },
+              el("input", {
+                id: "problem-predict-value",
+                type: "text",
+                inputmode: "decimal",
+                autocomplete: "off",
+                spellcheck: "false",
+              }),
+              predict.unit
+                ? el("span", { class: "problem-unit", text: predict.unit })
+                : null,
+            ),
+          );
+        }
+        const commit = mark(
+          el("button", {
+            type: "submit",
+            class: "primary-button",
+            text: "Commit my prediction",
+          }),
+        );
+        const skip = mark(
+          el("button", {
+            type: "button",
+            class: "quiet-button",
+            text: "Skip the prediction",
+          }),
+        );
+        const keep = (prediction) => {
+          entry = updateProblem(problem.id, (e) => {
+            e.parts[part.id] = { ...partRecord(e, part.id), prediction };
+          });
+          paintPart();
+          partBox.querySelector(".problem-prediction-note")?.focus();
+        };
+        predictBlock = el(
+          "form",
+          { class: "problem-predict", novalidate: true },
+          el("p", {
+            class: "problem-predict-intro",
+            text: "Before you check this part, commit to a prediction. It does not affect whether the part passes; it is there so you can compare.",
+          }),
+          field,
+          el("div", { class: "problem-actions" }, commit, skip),
+          status,
+        );
+        predictBlock.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (predict.kind === "choice") {
+            const chosen = predictBlock.querySelector("input:checked");
+            if (!chosen) {
+              status.textContent =
+                "Choose one, or skip the prediction to check the part without one.";
+              return;
+            }
+            keep({ response: chosen.value, skipped: false });
+          } else {
+            const text = predictBlock
+              .querySelector("#problem-predict-value")
+              .value.trim()
+              .replace(/%$/, "");
+            if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) {
+              status.textContent =
+                "Enter your guess as a number, such as 0.5 or -2, or skip the prediction.";
+              return;
+            }
+            keep({ response: text, skipped: false });
+          }
+        });
+        skip.addEventListener("click", () =>
+          keep({ response: null, skipped: true }),
+        );
+      }
+    }
     const nextButton = el("button", {
       type: "button",
       class: "quiet-button",
@@ -215,6 +381,13 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
           entry = updateProblem(problem.id, (e) => {
             e.parts[part.id] = { ...partRecord(e, part.id), checked: true };
           });
+        if (reply.passed && predict) {
+          const note = partBox.querySelector(".problem-prediction-note");
+          const record = partRecord(entry, part.id);
+          if (note && record.prediction && !record.prediction.skipped)
+            note.textContent = `Your prediction: ${predictionText(record.prediction)}.`;
+          compare();
+        }
         const failing = reply.results.filter((r) => !r.passed);
         const message = reply.passed
           ? `Every check for part ${part.id} passed.${
@@ -385,15 +558,19 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
 
     function setPending(value) {
       pending = value;
-      for (const button of buttons) button.disabled = value;
+      for (const button of buttons)
+        button.disabled =
+          value || (button === checkButton && awaitingPrediction());
     }
 
     partBox.append(
       el("h3", { tabindex: "-1", text: `Part ${part.id}: ${part.title}` }),
       el("p", { class: "problem-prompt", text: part.prompt }),
+      predictBlock,
       el("div", { class: "problem-actions" }, checkButton, nextButton),
       checkStatus,
       checkList,
+      predictionResult,
       questionBlock,
       el("div", { class: "problem-help" }, hintButton, hintList),
       solution,
@@ -402,6 +579,7 @@ export function mountProblemPanel({ root, problemId, ask, editor }) {
     paintHints();
     showNext();
     setPending(pending);
+    compare();
   }
 
   reopen.addEventListener("click", () => {

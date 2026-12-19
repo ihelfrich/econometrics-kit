@@ -23,6 +23,16 @@
 //                  mistakes?: [{ expr | value, message }], guidance?, feedback }
 //              | { kind "choice", prompt, answers, correct, answerFeedback,
 //                  feedback },
+//     predict?: a guess the student commits to before checking the part;
+//       it never blocks passing, and once the checks pass the panel sets it
+//       beside what the worked solution's session gives, with reveal:
+//              { kind "choice", prompt, answers, correct, reveal,
+//                expr? (a display expression whose value in the reference
+//                session is the index of the answer the data bear out; the
+//                tests hold it equal to correct) }
+//            | { kind "number", prompt, expr, decimals, reveal,
+//                tolerance? (how close counts as a match; default a tenth
+//                of the actual value), unit? }
 //     hints: two or three, from a nudge to nearly the command,
 //     solution: the commands for this part only,
 //     explanation: what the worked answer shows and why,
@@ -169,6 +179,48 @@ export function problemErrors(problem) {
             ),
         );
       } else need(false, `${where}: question kind must be number or choice`);
+    }
+    const p = part.predict;
+    if (p) {
+      need(
+        typeof p.prompt === "string" && p.prompt.trim(),
+        `${where}: predict needs a prompt`,
+      );
+      need(
+        typeof p.reveal === "string" && p.reveal.trim().length > 20,
+        `${where}: predict needs a reveal that says what the comparison teaches`,
+      );
+      if (p.kind === "choice") {
+        need(
+          Array.isArray(p.answers) &&
+            p.answers.length >= 2 &&
+            p.answers.every((a) => typeof a === "string" && a.trim()) &&
+            new Set(p.answers).size === p.answers.length,
+          `${where}: a choice prediction needs at least two distinct answers`,
+        );
+        need(
+          Number.isInteger(p.correct) && p.answers?.[p.correct] !== undefined,
+          `${where}: predict correct must index an answer`,
+        );
+        need(
+          p.expr === undefined || typeof p.expr === "string",
+          `${where}: predict expr must be a display expression`,
+        );
+      } else if (p.kind === "number") {
+        need(
+          typeof p.expr === "string" && p.expr.trim(),
+          `${where}: a number prediction needs expr`,
+        );
+        need(
+          Number.isInteger(p.decimals) && p.decimals >= 0,
+          `${where}: predict decimals must be a non-negative integer`,
+        );
+        need(
+          p.tolerance === undefined ||
+            (typeof p.tolerance === "number" && p.tolerance >= 0),
+          `${where}: predict tolerance must be a non-negative number`,
+        );
+      } else need(false, `${where}: predict kind must be number or choice`);
     }
   }
   return errors;
