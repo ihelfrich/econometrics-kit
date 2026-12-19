@@ -40,9 +40,9 @@ test("the Drills page lists the sets by stage and passes an audit", async ({
     "Saved work",
   ]);
   await expect(page.locator(".drill-set-card")).toHaveCount(14);
-  await expect(
-    page.locator(".drill-stage h3", { hasText: "Stage 1: Variation" }),
-  ).toBeVisible();
+  await expect(page.locator("#drill-stage-1")).toHaveText(
+    "Variation and uncertainty",
+  );
   const card = page.locator('.drill-set-card[data-set="sd-se"]');
   await expect(card).toContainText("Standard deviation or standard error");
   await expect(card).toContainText("Not tried yet");

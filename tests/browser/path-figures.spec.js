@@ -111,6 +111,9 @@ test("the figure gallery lists figures by stage and opens one", async ({
   await expect(
     page.locator('.figure-card[data-figure="weak-iv"]'),
   ).not.toContainText("Being built");
+  await expect(page.locator("#figures-stage-1")).toHaveText(
+    "Variation and uncertainty",
+  );
   await expect(page.locator("#figures-stage-1")).toContainText(
     "Variation and uncertainty",
   );

@@ -28,7 +28,7 @@ export function renderGallery(container) {
       el(
         "section",
         { class: "figure-gallery-stage", "aria-labelledby": id },
-        el("h2", { id }, `Stage ${stage}: ${stageTitle(stage)}`),
+        el("h2", { id, text: stageTitle(stage) }),
         el(
           "ul",
           { class: "figure-gallery-list" },
@@ -71,10 +71,10 @@ export function openFigure(container, heading, intro, figure) {
   document.title = `${figure.title} · Econometrics Kit`;
   intro.textContent = "";
   intro.append(
-    `${figure.summary} This figure belongs to `,
+    `${figure.summary} On the Path it belongs to `,
     el("a", {
       href: `../Path/#stage-${figure.stage}`,
-      text: `Stage ${figure.stage} of the Path, ${stageTitle(figure.stage).toLowerCase()}`,
+      text: stageTitle(figure.stage),
     }),
     ". ",
     el("a", { href: "./", text: "See every figure" }),

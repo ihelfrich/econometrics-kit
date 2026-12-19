@@ -64,7 +64,7 @@ function renderSets() {
       el(
         "section",
         { class: "drill-stage", "aria-labelledby": id },
-        el("h3", { id, text: `Stage ${stage}: ${stageTitle}` }),
+        el("h3", { id, text: stageTitle }),
         el(
           "ul",
           { class: "drill-set-list" },
@@ -83,15 +83,17 @@ function renderSets() {
               "li",
               { class: "drill-set-card", "data-set": set.id },
               el("h4", {}, link),
-              el("p", {
-                class: "drill-set-meta",
-                text: `${set.level} · ${plural(set.items.length, "kind of item", "kinds of item")}`,
-              }),
               el("p", { class: "drill-set-summary", text: set.summary }),
-              el("p", {
-                class: "drill-set-tally",
-                text: tallyText(tallyFor(progress, set.id)),
-              }),
+              el(
+                "p",
+                { class: "drill-set-meta" },
+                `${set.level}, ${plural(set.items.length, "kind of item", "kinds of item")}. `,
+                el("span", {
+                  class: "drill-set-tally",
+                  text: tallyText(tallyFor(progress, set.id)),
+                }),
+                ".",
+              ),
               el(
                 "label",
                 { class: "drill-set-mix" },

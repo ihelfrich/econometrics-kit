@@ -1,61 +1,55 @@
 /* The Figures page and the interactive figures it hosts. Figures draw in
    SVG sized by viewBox, so they follow the width of their container. */
+/* The gallery reads like the Path: one column, plain headings, the figures
+   as a list. A mounted figure keeps its white drawing panel, which the plots
+   need; around it, no tinted callouts. */
 .figures-layout {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 44px 24px 96px;
+}
+.is-single-figure .figures-layout {
   max-width: 1100px;
-  margin: auto;
-  padding: 36px 5vw 80px;
 }
 .figures-heading h1 {
-  font-size: clamp(28px, 3.6vw, 40px);
-  letter-spacing: -1px;
-  margin: 0 0 10px;
+  font-size: clamp(32px, 4.4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0 0 18px;
 }
 .figures-heading p {
-  max-width: 72ch;
+  max-width: 68ch;
+  font-size: 16px;
   line-height: 1.7;
-  color: var(--muted);
-  margin: 0 0 10px;
+  margin: 0 0 14px;
 }
 .figure-gallery-stage {
   margin-top: 36px;
-  padding-top: 16px;
-  border-top: 4px solid var(--ink);
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
 }
 .figure-gallery-stage h2 {
-  font-size: 20px;
-  margin: 0 0 12px;
+  font-size: 22px;
+  line-height: 1.25;
+  margin: 0 0 6px;
 }
 .figure-gallery-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 14px;
 }
 .figure-card {
-  padding: 14px 16px;
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
-  border-left: 5px solid var(--analysis);
-}
-.figure-card[data-ready="false"] {
-  border-left-color: var(--line);
+  padding: 12px 0;
 }
 .figure-card h3 {
   font-size: 17px;
-  margin: 0 0 6px;
-}
-.figure-card h3 a {
-  color: var(--ink);
-}
-.figure-card h3 a:hover {
-  color: var(--accent);
+  margin: 0 0 4px;
 }
 .figure-card p {
-  margin: 0 0 6px;
-  font-size: 13.5px;
-  line-height: 1.5;
+  max-width: 68ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--muted);
 }
 .figure-card-state {
@@ -205,7 +199,8 @@
   accent-color: var(--accent);
 }
 .figure-slider-value {
-  font: 600 14px var(--mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .figure-readouts {
@@ -225,15 +220,14 @@
 }
 .figure-readouts dd {
   margin: 0;
-  font: 600 13.5px var(--mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .figure-verdict {
   margin: 0;
-  padding: 10px 12px;
-  background: var(--analysis-soft);
-  border-left: 4px solid var(--analysis);
-  line-height: 1.5;
+  font-weight: 600;
+  line-height: 1.55;
 }
 .figure-progress,
 .figure-draw-status {
@@ -276,18 +270,15 @@
   font-size: 13.5px;
 }
 .figure-predict {
-  margin: 0 0 16px;
-  padding: 14px 16px;
-  border: 2px solid var(--ink);
-  background: var(--warm);
+  margin: 0 0 18px;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--ink);
 }
 .figure-predict.is-revealed {
-  background: var(--analysis-soft);
-  border-color: var(--analysis);
+  border-left-color: var(--analysis);
 }
 .figure-predict.is-missed {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  border-left-color: var(--accent);
 }
 .figure-predict-question {
   font-weight: 650;
@@ -326,7 +317,7 @@
   display: none;
 }
 .figure-scrub {
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--accent);
   border-bottom: 2px dotted var(--accent);
@@ -353,15 +344,15 @@
   margin: 0 0 12px;
 }
 .figure-computes {
-  max-width: 80ch;
-  margin-top: 8px;
-  border: 1px solid var(--line);
-  background: var(--surface-raised);
-  padding: 10px 14px;
+  max-width: 72ch;
+  margin-top: 12px;
 }
 .figure-computes summary {
   cursor: pointer;
-  font-weight: 650;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .figure-computes-body {
   font-size: 14px;

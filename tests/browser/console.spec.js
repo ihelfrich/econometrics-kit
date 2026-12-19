@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
 import { strFromU8, strToU8, unzipSync } from "fflate";
 import { zip } from "../../src/console-zip.js";
+import { EXAMPLES } from "../../src/console-examples.js";
 import { projectZip } from "../../src/console-project.js";
 import { build as buildMap } from "../../src/console-map-model.js";
 
@@ -2786,8 +2787,13 @@ test("the fox gives a tip and can be hidden; datasets load from their cards", as
     "Exporting country",
   );
   // The example menu is grouped, and every example is offered.
-  await expect(page.locator("#console-example optgroup")).toHaveCount(4);
-  await expect(page.locator("#console-example option")).toHaveCount(20);
+  await expect(page.locator("#console-example optgroup")).toHaveCount(
+    new Set(EXAMPLES.map((example) => example.group)).size,
+  );
+  // One option per example, after the menu's prompt.
+  await expect(page.locator("#console-example optgroup option")).toHaveCount(
+    EXAMPLES.length,
+  );
   await page.locator("#console-example").selectOption("gravity");
   await page.locator("#console-run").click();
   await expect(page.locator("#console-status")).toHaveText(/Ran \d+ commands/);

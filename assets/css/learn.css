@@ -1,7 +1,25 @@
 @import url("./design-tokens.css");
+/* Greek letters with a combining hat or bar (an estimate such as γ̂δ̂) are
+   drawn by Georgia, whose marks sit over the letter; the system sans places
+   a hat over γ so that it reads as a square root. The range covers only
+   Greek and the combining marks, and a mark on a Latin letter stays in the
+   system font because this face has no Latin letters. Where Georgia is
+   absent the face is skipped. */
+@font-face {
+  font-family: "Kit Greek";
+  src: local("Georgia"), local("Georgia-Regular");
+  unicode-range: U+0300-036F, U+0370-03FF;
+}
+@font-face {
+  font-family: "Kit Greek";
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  font-weight: 600 900;
+  unicode-range: U+0300-036F, U+0370-03FF;
+}
 :root {
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sans:
+    "Kit Greek", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --heading: var(--sans);
 }
 * {
