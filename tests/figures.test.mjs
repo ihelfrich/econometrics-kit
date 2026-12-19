@@ -79,7 +79,8 @@ test("every figure module honours the contract", () => {
     "weak-iv": 5,
   });
   const built = FIGURES.filter((f) => !f.stub).map((f) => f.id);
-  assert.deepEqual(built.sort(), ["leverage-drag", "sampling-se"]);
+  for (const id of ["ci-coverage", "leverage-drag", "sampling-se"])
+    assert.ok(built.includes(id), `${id} is built`);
 });
 
 // A small stand-in for the DOM, enough for a stub's mount and destroy.
@@ -246,4 +247,145 @@ test("histogram bins and ticks are what a reader would draw", () => {
   assert.deepEqual(niceTicks(-2, 14, 5), [0, 5, 10]);
   assert.equal(fmt(-0.001, 2), "0.00");
   assert.equal(fmt(-1.5, 1), "−1.5");
+});
+
+// ------------------------------------------------ ci-coverage, scrub-t,
+// fwl-panels and ovb-sliders
+
+import {
+  criticalValue,
+  correlation,
+  olsTwo,
+  residualize,
+  tDensity,
+  twoSidedP,
+} from "../src/figures/math.js";
+import {
+  COVERAGE_SEED,
+  PUPILS_PER_SCHOOL,
+  coverageRun,
+  criticalValues,
+  designEffect,
+  simulateStudy,
+} from "../src/figures/ci-coverage.js";
+
+test("critical values, p-values and densities match published tables", () => {
+  close(criticalValue(0.95), 1.959964, 1e-6);
+  close(criticalValue(0.95, 15), 2.13145, 1e-5);
+  close(criticalValue(0.95, 63), 1.99834, 1e-5);
+  close(criticalValue(0.99, 10), 3.16927, 1e-5);
+  close(twoSidedP(1.959964), 0.05, 1e-6);
+  close(twoSidedP(-2.13145, 15), 0.05, 1e-5);
+  close(twoSidedP(1.6, 15), 0.130445, 1e-6);
+  close(tDensity(0), 1 / Math.sqrt(2 * Math.PI), 1e-12);
+  // The t density approaches the normal as df grows.
+  close(tDensity(1, 1e6), tDensity(1), 1e-6);
+  assert.ok(tDensity(3, 5) > tDensity(3), "t has heavier tails");
+});
+
+test("least squares on two regressors recovers an exact plane and agrees with partialling out", () => {
+  const xs = [1, 2, 3, 4, 5];
+  const zs = [2, 1, 4, 3, 6];
+  const ys = xs.map((x, i) => 1 + 2 * x - zs[i]);
+  const fit = olsTwo(xs, zs, ys);
+  close(fit.intercept, 1, 1e-12);
+  close(fit.bx, 2, 1e-12);
+  close(fit.bz, -1, 1e-12);
+  const noisy = ys.map((y, i) => y + [0.3, -0.2, 0.1, 0.4, -0.6][i]);
+  const xt = residualize(xs, zs);
+  const yt = residualize(noisy, zs);
+  const fwl =
+    xt.reduce((t, x, i) => t + x * yt[i], 0) /
+    xt.reduce((t, x) => t + x * x, 0);
+  close(olsTwo(xs, zs, noisy).bx, fwl, 1e-12);
+  close(
+    correlation(
+      xs,
+      xs.map((x) => 3 - 2 * x),
+    ),
+    -1,
+    1e-12,
+  );
+  assert.throws(() => olsTwo(xs, xs, ys), /move together exactly/);
+});
+
+test("a simulated study's standard errors match their textbook formulas", () => {
+  // Replay the same normal draws to rebuild the pupils' scores.
+  const settings = { schools: 6, icc: 0.3 };
+  const draws = [];
+  const stream = normalStreamFrom(11);
+  const recording = () => {
+    const v = stream();
+    draws.push(v);
+    return v;
+  };
+  const study = simulateStudy(recording, settings);
+  const m = PUPILS_PER_SCHOOL;
+  const xs = [];
+  const ys = [];
+  const school = [];
+  let k = 0;
+  for (let s = 0; s < settings.schools; s++) {
+    const shock = Math.sqrt(settings.icc) * draws[k++];
+    for (let i = 0; i < m; i++) {
+      const x = s < settings.schools / 2 ? 1 : 0;
+      xs.push(x);
+      ys.push(0.2 * x + shock + Math.sqrt(1 - settings.icc) * draws[k++]);
+      school.push(s);
+    }
+  }
+  const fit = olsFit(xs, ys);
+  close(study.estimate, fit.slope, 1e-12);
+  close(study.conventional, fit.slopeSE, 1e-12);
+  // CR1 by brute force: school sums of (x − x̄)·e.
+  const n = xs.length;
+  const g = settings.schools;
+  const sums = new Array(g).fill(0);
+  xs.forEach((x, i) => (sums[school[i]] += (x - fit.xBar) * fit.residuals[i]));
+  const meat = sums.reduce((t, v) => t + v * v, 0);
+  const cr1 = Math.sqrt(
+    ((g / (g - 1)) * ((n - 1) / (n - 2)) * meat) / fit.sxx ** 2,
+  );
+  close(study.clustered, cr1, 1e-12);
+  close(designEffect(0.1), 2.9, 1e-12);
+  const crit = criticalValues(30);
+  close(crit.clustered, criticalValue(0.95, 29), 1e-12);
+  close(crit.conventional, criticalValue(0.95, 598), 1e-12);
+});
+
+function normalStreamFrom(seed) {
+  // A small, self-contained stream for the replay test.
+  let state = seed;
+  return () => {
+    state = (state * 16807) % 2147483647;
+    const u1 = state / 2147483647;
+    state = (state * 16807) % 2147483647;
+    const u2 = state / 2147483647;
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+}
+
+test("the coverage figure's seeded runs give the numbers its prose quotes", () => {
+  const pct = (r) => fmt(100 * r.coverage, 1);
+  const independent = coverageRun({ clustered: false });
+  assert.equal(independent.studies.length, 2000);
+  assert.equal(pct(independent.conventional), "95.4");
+  assert.equal(fmt(100 * independent.conventional.se, 1), "0.5");
+  const clustered = coverageRun({ clustered: true, icc: 0.1 });
+  assert.equal(pct(clustered.conventional), "73.0");
+  assert.equal(pct(clustered.clustered), "94.8");
+  const few = coverageRun({ clustered: true, icc: 0.1, schools: 6 });
+  assert.equal(pct(few.clustered), "92.7");
+  const fewIndependent = coverageRun({ clustered: false, schools: 6 });
+  assert.equal(pct(fewIndependent.clustered), "91.3");
+  assert.equal(Math.round(600 / designEffect(0.1)), 207);
+  // Same seed, same run.
+  assert.deepEqual(
+    coverageRun({ clustered: true, reps: 5 }).studies,
+    clustered.studies.slice(0, 5),
+  );
+  assert.equal(COVERAGE_SEED, 2026);
+  // Conventional coverage falls further as the shared shock grows.
+  const heavier = coverageRun({ clustered: true, icc: 0.3, reps: 500 });
+  assert.ok(heavier.conventional.coverage < clustered.conventional.coverage);
 });
