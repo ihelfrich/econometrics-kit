@@ -471,9 +471,9 @@ test("runiform() gives Stata's doubles to the last bit", () => {
 
 test("functions outside the command workspace are refused as unavailable", () => {
   for (const name of [
-    "rgamma(2,1)",
-    "rchi2(3)",
-    "rbeta(1,2)",
+    "rhypergeometric(10,5,3)",
+    "rnbinomial(2,.5)",
+    "rigaussian(1,1)",
     'ustrsortkey("a")',
     "tukeyprob(3,10,2)",
   ]) {

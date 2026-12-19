@@ -1677,8 +1677,7 @@ for (const [alias, name] of Object.entries({
 export const UNAVAILABLE_FUNCTIONS = new Set(
   `ustrsortkey ustrsortkeyex ustrcompareex ustrto ustrfrom collatorlocale
   collatorversion wordbreaklocale regexcapturenamed fileexists fileread
-  filewrite lnwishartden lniwishartden lnmvnormalden lnmvtden rbeta rchi2
-  rgamma rhypergeometric rigaussian rnbinomial rt dunnettprob invdunnettprob
+  filewrite lnwishartden lniwishartden lnmvnormalden lnmvtden rhypergeometric rigaussian rnbinomial rt dunnettprob invdunnettprob
   tukeyprob invtukeyprob filereaderror frval _frval
   replay _byn1 _byn2 _bylastcall matrix`.split(/\s+/),
 );
