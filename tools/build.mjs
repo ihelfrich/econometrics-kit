@@ -179,6 +179,8 @@ const bundleResult = await build({
     "src/practice-console-project-ui.js",
     "src/worked-reader.js",
     "src/problems-page.js",
+    "src/path-page.js",
+    "src/figures-page.js",
   ],
 });
 await fs.mkdir(".build", { recursive: true });

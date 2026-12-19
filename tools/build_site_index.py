@@ -137,6 +137,25 @@ for title, path, tags, typ in biz_modules:
         "path": path,
     })
 
+# The Path and its two practice pages, listed before the navigation pages.
+curriculum = [{
+    "type": "module", "title": "The Path: from a first question to graduate econometrics",
+    "summary": "Eight stages that put the Kit's figures, drills, Console problems, lessons and labs in one order, with where to start for each kind of learner and your progress in this browser.",
+    "tags": ["path", "curriculum", "stages", "where to start", "sampling", "regression", "identification", "research designs", "time series", "simulation"],
+    "level": "Beginner to advanced", "path": "Learn/Path/",
+}, {
+    "type": "module", "title": "Interactive figures",
+    "summary": "Figures that open on a fixed seeded draw and ask for a prediction before they move: the spread of the data against the standard error of the mean, leverage and influence by dragging a point, and more by stage.",
+    "tags": ["interactive", "figures", "predict", "standard error", "sampling distribution", "leverage", "influence", "Cook's distance", "simulation"],
+    "level": "Beginner to advanced", "path": "Learn/Figures/",
+}, {
+    "type": "module", "title": "Drills",
+    "summary": "Short randomized items in contrast sets, scored at once: standard deviation or standard error, odds or probability, logs or levels, which threat, which design.",
+    "tags": ["practice", "drills", "contrast", "SD", "SE", "odds", "logs", "reference category", "omitted variable bias", "research design"],
+    "level": "Beginner to advanced", "path": "Learn/Drills/",
+}]
+entries.extend(curriculum)
+
 pages = [
     ("Econometrics Kit Home", "index.html", ["home"]),
     ("Zero-to-Hero Overview", "ZeroToHero/index.html", ["overview"]),
