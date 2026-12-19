@@ -21,6 +21,7 @@ import {
   tableWidth,
   termRows,
   weightsNotYet,
+  dependentVariable,
 } from "./estimation.js";
 import { count, labelled } from "./reports.js";
 import { optionItems, splitAtComma } from "./syntax.js";
@@ -748,7 +749,7 @@ function predictTobit(session, text, ctx, model) {
     // Each observation's censoring as GenTobitScores reads it, a missing
     // outcome counting as at or past the upper limit.
     const { lower, upper } = model.limits,
-      y = data.get(depvar).data,
+      y = dependentVariable(session, depvar).data,
       first = new Array(data.n).fill(MISSING),
       second = new Array(data.n).fill(MISSING);
     let missingIndex = 0;

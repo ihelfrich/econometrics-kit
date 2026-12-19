@@ -19,6 +19,7 @@ import {
   statisticCell,
   tableWidth,
   termRows,
+  dependentVariable,
 } from "./estimation.js";
 import { count, perGroup, percentile } from "./reports.js";
 import { MISSING, isMissing, isStringType } from "./values.js";
@@ -2408,7 +2409,7 @@ function xttest0(session, text, ctx) {
   if (text.trim()) throw new StataError("invalid syntax", 198);
   const data = session.data,
     rows = model.sample,
-    y = rows.map((i) => data.get(model.depvar).data[i]),
+    y = rows.map((i) => dependentVariable(session, model.depvar).data[i]),
     centre = (v) => {
       const m = mean(v);
       return v.map((value) => value - m);

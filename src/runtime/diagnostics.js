@@ -4,7 +4,12 @@ import { least, greatest } from "./extremes.js";
 import { StataError } from "./errors.js";
 import { applyFormat } from "./format.js";
 import { Ftail, chi2tail } from "./distributions.js";
-import { abbreviate, coefficientSpace, termRows } from "./estimation.js";
+import {
+  abbreviate,
+  coefficientSpace,
+  termRows,
+  dependentVariable,
+} from "./estimation.js";
 import { evaluateAll } from "./expression.js";
 import { moments } from "./reports.js";
 import { splitAtComma } from "./syntax.js";
@@ -69,7 +74,7 @@ export function sampleFrame(model, session) {
   // No observation of the sample is left in the data (they were dropped,
   // or the data read in again).
   if (!model.sample?.length) throw new StataError("no observations", 2000);
-  const dependent = session.data.get(model.depvar),
+  const dependent = dependentVariable(session, model.depvar),
     used = model.names.map((_, k) => k).filter((k) => model.estimable[k]),
     rows = model.sample,
     x = used.map((k) =>
@@ -658,7 +663,7 @@ function summarizeSample(session, model, text, ctx) {
           }),
         ),
     // arima's may be operated (D.y), and is then summarized from model.summary.
-    depvar = model.summary ? null : data.get(model.depvar),
+    depvar = model.summary ? null : dependentVariable(session, model.depvar),
     equation = !!options.equation,
     // The dependent variable has no column and sits where a table's
     // constant would: first, or alone in its equation.
@@ -896,7 +901,7 @@ export function leverageStatistic(session, model, option) {
       if (model.command !== "regress")
         throw new StataError(`option ${option} not allowed`, 198);
   const data = session.data,
-    dependent = data.get(model.depvar),
+    dependent = dependentVariable(session, model.depvar),
     s2 = model.rss / model.dfResidual,
     k = model.rank,
     n = model.N,
@@ -956,7 +961,7 @@ export function influence(session, model, k, option) {
       `option ${option} not allowed after robust estimation`,
       198,
     );
-  const dependent = session.data.get(model.depvar),
+  const dependent = dependentVariable(session, model.depvar),
     p = model.names.length,
     n = model.N,
     values = new Array(session.data.n).fill(MISSING);

@@ -3,6 +3,7 @@
 // estimation sample or taken at the means. Standard errors are by the delta
 // method on every parameter of the model, cut points included; the gradient
 // of each quantity in the parameters is found by differencing.
+import { dependentVariable } from "./estimation.js";
 import { StataError } from "./errors.js";
 import { applyFormat } from "./format.js";
 import { density, invnormal, normal } from "./functions-normal.js";
@@ -170,7 +171,7 @@ function covariatesOf(s) {
  */
 function outcomeName(session, model, value) {
   if (model.kind !== "mlogit") return String(value);
-  return equationName(session, session.data.get(model.depvar), value);
+  return equationName(session, dependentVariable(session, model.depvar), value);
 }
 
 /**
@@ -227,7 +228,7 @@ function chooseOutcome(session, model, s, word) {
       );
     if (j >= 0) return j;
   } else {
-    const variable = session.data.get(model.depvar),
+    const variable = dependentVariable(session, model.depvar),
       names = s.outcomes.map((value) => equationName(session, variable, value)),
       words = word.split(/\s+/);
     if (

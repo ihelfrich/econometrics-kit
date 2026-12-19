@@ -17,6 +17,7 @@ import {
   numericVarlist,
   tableWidth,
   weightsNotYet,
+  dependentVariable,
 } from "./estimation.js";
 import {
   dot,
@@ -1011,7 +1012,7 @@ function predictGlm(session, text, ctx, model) {
     link = LINKS[model.link],
     residuals = RESIDUALS[model.familyName],
     data = session.data,
-    y = data.get(model.depvar).data,
+    y = dependentVariable(session, model.depvar).data,
     keep = session.rows(parsed, null),
     // The index, mean, variance and dmu/deta at observation i, or null
     // where a regressor is missing.

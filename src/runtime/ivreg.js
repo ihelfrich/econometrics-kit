@@ -17,6 +17,7 @@ import {
   statisticCell,
   tableWidth,
   termRows,
+  dependentVariable,
 } from "./estimation.js";
 import { ivregress } from "./models.js";
 import { count } from "./reports.js";
@@ -193,7 +194,7 @@ function fitLegacy(session, main, asked, ctx, flavor) {
       asked.level === null
         ? (session.settings?.level ?? 95)
         : Number(asked.level),
-    y = session.data.get(model.depvar).data,
+    y = dependentVariable(session, model.depvar).data,
     w = model.weights,
     wtype = model.wtype,
     sample = model.sample,
@@ -422,7 +423,7 @@ function sd(values) {
 /** beta: the standardized coefficients in place of the interval. */
 function betaTable(session, model, label, width) {
   const robust = model.vce !== "ols",
-    y = session.data.get(model.depvar).data,
+    y = dependentVariable(session, model.depvar).data,
     sdY = sd(model.sample.map((i) => y[i]));
   return [
     "-".repeat(66 + width),
