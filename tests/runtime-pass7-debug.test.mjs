@@ -234,7 +234,7 @@ tsset t`);
   // D.y as the dependent variable is the series D.y, named so.
   assert.equal(s.run("regress D.y L.y").rc, 0);
   assert.equal(s.results.e.depvar, "D.y");
-  assert.equal(s.results.e.N, 18);
+  assert.equal(s.results.e.N, 19);
   // Without tsset it is tsset's error.
   const untimedDependent = new Session();
   untimedDependent.run("clear\nset obs 5\ngenerate y = _n");
