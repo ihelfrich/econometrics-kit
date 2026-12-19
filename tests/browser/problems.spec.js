@@ -78,9 +78,13 @@ test("a problem opens in the Console, checks a part and marks an answer", async 
   await panel
     .getByRole("button", { name: "Insert this solution into the editor" })
     .click();
-  await expect(page.locator("#console-source")).toHaveValue(
-    /Worked solution, part a\nsysuse study, clear\nsummarize hours attendance score/,
+  // Part a's own lines become the solution; part b's blanks stay.
+  const source = page.locator("#console-source");
+  await expect(source).toHaveValue(
+    /\* Part a:[^\n]*\nsysuse study, clear\nsummarize hours attendance score\n\n\* Part b:/,
   );
+  await expect(source).not.toHaveValue(/\* Part a:[^\n]*\n____/);
+  await expect(source).toHaveValue(/\* Part b:[^\n]*\n____/);
   await page.locator("#console-run-selection").click();
   await expect(page.locator("#console-status")).toContainText(
     /Ran \d+ command/,
@@ -138,7 +142,7 @@ test("a problem opens in the Console, checks a part and marks an answer", async 
     page.locator('#console-problem [aria-current="step"]'),
   ).toContainText("Count the complete cases");
   await expect(page.locator("#console-source")).toHaveValue(
-    /Worked solution, part a/,
+    /\* Part a:[^\n]*\nsysuse study, clear\nsummarize hours attendance score/,
   );
   await page.goto("/Learn/Problems/");
   await expect(

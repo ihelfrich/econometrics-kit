@@ -5480,34 +5480,54 @@ finishStartup();
           return source.value;
         },
         insertSolution(text, part, problem) {
-          // At the end of the part, just above the next "* Part" comment,
-          // so that a check, which runs the do-file through the part, sees
-          // it; at the end of the do-file when there is no such comment.
+          // The part's own lines, from its "* Part a" comment to the next
+          // part's, become the worked solution, so that a check, which runs
+          // the do-file through the part, sees it and not the blanks it
+          // replaced. Undo in the do-file brings them back. Without those
+          // comments it goes at the end of the do-file.
           const value = source.value;
-          const next = problem?.parts[problem.parts.indexOf(part) + 1];
-          const marker = next
-            ? new RegExp(
-                `^[ \\t]*\\*+[ \\t]*part[ \\t]+${next.id}\\b`,
-                "im",
-              ).exec(value)
-            : null;
-          const at = marker ? marker.index : value.length;
-          const before = value.slice(0, at);
-          const gap = !before || before.endsWith("\n") ? "" : "\n";
-          const lead = `${gap}* Worked solution, part ${part.id}\n`;
-          const tail = marker ? "\n" : "";
+          const marker = (id, from = 0) => {
+            const found = new RegExp(
+              `^[ \\t]*\\*+[ \\t]*part[ \\t]+${id}\\b.*$`,
+              "im",
+            ).exec(value.slice(from));
+            return found
+              ? {
+                  at: from + found.index,
+                  end: from + found.index + found[0].length,
+                }
+              : null;
+          };
+          const index = problem ? problem.parts.indexOf(part) : -1;
+          const own = index >= 0 ? marker(part.id) : null;
+          const next =
+            own && problem.parts[index + 1]
+              ? marker(problem.parts[index + 1].id, own.end)
+              : null;
           source.focus();
-          source.setSelectionRange(at, at);
-          typeInto(`${lead}${text}\n${tail}`, false);
-          const from = at + lead.length;
+          if (own) {
+            const from = own.end + 1;
+            const to = next ? next.at : value.length;
+            const body = `${text}\n${next ? "\n" : ""}`;
+            source.setSelectionRange(Math.min(from, value.length), to);
+            typeInto(value.length < from ? `\n${body}` : body, false);
+            // The solution starts just after the part's comment line.
+            source.setSelectionRange(from, from + text.length);
+            offerSelection();
+            follow();
+            return `Part ${part.id} of your do-file now holds the worked solution, selected. Undo in the do-file brings your own lines back. Run the do-file, then check the part.`;
+          }
+          source.setSelectionRange(value.length, value.length);
+          const gap = !value || value.endsWith("\n") ? "" : "\n";
+          const lead = `${gap}\n* Worked solution, part ${part.id}\n`;
+          const from = value.length + lead.length;
+          typeInto(`${lead}${text}\n`, false);
           // Selected, so that Run selection runs just the solution even when
-          // blanks elsewhere would stop the whole do-file.
+          // blanks above it would stop the whole do-file.
           source.setSelectionRange(from, from + text.length);
           offerSelection();
           follow();
-          return marker
-            ? `The solution for part ${part.id} is at the end of part ${part.id} in your do-file, selected. Fill or delete any ____ left in that part, then check it.`
-            : `The solution for part ${part.id} is at the end of your do-file and selected. Use Run selection to run it, then check the part.`;
+          return `The solution for part ${part.id} is at the end of your do-file and selected. Use Run selection to run it, then check the part.`;
         },
       },
     });
