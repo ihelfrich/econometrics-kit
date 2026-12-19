@@ -5010,3 +5010,231 @@ button.console-session-step:hover {
     height: 230px;
   }
 }
+
+/* ----- a problem from the Problems page ----- */
+.console-problem {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 20px 32px;
+  padding: 20px 22px;
+  border: 1px solid var(--pane-edge);
+  border-left: 6px solid var(--flash);
+  background: #fff;
+}
+.console-problem[hidden] {
+  display: none;
+}
+.console-problem > * {
+  min-width: 0;
+}
+.console-problem .problem-head h2 {
+  font-size: 20px;
+  letter-spacing: -0.3px;
+}
+.console-problem .problem-meta,
+.console-problem .problem-progress {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.console-problem .problem-brief p {
+  max-width: 68ch;
+  margin: 12px 0 0;
+  line-height: 1.6;
+}
+.console-problem .problem-starter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+}
+.console-problem .problem-starter-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  flex: 1 1 260px;
+}
+.console-problem .problem-steps {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.console-problem .problem-steps li {
+  border-bottom: 1px solid var(--line);
+}
+.console-problem .problem-step {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-left: 4px solid transparent;
+  cursor: pointer;
+}
+.console-problem .problem-step:hover {
+  background: #f3f6f9;
+}
+.console-problem .problem-step[aria-current="step"] {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 650;
+}
+.console-problem .problem-step-id {
+  font-family: var(--mono);
+}
+.console-problem .problem-step-done {
+  color: var(--analysis);
+  font-size: 12px;
+}
+.console-problem .problem-all {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.console-problem .problem-main h3 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.console-problem .problem-prompt {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+.console-problem .problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.console-problem button {
+  min-height: 40px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.console-problem button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.console-problem .problem-status {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 1.5em;
+}
+.console-problem .problem-checks {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 13.5px;
+}
+.console-problem .problem-checks li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.console-problem .problem-mark {
+  display: inline-block;
+  min-width: 4.5em;
+  font-weight: 700;
+}
+.console-problem .is-passed .problem-mark {
+  color: var(--analysis);
+}
+.console-problem .is-failed .problem-mark {
+  color: var(--red);
+}
+.console-problem .problem-fix {
+  display: block;
+  margin-top: 3px;
+  padding-left: 4.5em;
+  color: var(--muted);
+}
+.console-problem .problem-question {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.console-problem .problem-question fieldset {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.console-problem .problem-question legend,
+.console-problem .problem-number label {
+  display: block;
+  margin-bottom: 8px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.console-problem .problem-choices label {
+  display: block;
+  padding: 6px 0;
+  font-weight: 400;
+}
+.console-problem .problem-number input {
+  display: block;
+  width: min(100%, 14em);
+  min-height: 40px;
+  margin-bottom: 10px;
+  padding: 6px 8px;
+  font: inherit;
+  font-family: var(--mono);
+  border: 1px solid var(--pane-edge);
+  border-radius: 5px;
+}
+.console-problem .problem-help {
+  margin-top: 18px;
+}
+.console-problem .problem-hints {
+  margin: 10px 0 0;
+  padding-left: 1.4em;
+  line-height: 1.55;
+  font-size: 13.5px;
+}
+.console-problem .problem-solution {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.console-problem .problem-solution summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+}
+.console-problem .problem-solution pre {
+  margin: 8px 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  background: #f3f6f9;
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.console-problem .problem-solution p {
+  line-height: 1.55;
+}
+.console-problem .problem-takeaway:not(:empty) {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--analysis);
+  background: var(--analysis-soft);
+}
+.console-problem .problem-takeaway p {
+  margin: 0;
+  line-height: 1.55;
+}
+.console-problem :focus-visible {
+  outline: 3px solid #e48b37;
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .console-problem {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}

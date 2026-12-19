@@ -1,0 +1,82 @@
+.problems-layout {
+  max-width: 1100px;
+  margin: auto;
+  padding: 36px 5vw 80px;
+}
+.problems-heading h1 {
+  font-size: clamp(30px, 4vw, 44px);
+  letter-spacing: -1.2px;
+  margin: 0 0 10px;
+}
+.problems-heading p {
+  max-width: 70ch;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.problems-heading .problems-summary {
+  color: var(--ink);
+  font-weight: 600;
+}
+.problem-set {
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 4px solid var(--ink);
+}
+.problem-set h2 {
+  font-size: 22px;
+  margin: 0 0 6px;
+}
+.problem-set-description {
+  max-width: 70ch;
+  margin: 0 0 16px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.problem-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.problem-card {
+  padding: 14px 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--line);
+}
+.problem-card[data-state="started"] {
+  border-left-color: var(--flash);
+}
+.problem-card[data-state="complete"] {
+  border-left-color: var(--analysis);
+}
+.problem-card h3 {
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+.problem-card h3 a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+.problem-card h3 a:hover {
+  color: var(--accent);
+}
+.problem-card p {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.problem-card-meta,
+.problem-card-skills {
+  color: var(--muted);
+}
+.problem-card-state {
+  font-weight: 650;
+}
+.problems-page a:focus-visible {
+  outline: 3px solid #e48b37;
+  outline-offset: 3px;
+}
