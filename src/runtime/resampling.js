@@ -3023,9 +3023,13 @@ function simulate(session, text, ctx) {
   try {
     for (let rep = 0; rep < reps; rep++) {
       // The data are restored before each run; the random stream moves on.
+      // A run that reads other data (sysuse, use, clear) put a new dataset
+      // in the session's place, which the original takes back.
+      session.data = data;
       data.restore(snapshot);
       const values = evaluate(session, ctx, parts);
       if (!values) {
+        session.data = data;
         data.restore(snapshot);
         session.runLine(parts.command, ctx.frame, []);
         throw new StataError("a statistic is missing", 198);
@@ -3033,9 +3037,12 @@ function simulate(session, text, ctx) {
       results.push(values);
     }
   } catch (error) {
+    session.data = data;
     data.restore(snapshot);
     throw error;
   }
+  // The results replace whatever data the last run left.
+  session.data = data;
   ctx.out("");
   if (options.legend !== false) {
     ctx.out(`      Command: ${parts.command.replace(/ {2,}/g, " ")}`);
