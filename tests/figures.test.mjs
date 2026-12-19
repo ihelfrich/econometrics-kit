@@ -79,7 +79,7 @@ test("every figure module honours the contract", () => {
     "weak-iv": 5,
   });
   const built = FIGURES.filter((f) => !f.stub).map((f) => f.id);
-  for (const id of ["ci-coverage", "leverage-drag", "sampling-se"])
+  for (const id of ["ci-coverage", "leverage-drag", "sampling-se", "scrub-t"])
     assert.ok(built.includes(id), `${id} is built`);
 });
 
@@ -268,6 +268,7 @@ import {
   designEffect,
   simulateStudy,
 } from "../src/figures/ci-coverage.js";
+import { OPENING, workedT } from "../src/figures/scrub-t.js";
 
 test("critical values, p-values and densities match published tables", () => {
   close(criticalValue(0.95), 1.959964, 1e-6);
@@ -388,4 +389,33 @@ test("the coverage figure's seeded runs give the numbers its prose quotes", () =
   // Conventional coverage falls further as the shared shock grows.
   const heavier = coverageRun({ clustered: true, icc: 0.3, reps: 500 });
   assert.ok(heavier.conventional.coverage < clustered.conventional.coverage);
+});
+
+test("the worked t example gives the numbers its prose and prediction quote", () => {
+  const w = workedT(OPENING);
+  assert.equal(fmt(w.se, 2), "2.50");
+  assert.equal(fmt(w.t, 2), "1.60");
+  assert.equal(w.df, 15);
+  assert.equal(fmt(w.tCrit, 3), "2.131");
+  assert.equal(fmt(w.zCrit, 3), "1.960");
+  assert.equal(`[${fmt(w.lower, 2)}, ${fmt(w.upper, 2)}]`, "[−1.33, 9.33]");
+  assert.equal(fmt(w.p, 3), "0.130");
+  assert.equal(w.excludesZero, false);
+  assert.equal(fmt(100 * w.zShortfall, 1), "8.0");
+  const big = workedT({ ...OPENING, n: 64 });
+  assert.equal(`[${fmt(big.lower, 2)}, ${fmt(big.upper, 2)}]`, "[1.50, 6.50]");
+  assert.equal(fmt(big.se, 2), "1.25");
+  assert.equal(fmt(big.tCrit, 3), "1.998");
+  assert.equal(fmt((big.upper - big.lower) / (w.upper - w.lower), 2), "0.47");
+  assert.equal(big.excludesZero, true);
+  assert.equal(big.sd, w.sd);
+  // At n = 100 the t and normal critical values differ by about 1 percent.
+  close(workedT({ ...OPENING, n: 100 }).zShortfall, 0.012, 0.001);
+  // The interval excludes zero exactly when p is below α.
+  for (const estimate of [-6, -2.5, 0, 1, 3.9, 4.1, 8])
+    for (const n of [4, 16, 30, 200])
+      for (const level of [80, 90, 95, 99]) {
+        const v = workedT({ estimate, sd: 10, n, level });
+        assert.equal(v.excludesZero, v.p < 1 - level / 100);
+      }
 });

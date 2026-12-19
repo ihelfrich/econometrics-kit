@@ -75,3 +75,71 @@ test("the coverage figure asks first, then shows coverage failing with the wrong
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("the t figure reveals the quadrupled n, then scrubs by keyboard and pointer", async ({
+  page,
+  isMobile,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto("/Learn/Figures/?figure=scrub-t");
+  const verdict = page.locator(".figure-verdict");
+  await expect(verdict).toContainText(
+    "The 95 percent interval, [−1.33, 9.33], includes zero",
+  );
+  await expect(verdict).toContainText("p-value is 0.130");
+  await expect(page.locator(".figure-worked")).toHaveAttribute("inert", "");
+  const form = page.locator(".figure-predict");
+  await form.getByLabel("It becomes about half as wide.").check();
+  await form.getByRole("button", { name: "Commit my prediction" }).click();
+  const result = form.locator(".figure-predict-result");
+  await expect(result).toContainText(
+    "the interval narrowing from [−1.33, 9.33] to [1.50, 6.50], 0.47 times as wide",
+  );
+  await expect(result).toContainText("from 2.131 to 1.998");
+  await expect(result).toContainText("Your prediction holds.");
+  const n = page.getByRole("slider", { name: "Sample size n" });
+  await expect(n).toHaveAttribute("aria-valuenow", "64");
+  await expect(page.locator('.figure-readouts [data-bind="sd"]')).toHaveText(
+    "10.0",
+  );
+  await expect(page.locator('.figure-readouts [data-bind="se"]')).toHaveText(
+    "1.25",
+  );
+  await expect(verdict).toContainText("excludes zero");
+
+  // Keyboard: the mean change down by ten steps, the level to its top.
+  const estimate = page.getByRole("slider", { name: "Mean change, in hours" });
+  await estimate.focus();
+  await estimate.press("Shift+ArrowDown");
+  await expect(estimate).toHaveText("3.0");
+  const level = page.getByRole("slider", {
+    name: "Confidence level, in percent",
+  });
+  await level.focus();
+  await level.press("End");
+  await expect(level).toHaveText("99.5");
+  await expect(verdict).toContainText("The 99.5 percent interval");
+  await expect(page.locator(".figure-caption")).toContainText(
+    "hold 0.5 percent between them",
+  );
+
+  // Pointer: drag n to the left.
+  if (!isMobile) {
+    const box = await n.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height / 2, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    expect(Number(await n.getAttribute("aria-valuenow"))).toBeLessThan(64);
+  }
+  await page
+    .getByRole("button", { name: "Back to the opening numbers" })
+    .click();
+  await expect(verdict).toContainText("[−1.33, 9.33]");
+  await expect(n).toHaveAttribute("aria-valuenow", "16");
+  await noOverflow(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(errors).toEqual([]);
+});
