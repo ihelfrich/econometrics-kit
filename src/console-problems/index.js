@@ -14,6 +14,7 @@ import { DEBUGGING_PROBLEMS } from "./sets/debugging.js";
 import { DESIGNS_PLUS_PROBLEMS } from "./sets/designs-plus.js";
 import { THEORY_SIM_PROBLEMS } from "./sets/theory-sim.js";
 import { CAPSTONES_PROBLEMS } from "./sets/capstones.js";
+import { POLICY_PROBLEMS } from "./sets/policy.js";
 
 export const PROBLEM_SETS = [
   {
@@ -99,6 +100,13 @@ export const PROBLEM_SETS = [
     description:
       "Matching and weighting, event studies, regression discontinuity and panel designs, each written as a regression before it is read.",
     problems: DESIGNS_PLUS_PROBLEMS,
+  },
+  {
+    id: "policy",
+    title: "Policy evaluation",
+    description:
+      "Survey weights and design effects, power for clustered trials, attrition, controls that block the effect, staggered adoption, one treated unit, many outcomes, and a cost per outcome.",
+    problems: POLICY_PROBLEMS,
   },
   {
     id: "theory-sim",

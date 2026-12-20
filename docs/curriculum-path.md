@@ -37,15 +37,15 @@ Each stage has the same five kinds of material:
 | Stage | Title | Core ideas |
 | --- | --- | --- |
 | 0 | Questions and records | prediction, description and intervention; two explanations that leave the same records; measurement and missing codes; sample accounting |
-| 1 | Variation and uncertainty | sampling distributions; standard deviation and standard error; confidence intervals; z and t; paired and independent tests; power |
+| 1 | Variation and uncertainty | sampling distributions; standard deviation and standard error; confidence intervals; z and t; paired and independent tests; power; design effects and detectable effects in clustered trials; many outcomes: Bonferroni, Holm and summary indices |
 | 2 | Regression as a comparison | least squares; reading output; the useful range of a line; leverage and influence; holding constant as Frisch–Waugh–Lovell |
 | 3 | Specification and interpretation | logs and levels; dummies and reference categories; interactions; percent and percentage points; odds, probabilities and marginal effects |
-| 4 | What holding constant cannot do | omitted-variable bias and its sign; endogeneity, multicollinearity and reverse causality; measurement error and attenuation; the unit of dependence: robust, clustered and bootstrap errors |
-| 5 | Research designs | randomized experiments; matching and weighting; difference-in-differences and event studies; regression discontinuity; instruments and weak instruments; panel fixed and random effects |
+| 4 | What holding constant cannot do | omitted-variable bias and its sign; endogeneity, multicollinearity and reverse causality; measurement error and attenuation; the unit of dependence: robust, clustered and bootstrap errors; good and bad controls: confounders, mediators and colliders; sampling weights and survey design |
+| 5 | Research designs | randomized experiments; matching and weighting; difference-in-differences and event studies; regression discontinuity; instruments and weak instruments; panel fixed and random effects; attrition and bounds; staggered adoption; inference with few treated units; costs per outcome |
 | 6 | Time and dependence | stationarity; autocorrelation; unit roots and spurious regression; forecasting under a chronological split |
 | 7 | Theory by simulation | consistency and the central limit theorem; the delta method; maximum likelihood; the bootstrap and its resampling unit; coverage |
 
-Stages 0 to 4 serve an undergraduate or a policy master's student. Stages 5 and 6 serve applied master's work. Stage 7 and the graduate questions in each stage serve first-year PhD and qualifier preparation. The three levels sit on one path, not in three separate courses.
+Stages 0 to 4 serve an undergraduate or a policy master's student. The policy-evaluation problem set and the drills on clustered power, many tests, controls and weights are placed in stages 1, 4 and 5 for that reader. Stages 5 and 6 serve applied master's work. Stage 7 and the graduate questions in each stage serve first-year PhD and qualifier preparation. The three levels sit on one path, not in three separate courses.
 
 ## Interactive figures
 

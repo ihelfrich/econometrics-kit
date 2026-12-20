@@ -15,11 +15,17 @@ import inferenceUnit from "./sets/inference-unit.js";
 import licensedClaim from "./sets/licensed-claim.js";
 import timeSeries from "./sets/time-series.js";
 import theory from "./sets/theory.js";
+import clusterPower from "./sets/cluster-power.js";
+import manyTests from "./sets/many-tests.js";
+import surveyWeights from "./sets/survey-weights.js";
+import controlRoles from "./sets/control-roles.js";
 
 export const DRILL_SETS = [
   licensedClaim,
   sdSe,
   pairedIndependent,
+  clusterPower,
+  manyTests,
   readOutput,
   interceptRange,
   logsLevels,
@@ -27,6 +33,8 @@ export const DRILL_SETS = [
   oddsProbability,
   ovbSign,
   threatNames,
+  controlRoles,
+  surveyWeights,
   inferenceUnit,
   designChoice,
   timeSeries,

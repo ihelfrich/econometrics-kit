@@ -39,7 +39,7 @@ test("the Drills page lists the sets by stage and passes an audit", async ({
     "Reference",
     "Saved work",
   ]);
-  await expect(page.locator(".drill-set-card")).toHaveCount(14);
+  await expect(page.locator(".drill-set-card")).toHaveCount(18);
   await expect(page.locator("#drill-stage-1")).toHaveText(
     "Variation and uncertainty",
   );

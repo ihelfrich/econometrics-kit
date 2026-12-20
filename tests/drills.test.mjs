@@ -35,10 +35,14 @@ const IDS = [
   "licensed-claim",
   "time-series",
   "theory",
+  "cluster-power",
+  "many-tests",
+  "survey-weights",
+  "control-roles",
 ];
 const SEEDS = 300;
 
-test("the registry holds exactly the fourteen sets", () => {
+test("the registry holds exactly the eighteen sets", () => {
   assert.deepEqual(DRILL_SETS.map((s) => s.id).sort(), [...IDS].sort());
   for (const id of IDS) assert.equal(drillSetById(id)?.id, id);
   assert.equal(drillSetById("no-such-set"), null);
